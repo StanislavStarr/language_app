@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.books.enums import BookErrorCode, BookFormat, BookStatus
 
@@ -16,4 +16,34 @@ class BookResponse(BaseModel):
     paragraph_count: int
     word_count: int
     is_demo: bool
+    progress_percent: int
+
+
+class TocEntry(BaseModel):
+    chapter_index: int
+    title: str
+    start_position: int
+    paragraph_count: int
+
+
+class ParagraphResponse(BaseModel):
+    id: int
+    position: int
+    text: str
+
+
+class ChapterResponse(BaseModel):
+    chapter_index: int
+    title: str
+    paragraphs: list[ParagraphResponse]
+
+
+class ProgressUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    paragraph_position: int = Field(ge=0)
+
+
+class ProgressResponse(BaseModel):
+    paragraph_position: int
     progress_percent: int

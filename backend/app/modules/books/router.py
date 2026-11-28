@@ -5,8 +5,14 @@ from fastapi import APIRouter, Depends, Response, UploadFile, status
 from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
 from app.modules.books.constants import MAX_UPLOAD_BODY_BYTES
-from app.modules.books.dependencies import BookServiceDep
-from app.modules.books.schemas import BookResponse
+from app.modules.books.dependencies import BookServiceDep, ReaderServiceDep
+from app.modules.books.schemas import (
+    BookResponse,
+    ChapterResponse,
+    ProgressResponse,
+    ProgressUpdate,
+    TocEntry,
+)
 from app.modules.books.upload import read_book_file
 
 router = APIRouter(
@@ -54,3 +60,36 @@ async def get_book(book_id: UUID, user: RateLimitedUser, service: BookServiceDep
 )
 async def delete_book(book_id: UUID, user: RateLimitedUser, service: BookServiceDep) -> None:
     await service.delete_book(user.id, book_id)
+
+
+@router.get(
+    "/{book_id}/toc", responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}}
+)
+async def book_toc(
+    book_id: UUID, user: RateLimitedUser, service: ReaderServiceDep
+) -> list[TocEntry]:
+    return await service.toc(user.id, book_id)
+
+
+@router.get(
+    "/{book_id}/chapters/{chapter_index}",
+    responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+)
+async def book_chapter(
+    book_id: UUID, chapter_index: int, user: RateLimitedUser, service: ReaderServiceDep
+) -> ChapterResponse:
+    return await service.chapter(user.id, book_id, chapter_index)
+
+
+@router.put(
+    "/{book_id}/progress",
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+)
+async def save_progress(
+    book_id: UUID, payload: ProgressUpdate, user: RateLimitedUser, service: ReaderServiceDep
+) -> ProgressResponse:
+    return await service.save_progress(user.id, book_id, payload.paragraph_position)

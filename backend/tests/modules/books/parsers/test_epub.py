@@ -1,6 +1,7 @@
 import io
 import tracemalloc
 import zipfile
+from xml.sax.saxutils import escape
 
 import pytest
 from app.modules.books.enums import BookErrorCode
@@ -285,3 +286,73 @@ def test_a_single_document_without_chapter_paragraphs_stays_one_chapter() -> Non
     book = parse_epub(build_epub([("Only", english_paragraphs(4))], toc="none"))
 
     assert [chapter.title for chapter in book.chapters] == ["Only"]
+
+
+def gutenberg_documents() -> dict[str, str]:
+    body = english_paragraphs(3)
+    header = (
+        "<html><body><h2>The Project Gutenberg eBook of A Test</h2>"
+        "<p>This eBook is for the use of anyone anywhere.</p>"
+        "<p>*** START OF THE PROJECT GUTENBERG EBOOK A TEST ***</p>"
+        "<h4>There are several editions of this ebook in the Project Gutenberg collection.</h4>"
+        "<p>46</p><p>(Original First Edition Cover)</p>"
+        "<h1>A TEST BOOK</h1>"
+        "<h2>CHAPTER I.</h2><h4>The Beginning</h4>"
+        + "".join(f"<p>{escape(text)}</p>" for text in body)
+        + "<h2>CHAPTER II.</h2>"
+        + "".join(f"<p>{escape(text)}</p>" for text in body)
+        + "</body></html>"
+    )
+    footer = (
+        "<html><body>"
+        f"<p>{escape(body[0])}</p>"
+        "<p>*** END OF THE PROJECT GUTENBERG EBOOK A TEST ***</p>"
+        "<p>Updated editions will replace the previous one.</p></body></html>"
+    )
+    return {"chapter1.xhtml": header, "chapter2.xhtml": footer}
+
+
+def test_the_gutenberg_header_footer_and_edition_note_are_removed() -> None:
+    content = build_epub(
+        [("x", []), ("y", [])],
+        toc="none",
+        metadata=("A Test", "Someone"),
+        documents=gutenberg_documents(),
+    )
+
+    book = parse_epub(content)
+
+    titles = [chapter.title for chapter in book.chapters]
+    text = " ".join(p.text for c in book.chapters for p in c.paragraphs)
+    assert titles == ["CHAPTER I. The Beginning", "CHAPTER II."]
+    assert "Gutenberg" not in text
+    assert "46" not in text.split()
+    assert "Updated editions" not in text
+    assert [len(chapter.paragraphs) for chapter in book.chapters] == [3, 4]
+
+
+def test_a_document_that_continues_a_chapter_is_merged_into_it() -> None:
+    documents = {
+        "chapter1.xhtml": xhtml(None, english_paragraphs(2), heading="The Only Chapter"),
+        "chapter2.xhtml": xhtml(None, english_paragraphs(2, offset=3)),
+    }
+
+    book = parse_epub(build_epub([("x", []), ("y", [])], toc="none", documents=documents))
+
+    assert [chapter.title for chapter in book.chapters] == ["The Only Chapter"]
+    assert len(book.chapters[0].paragraphs) == 4
+
+
+def test_several_chapters_in_one_document_are_split_on_their_headings_without_captions() -> None:
+    document = (
+        "<html><body>"
+        "<h2><span class='caption'>He rode a black horse.</span><br/><br/>CHAPTER III.</h2>"
+        + "".join(f"<p>{escape(text)}</p>" for text in english_paragraphs(2))
+        + "<h2>CHAPTER IV.</h2>"
+        + "".join(f"<p>{escape(text)}</p>" for text in english_paragraphs(2, offset=2))
+        + "</body></html>"
+    )
+
+    book = parse_epub(build_epub([("x", [])], toc="none", documents={"chapter1.xhtml": document}))
+
+    assert [chapter.title for chapter in book.chapters] == ["CHAPTER III.", "CHAPTER IV."]

@@ -25,3 +25,4 @@ class BookErrorCode(StrEnum):
 
 
 PROCESSED_STATUSES = frozenset({BookStatus.INDEXING, BookStatus.READY})
+READABLE_STATUSES = frozenset({BookStatus.INDEXING, BookStatus.READY})

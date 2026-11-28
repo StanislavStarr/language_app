@@ -43,3 +43,30 @@ class DemoBookReadOnlyError(AppError):
 
     def __init__(self) -> None:
         super().__init__("Demo books cannot be deleted")
+
+
+class BookNotReadyError(AppError):
+    code = "book_not_ready"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, book_id: UUID) -> None:
+        super().__init__("The book is still being processed", {"book_id": str(book_id)})
+
+
+class ChapterNotFoundError(AppError):
+    code = "chapter_not_found"
+    status_code = status.HTTP_404_NOT_FOUND
+
+    def __init__(self, chapter_index: int) -> None:
+        super().__init__("Chapter not found", {"chapter_index": chapter_index})
+
+
+class InvalidProgressPositionError(AppError):
+    code = "invalid_progress_position"
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def __init__(self, position: int, paragraph_count: int) -> None:
+        super().__init__(
+            "The position is outside the book",
+            {"paragraph_position": position, "paragraph_count": paragraph_count},
+        )

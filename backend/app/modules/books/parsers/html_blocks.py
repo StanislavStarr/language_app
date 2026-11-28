@@ -44,6 +44,7 @@ def sanitize_html(html: str) -> str:
 class Block:
     text: str
     heading: bool
+    level: int = 0
 
 
 class BlockExtractor(HTMLParser):
@@ -52,6 +53,7 @@ class BlockExtractor(HTMLParser):
         self.blocks: list[Block] = []
         self._chunks: list[str] = []
         self._heading_depth = 0
+        self._heading_level = 0
         self._skip_depth = 0
 
     def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
@@ -61,6 +63,7 @@ class BlockExtractor(HTMLParser):
             self._flush()
             if tag in HEADING_TAGS:
                 self._heading_depth += 1
+                self._heading_level = int(tag[1])
         elif tag == "br":
             self._chunks.append(" ")
 
@@ -84,7 +87,8 @@ class BlockExtractor(HTMLParser):
         text = " ".join("".join(self._chunks).split())
         self._chunks = []
         if text:
-            self.blocks.append(Block(text, self._heading_depth > 0))
+            heading = self._heading_depth > 0
+            self.blocks.append(Block(text, heading, self._heading_level if heading else 0))
 
 
 def extract_blocks(html: str) -> list[Block]:

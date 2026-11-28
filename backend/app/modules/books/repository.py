@@ -1,9 +1,15 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.books.enums import BookStatus
 from app.modules.books.models import Book, BookUpload, ReadingProgress
+
+
+def visible_to(user_id: UUID) -> ColumnElement[bool]:
+    shared = Book.owner_user_id.is_(None) & (Book.status == BookStatus.READY)
+    return (Book.owner_user_id == user_id) | shared
 
 
 class BookRepository:
@@ -20,6 +26,11 @@ class BookRepository:
             select(Book).where(Book.owner_user_id == owner_user_id, Book.file_sha256 == file_sha256)
         )
 
+    async def find_demo_by_hash(self, file_sha256: str) -> Book | None:
+        return await self._session.scalar(
+            select(Book).where(Book.owner_user_id.is_(None), Book.file_sha256 == file_sha256)
+        )
+
     async def count_owned(self, owner_user_id: UUID) -> int:
         total = await self._session.scalar(
             select(func.count()).select_from(Book).where(Book.owner_user_id == owner_user_id)
@@ -30,14 +41,14 @@ class BookRepository:
         return await self._session.scalar(
             select(Book).where(
                 Book.id == book_id,
-                (Book.owner_user_id == user_id) | (Book.owner_user_id.is_(None)),
+                visible_to(user_id),
             )
         )
 
     async def list_visible(self, user_id: UUID, limit: int) -> list[Book]:
         rows = await self._session.scalars(
             select(Book)
-            .where((Book.owner_user_id == user_id) | (Book.owner_user_id.is_(None)))
+            .where(visible_to(user_id))
             .order_by(Book.owner_user_id.is_(None), Book.created_at.desc(), Book.id)
             .limit(limit)
         )

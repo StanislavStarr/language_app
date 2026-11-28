@@ -357,13 +357,17 @@ job index_book:
 
 ### 6.5. Читалка и подсветка
 
-- `GET /books/{id}/toc` — главы с `start_position`.
-- `GET /books/{id}/chapters/{chapter_index}` — абзацы главы (`id`, `position`, `text`).
+- `GET /books/{id}/toc` — главы с `start_position` и `paragraph_count`.
+- `GET /books/{id}/chapters/{chapter_index}` — абзацы главы (`id`, `position`, `text`). Читать можно со
+  статуса `indexing`; раньше — 409 `book_not_ready`. Глава не больше 400 абзацев: более длинные
+  режутся при разборе на «Название (part N)». Демо-книги видны всем только в статусе `ready`.
 - Клиент делит текст абзаца на токены сам (`entities/book/lib/tokenize-paragraph.ts`): слова,
   апострофы, дефисы, пунктуация. Для каждого слова хранит `char_start`/`char_end` — они уходят в lookup.
 - `GET /vocabulary/forms` — нормализованные формы всех лемм словаря пользователя (лемма + `lexeme_form`).
   Клиент подсвечивает токен, если его нижний регистр есть в наборе. Кэш инвалидируется после `word_added`.
-- `PUT /books/{id}/progress {paragraph_position}` — debounce 2 секунды на клиенте.
+- `PUT /books/{id}/progress {paragraph_position}` — debounce 2 секунды на клиенте; допустимо
+  `0 ≤ позиция < paragraph_count`, иначе 422 `invalid_progress_position`; у каждого пользователя свой
+  прогресс, в том числе в демо-книгах.
 
 ### 6.6. «Спроси книгу» (RAG)
 
@@ -426,7 +430,8 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
   Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
-  `book_not_found` (404), `demo_book_read_only` (403). `POST /books`: 201 для новой книги, 200 для
+  `book_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
+  (404), `invalid_progress_position` (422). `POST /books`: 201 для новой книги, 200 для
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
   файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
   `limit`, `resets_at`), `rate_limited` (429, заголовок `Retry-After`).

@@ -14,9 +14,14 @@ NUMBER_WORDS = (
     "fifth|sixth|seventh|eighth|ninth|tenth|last|final"
 )
 ROMAN = r"(?=[MDCLXVI])M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})"
+KEYWORDS = "chapter|stave|book|part|volume|section|canto|act"
 HEADING = re.compile(
-    rf"^(?:chapter|book|part|volume|section|canto|act)\s+(?:\d+|{NUMBER_WORDS}|{ROMAN})\b.*$",
+    rf"^(?:{KEYWORDS})\s+(?:\d+|{NUMBER_WORDS}|{ROMAN})\b.*$",
     re.IGNORECASE,
+)
+EMBEDDED_HEADING = re.compile(
+    rf"(?<=[.!?\"\u201d\u2019]\s)(?:{KEYWORDS})\s+(?:\d+|{NUMBER_WORDS}|{ROMAN})\b.*$",
+    re.IGNORECASE | re.DOTALL,
 )
 ROMAN_ONLY = re.compile(rf"^{ROMAN}\.?$")
 
@@ -80,3 +85,8 @@ def split_by_headings(blocks: list[str]) -> list[tuple[str, list[str]]]:
 def has_chapter_headings(sections: list[tuple[str, list[str]]]) -> bool:
     headed = [section for section in sections if section[0] != FIRST_CHAPTER_TITLE]
     return len(headed) >= MIN_HEADED_CHAPTERS
+
+
+def clean_heading_text(text: str) -> str:
+    found = EMBEDDED_HEADING.search(text)
+    return normalize_text(text[found.start() :]) if found and found.start() > 0 else text

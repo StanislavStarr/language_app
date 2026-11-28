@@ -1,22 +1,13 @@
 import asyncio
-import importlib
-import importlib.util
-import pkgutil
 
-import app.modules
 from alembic import context
 from app.core.config import get_settings
 from app.core.database import Base
+from app.core.models import load_all_models
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 config = context.config
-
-
-def load_all_models() -> None:
-    for module in pkgutil.iter_modules(app.modules.__path__):
-        if importlib.util.find_spec(f"app.modules.{module.name}.models") is not None:
-            importlib.import_module(f"app.modules.{module.name}.models")
 
 
 load_all_models()

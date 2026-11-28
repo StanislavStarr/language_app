@@ -1,3 +1,4 @@
+from app.modules.books.enums import BookStatus
 from app.modules.books.models import Book, BookChapter, BookParagraph, BookUpload, ReadingProgress
 from app.modules.books.progress import progress_percent
 from app.modules.vocabulary.enums import SourceType
@@ -133,3 +134,18 @@ async def test_a_demo_book_cannot_be_deleted(client: AsyncClient, db_session: As
 
 async def test_the_library_requires_authentication(client: AsyncClient) -> None:
     assert (await client.get(BOOKS_URL)).status_code == 401
+
+
+async def test_a_demo_book_that_is_not_ready_is_hidden_from_everyone(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    broken = await create_demo_book(db_session, "Broken")
+    broken.status = BookStatus.FAILED
+    await db_session.flush()
+    headers = await new_headers(client)
+
+    library = (await client.get(BOOKS_URL, headers=headers)).json()
+    direct = await client.get(f"{BOOKS_URL}/{broken.id}", headers=headers)
+
+    assert library == []
+    assert direct.status_code == 404

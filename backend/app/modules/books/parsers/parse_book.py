@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from app.modules.books.enums import BookErrorCode, BookFormat
+from app.modules.books.parsers.chapter_limits import drop_boilerplate, limit_chapter_size
 from app.modules.books.parsers.constants import MIN_BOOK_WORDS
 from app.modules.books.parsers.epub import parse_epub
 from app.modules.books.parsers.fb2 import parse_fb2
@@ -16,9 +17,9 @@ PARSERS: dict[BookFormat, Callable[[bytes], ParsedBook]] = {
 
 
 def parse_book(content: bytes, book_format: BookFormat) -> ParsedBook:
-    book = PARSERS[book_format](content)
+    book = drop_boilerplate(PARSERS[book_format](content))
     if book.word_count < MIN_BOOK_WORDS:
         raise BookParseError(BookErrorCode.EMPTY_BOOK)
     if not is_english(book):
         raise BookParseError(BookErrorCode.NOT_ENGLISH)
-    return book
+    return limit_chapter_size(book)

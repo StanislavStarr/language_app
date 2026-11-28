@@ -57,6 +57,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/books/{book_id}/chapters/{chapter_index}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Book Chapter */
+    get: operations['book_chapter_api_v1_books__book_id__chapters__chapter_index__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/books/{book_id}/progress': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Save Progress */
+    put: operations['save_progress_api_v1_books__book_id__progress_put'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/books/{book_id}/toc': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Book Toc */
+    get: operations['book_toc_api_v1_books__book_id__toc_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/collections': {
     parameters: {
       query?: never;
@@ -372,6 +423,15 @@ export interface components {
      * @enum {string}
      */
     CefrLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+    /** ChapterResponse */
+    ChapterResponse: {
+      /** Chapter Index */
+      chapter_index: number;
+      /** Paragraphs */
+      paragraphs: components['schemas']['ParagraphResponse'][];
+      /** Title */
+      title: string;
+    };
     /** CollectionCreate */
     CollectionCreate: {
       /** Description */
@@ -538,6 +598,15 @@ export interface components {
       /** Meanings */
       meanings: components['schemas']['MeaningResponse'][];
     };
+    /** ParagraphResponse */
+    ParagraphResponse: {
+      /** Id */
+      id: number;
+      /** Position */
+      position: number;
+      /** Text */
+      text: string;
+    };
     /**
      * PartOfSpeech
      * @enum {string}
@@ -556,6 +625,18 @@ export interface components {
       | 'particle'
       | 'phrase'
       | 'other';
+    /** ProgressResponse */
+    ProgressResponse: {
+      /** Paragraph Position */
+      paragraph_position: number;
+      /** Progress Percent */
+      progress_percent: number;
+    };
+    /** ProgressUpdate */
+    ProgressUpdate: {
+      /** Paragraph Position */
+      paragraph_position: number;
+    };
     /** RecommendedMeaning */
     RecommendedMeaning: {
       /** Confidence */
@@ -570,6 +651,17 @@ export interface components {
      * @enum {string}
      */
     SourceType: 'manual' | 'book';
+    /** TocEntry */
+    TocEntry: {
+      /** Chapter Index */
+      chapter_index: number;
+      /** Paragraph Count */
+      paragraph_count: number;
+      /** Start Position */
+      start_position: number;
+      /** Title */
+      title: string;
+    };
     /** TokenResponse */
     TokenResponse: {
       /** Access Token */
@@ -947,6 +1039,212 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  book_chapter_api_v1_books__book_id__chapters__chapter_index__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+        chapter_index: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChapterResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_progress_api_v1_books__book_id__progress_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgressUpdate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  book_toc_api_v1_books__book_id__toc_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TocEntry'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
