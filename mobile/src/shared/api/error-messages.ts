@@ -16,6 +16,15 @@ const ERROR_MESSAGES = {
   language_not_found: 'Язык не найден.',
   usage_limit_exceeded: 'Достигнут дневной лимит. Попробуйте завтра.',
   rate_limited: 'Слишком много запросов. Подождите немного.',
+  lexeme_not_found: 'Слово не найдено.',
+  meaning_not_found: 'Значение не найдено.',
+  ai_temporarily_unavailable: 'Подсказки ИИ временно недоступны. Попробуйте позже.',
+  vocabulary_item_not_found: 'Слова нет в вашем словаре.',
+  already_in_vocabulary: 'Это значение уже есть в вашем словаре.',
+  invalid_cursor: 'Список устарел. Обновите его.',
+  collection_not_found: 'Тема не найдена.',
+  collection_name_taken: 'Тема с таким названием уже есть.',
+  collection_limit_reached: 'Достигнут предел количества тем.',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_MESSAGES;

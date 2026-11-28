@@ -134,12 +134,13 @@ Dictionary, AI fallback, опечатка, кэш выбора значения 
 
 ## Mobile
 
-### T2.11 — Сущности словаря                                     ~3 ч   [ ]
+### T2.11 — Сущности словаря                                     ~3 ч   [x]
 
 **Сделать:** `entities/lexeme`, `entities/vocabulary-item`, `entities/collection`: типы на основе
 `schema.d.ts`, query keys, хуки запросов, UI-компоненты (`WordRow`, `EnrichmentStatusBadge`,
 `MeaningOption`, `AudioButton` на `expo-audio`).
 **Тесты:** `EnrichmentStatusBadge` по статусам; `AudioButton` без URL не рендерится.
+> Итог: слайсы `entities/lexeme`, `entities/vocabulary-item`, `entities/collection` (типы из `schema.d.ts`, query keys, запросы с курсором и `offset`, `WordRow`, `EnrichmentStatusBadge`, `MeaningOption`, `AudioButton` на `expo-audio`) и тексты ошибок для новых кодов бэкенда. Решения: один плеер на кнопку; признак «ещё готовится» (`hasEnrichmentInProgress`) лежит в сущности для опроса в T2.12; плагин `expo-audio` в `app.json` не подключён (для воспроизведения не нужен, Expo Go). Временное отклонение: в `steiger.config.ts` выключено правило `fsd/insignificant-slice` для трёх новых слайсов, пока у них нет потребителей — убрать в T2.12/T2.13.
 
 ### T2.12 — Вкладка «Словарь»                                    ~4 ч   [ ]
 

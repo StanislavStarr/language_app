@@ -49,4 +49,20 @@ describe('getErrorMessage', () => {
 
     expect(specific).not.toBe(getErrorMessage(new ApiError('unlisted_code', 'x', 400, null)));
   });
+
+  it.each([
+    'lexeme_not_found',
+    'meaning_not_found',
+    'ai_temporarily_unavailable',
+    'vocabulary_item_not_found',
+    'already_in_vocabulary',
+    'invalid_cursor',
+    'collection_not_found',
+    'collection_name_taken',
+    'collection_limit_reached',
+  ])('has a dedicated text for the backend code %s', (code) => {
+    const error = new ApiError(code, 'x', 400, null);
+
+    expect(getErrorMessage(error)).not.toBe('Что-то пошло не так. Попробуйте ещё раз.');
+  });
 });
