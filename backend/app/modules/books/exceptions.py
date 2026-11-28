@@ -70,3 +70,27 @@ class InvalidProgressPositionError(AppError):
             "The position is outside the book",
             {"paragraph_position": position, "paragraph_count": paragraph_count},
         )
+
+
+class ParagraphNotFoundError(AppError):
+    code = "paragraph_not_found"
+    status_code = status.HTTP_404_NOT_FOUND
+
+    def __init__(self, paragraph_id: int) -> None:
+        super().__init__("Paragraph not found in this book", {"paragraph_id": paragraph_id})
+
+
+class InvalidSpanError(AppError):
+    code = "invalid_span"
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def __init__(self) -> None:
+        super().__init__("The selection must be 1-5 words inside the paragraph")
+
+
+class PhraseCrossesSentenceError(AppError):
+    code = "phrase_crosses_sentence"
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def __init__(self) -> None:
+        super().__init__("The selection crosses a sentence boundary")

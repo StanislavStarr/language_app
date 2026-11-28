@@ -11,6 +11,7 @@ from app.modules.usage.repository import DailyUsageRepository
 from app.modules.usage.service import UsageService
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.modules.lexicon.conftest import install_providers  # noqa: F401
 
 
 class ExhaustedUsage:

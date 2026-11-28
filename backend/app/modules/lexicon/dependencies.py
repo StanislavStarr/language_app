@@ -3,7 +3,9 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from app.core.database import SessionDep
+from app.modules.books.selection_service import build_book_selections
 from app.modules.languages.dependencies import LanguageServiceDep
+from app.modules.lexicon.ai_meanings_service import AiMeaningsService
 from app.modules.lexicon.repository import LexemeRepository
 from app.modules.lexicon.service import LexiconProviders, LookupCollaborators, LookupService
 from app.modules.usage.dependencies import UsageServiceDep
@@ -28,8 +30,22 @@ def get_lookup_service(
         session,
         LexemeRepository(session),
         providers,
-        LookupCollaborators(usage, languages, build_vocabulary_access(session)),
+        LookupCollaborators(
+            usage, languages, build_vocabulary_access(session), build_book_selections(session)
+        ),
     )
 
 
 type LookupServiceDep = Annotated[LookupService, Depends(get_lookup_service)]
+
+
+def get_ai_meanings_service(
+    session: SessionDep,
+    providers: LexiconProvidersDep,
+    usage: UsageServiceDep,
+    languages: LanguageServiceDep,
+) -> AiMeaningsService:
+    return AiMeaningsService(session, LexemeRepository(session), providers, usage, languages)
+
+
+type AiMeaningsServiceDep = Annotated[AiMeaningsService, Depends(get_ai_meanings_service)]

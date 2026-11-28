@@ -47,3 +47,12 @@ class ProgressUpdate(BaseModel):
 class ProgressResponse(BaseModel):
     paragraph_position: int
     progress_percent: int
+
+
+class BookSpan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    book_id: UUID
+    paragraph_id: int
+    char_start: int = Field(ge=0)
+    char_end: int = Field(ge=1)

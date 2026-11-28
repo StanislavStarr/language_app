@@ -37,6 +37,13 @@ class ReaderRepository:
             )
         )
 
+    async def find_paragraph(self, book_id: UUID, paragraph_id: int) -> BookParagraph | None:
+        return await self._session.scalar(
+            select(BookParagraph).where(
+                BookParagraph.id == paragraph_id, BookParagraph.book_id == book_id
+            )
+        )
+
     async def list_paragraphs(self, chapter_id: int) -> list[BookParagraph]:
         rows = await self._session.scalars(
             select(BookParagraph)

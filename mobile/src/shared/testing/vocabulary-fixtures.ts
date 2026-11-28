@@ -14,6 +14,8 @@ export function vocabularyItem(overrides: Partial<VocabularyItem> = {}): Vocabul
     },
     content: null,
     source_type: 'manual',
+    book_id: null,
+    paragraph_id: null,
     source_context: null,
     context_translation: null,
     personal_note: null,

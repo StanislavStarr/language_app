@@ -7,7 +7,7 @@ from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
 from app.modules.vocabulary.dependencies import VocabularyServiceDep
 from app.modules.vocabulary.schemas import (
-    ManualVocabularyCreate,
+    VocabularyCreate,
     VocabularyForms,
     VocabularyItemResponse,
     VocabularyListQuery,
@@ -35,10 +35,14 @@ async def list_vocabulary(
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
 )
 async def add_vocabulary_item(
-    payload: ManualVocabularyCreate, user: RateLimitedUser, service: VocabularyServiceDep
+    payload: VocabularyCreate, user: RateLimitedUser, service: VocabularyServiceDep
 ) -> VocabularyItemResponse:
     return await service.add_item(user, payload)
 

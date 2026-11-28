@@ -388,6 +388,25 @@ export interface components {
      * @enum {string}
      */
     BookFormat: 'epub' | 'fb2' | 'txt';
+    /** BookLookup */
+    BookLookup: {
+      /**
+       * Book Id
+       * Format: uuid
+       */
+      book_id: string;
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      /** Paragraph Id */
+      paragraph_id: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      source: 'book';
+    };
     /** BookResponse */
     BookResponse: {
       /** Author */
@@ -418,6 +437,31 @@ export interface components {
      * @enum {string}
      */
     BookStatus: 'uploaded' | 'parsing' | 'indexing' | 'ready' | 'failed';
+    /** BookVocabularyCreate */
+    BookVocabularyCreate: {
+      /**
+       * Book Id
+       * Format: uuid
+       */
+      book_id: string;
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      /** Collection Ids */
+      collection_ids?: string[];
+      /** Context Translation */
+      context_translation?: string | null;
+      /** Meaning Id */
+      meaning_id: number;
+      /** Paragraph Id */
+      paragraph_id: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      source: 'book';
+    };
     /**
      * CefrLevel
      * @enum {string}
@@ -558,8 +602,8 @@ export interface components {
       /** Context Sentence */
       context_sentence?: string | null;
       /**
-       * Source
-       * @constant
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
        */
       source: 'manual';
       /** Text */
@@ -576,8 +620,8 @@ export interface components {
       /** Meaning Id */
       meaning_id: number;
       /**
-       * Source
-       * @constant
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
        */
       source: 'manual';
     };
@@ -707,6 +751,8 @@ export interface components {
     };
     /** VocabularyItemResponse */
     VocabularyItemResponse: {
+      /** Book Id */
+      book_id: string | null;
       /** Collections */
       collections: components['schemas']['CollectionRef'][];
       content: components['schemas']['VocabularyContent'] | null;
@@ -725,6 +771,8 @@ export interface components {
       id: string;
       lexeme: components['schemas']['VocabularyLexeme'];
       meaning: components['schemas']['MeaningResponse'];
+      /** Paragraph Id */
+      paragraph_id: number | null;
       /** Personal Note */
       personal_note: string | null;
       /** Source Context */
@@ -1719,7 +1767,8 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ManualLookup'];
+        'application/json':
+          components['schemas']['ManualLookup'] | components['schemas']['BookLookup'];
       };
     };
     responses: {
@@ -1734,6 +1783,24 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -2052,7 +2119,9 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ManualVocabularyCreate'];
+        'application/json':
+          | components['schemas']['ManualVocabularyCreate']
+          | components['schemas']['BookVocabularyCreate'];
       };
     };
     responses: {

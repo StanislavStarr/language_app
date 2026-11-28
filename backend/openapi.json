@@ -63,6 +63,44 @@
         "title": "BookFormat",
         "type": "string"
       },
+      "BookLookup": {
+        "additionalProperties": false,
+        "properties": {
+          "book_id": {
+            "format": "uuid",
+            "title": "Book Id",
+            "type": "string"
+          },
+          "char_end": {
+            "minimum": 1.0,
+            "title": "Char End",
+            "type": "integer"
+          },
+          "char_start": {
+            "minimum": 0.0,
+            "title": "Char Start",
+            "type": "integer"
+          },
+          "paragraph_id": {
+            "title": "Paragraph Id",
+            "type": "integer"
+          },
+          "source": {
+            "const": "book",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "book_id",
+          "paragraph_id",
+          "char_start",
+          "char_end",
+          "source"
+        ],
+        "title": "BookLookup",
+        "type": "object"
+      },
       "BookResponse": {
         "properties": {
           "author": {
@@ -148,6 +186,70 @@
         ],
         "title": "BookStatus",
         "type": "string"
+      },
+      "BookVocabularyCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "book_id": {
+            "format": "uuid",
+            "title": "Book Id",
+            "type": "string"
+          },
+          "char_end": {
+            "minimum": 1.0,
+            "title": "Char End",
+            "type": "integer"
+          },
+          "char_start": {
+            "minimum": 0.0,
+            "title": "Char Start",
+            "type": "integer"
+          },
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Collection Ids",
+            "type": "array"
+          },
+          "context_translation": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Translation"
+          },
+          "meaning_id": {
+            "title": "Meaning Id",
+            "type": "integer"
+          },
+          "paragraph_id": {
+            "title": "Paragraph Id",
+            "type": "integer"
+          },
+          "source": {
+            "const": "book",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "book_id",
+          "paragraph_id",
+          "char_start",
+          "char_end",
+          "source",
+          "meaning_id"
+        ],
+        "title": "BookVocabularyCreate",
+        "type": "object"
       },
       "CefrLevel": {
         "enum": [
@@ -963,6 +1065,18 @@
       },
       "VocabularyItemResponse": {
         "properties": {
+          "book_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id"
+          },
           "collections": {
             "items": {
               "$ref": "#/components/schemas/CollectionRef"
@@ -1010,6 +1124,17 @@
           "meaning": {
             "$ref": "#/components/schemas/MeaningResponse"
           },
+          "paragraph_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paragraph Id"
+          },
           "personal_note": {
             "anyOf": [
               {
@@ -1046,6 +1171,8 @@
           "meaning",
           "content",
           "source_type",
+          "book_id",
+          "paragraph_id",
           "source_context",
           "context_translation",
           "personal_note",
@@ -2412,7 +2539,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ManualLookup"
+                "discriminator": {
+                  "mapping": {
+                    "book": "#/components/schemas/BookLookup",
+                    "manual": "#/components/schemas/ManualLookup"
+                  },
+                  "propertyName": "source"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ManualLookup"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BookLookup"
+                  }
+                ],
+                "title": "Payload"
               }
             }
           },
@@ -2438,6 +2580,26 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -2913,7 +3075,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ManualVocabularyCreate"
+                "discriminator": {
+                  "mapping": {
+                    "book": "#/components/schemas/BookVocabularyCreate",
+                    "manual": "#/components/schemas/ManualVocabularyCreate"
+                  },
+                  "propertyName": "source"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ManualVocabularyCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BookVocabularyCreate"
+                  }
+                ],
+                "title": "Payload"
               }
             }
           },

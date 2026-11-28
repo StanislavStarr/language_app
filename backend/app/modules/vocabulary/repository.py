@@ -19,6 +19,8 @@ class NewVocabularyItem:
     source_type: SourceType
     source_context: str | None
     context_translation: str | None
+    book_id: UUID | None = None
+    paragraph_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +40,8 @@ class VocabularyRepository:
                 user_id=new.user_id,
                 meaning_id=new.meaning_id,
                 source_type=new.source_type,
+                book_id=new.book_id,
+                paragraph_id=new.paragraph_id,
                 source_context=new.source_context,
                 context_translation=new.context_translation,
                 enrichment_status=EnrichmentStatus.PENDING,

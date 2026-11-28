@@ -1,9 +1,10 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.books.schemas import BookSpan
 from app.modules.collections.schemas import CollectionRef
 from app.modules.lexicon.schemas import MeaningResponse
 from app.modules.vocabulary.constants import (
@@ -25,6 +26,18 @@ class ManualVocabularyCreate(BaseModel):
     collection_ids: list[UUID] = Field(default_factory=list, max_length=MAX_COLLECTIONS_PER_ITEM)
     context_sentence: str | None = Field(default=None, max_length=MAX_SOURCE_CONTEXT_LENGTH)
     context_translation: str | None = Field(default=None, max_length=MAX_CONTEXT_TRANSLATION_LENGTH)
+
+
+class BookVocabularyCreate(BookSpan):
+    source: Literal["book"]
+    meaning_id: int
+    collection_ids: list[UUID] = Field(default_factory=list, max_length=MAX_COLLECTIONS_PER_ITEM)
+    context_translation: str | None = Field(default=None, max_length=MAX_CONTEXT_TRANSLATION_LENGTH)
+
+
+VocabularyCreate = Annotated[
+    ManualVocabularyCreate | BookVocabularyCreate, Field(discriminator="source")
+]
 
 
 class VocabularyListQuery(BaseModel):
@@ -61,6 +74,8 @@ class VocabularyItemResponse(BaseModel):
     meaning: MeaningResponse
     content: VocabularyContent | None
     source_type: SourceType
+    book_id: UUID | None
+    paragraph_id: int | None
     source_context: str | None
     context_translation: str | None
     personal_note: str | None

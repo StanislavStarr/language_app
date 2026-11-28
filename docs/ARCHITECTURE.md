@@ -270,6 +270,11 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
 - `manual`: `{text, context_sentence?}`;
 - `book`: `{book_id, paragraph_id, char_start, char_end}`. Сервер сам берёт текст абзаца и
   предложение — клиенту не доверяем и не гоняем текст по сети.
+  Смещения — в символах (code points) абзаца, как его отдаёт `GET /books/{id}/chapters/…`. Выделение
+  обрезается по краям, не больше 5 слов и 80 символов (иначе 422 `invalid_span`), предложение берётся из
+  `sentence_spans` (длиннее 500 символов — окно вокруг выделения), фраза через границу предложения —
+  422 `phrase_crosses_sentence`; абзац не из этой книги — 404 `paragraph_not_found`, книга не готова —
+  409 `book_not_ready`.
 
 ```text
 1. Цель и контекст: manual → text + context_sentence; book → срез абзаца + предложение по sentence_spans
@@ -431,7 +436,8 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
   `book_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
-  (404), `invalid_progress_position` (422). `POST /books`: 201 для новой книги, 200 для
+  (404), `invalid_progress_position` (422), `paragraph_not_found` (404), `invalid_span`,
+  `phrase_crosses_sentence` (422). `POST /books`: 201 для новой книги, 200 для
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
   файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
   `limit`, `resets_at`), `rate_limited` (429, заголовок `Retry-After`).

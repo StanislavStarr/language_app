@@ -1,12 +1,14 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.integrations.nlp.normalization import normalize_text
+from app.modules.books.constants import MAX_SELECTION_CHARS, MAX_SELECTION_WORDS
+from app.modules.books.schemas import BookSpan
 from app.modules.lexicon.enums import PartOfSpeech
 
-MAX_LOOKUP_TEXT_LENGTH = 80
-MAX_LOOKUP_WORDS = 5
+MAX_LOOKUP_TEXT_LENGTH = MAX_SELECTION_CHARS
+MAX_LOOKUP_WORDS = MAX_SELECTION_WORDS
 MAX_CONTEXT_LENGTH = 500
 MEANINGS_PAGE_SIZE = 3
 MAX_MEANINGS_PAGE_SIZE = 20
@@ -27,6 +29,13 @@ class ManualLookup(BaseModel):
             message = f"text must contain 1-{MAX_LOOKUP_WORDS} words"
             raise ValueError(message)
         return value
+
+
+class BookLookup(BookSpan):
+    source: Literal["book"]
+
+
+LookupRequest = Annotated[ManualLookup | BookLookup, Field(discriminator="source")]
 
 
 class AiMeaningsRequest(BaseModel):

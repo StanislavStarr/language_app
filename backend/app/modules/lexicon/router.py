@@ -4,13 +4,13 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
-from app.modules.lexicon.dependencies import LookupServiceDep
+from app.modules.lexicon.dependencies import AiMeaningsServiceDep, LookupServiceDep
 from app.modules.lexicon.schemas import (
     MAX_MEANINGS_PAGE_SIZE,
     MEANINGS_PAGE_SIZE,
     AiMeaningsRequest,
+    LookupRequest,
     LookupResponse,
-    ManualLookup,
     MeaningsPage,
 )
 
@@ -22,9 +22,16 @@ router = APIRouter(
 )
 
 
-@router.post("/lookup")
+@router.post(
+    "/lookup",
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+)
 async def lookup(
-    payload: ManualLookup, user: RateLimitedUser, service: LookupServiceDep
+    payload: LookupRequest, user: RateLimitedUser, service: LookupServiceDep
 ) -> LookupResponse:
     return await service.lookup(user.id, payload)
 
@@ -44,6 +51,6 @@ async def list_meanings(
     responses={404: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
 )
 async def generate_ai_meanings(
-    lexeme_id: int, payload: AiMeaningsRequest, user: RateLimitedUser, service: LookupServiceDep
+    lexeme_id: int, payload: AiMeaningsRequest, user: RateLimitedUser, service: AiMeaningsServiceDep
 ) -> MeaningsPage:
     return await service.generate_ai_meanings(user.id, lexeme_id, payload)

@@ -31,19 +31,41 @@ def locate(text: str, sentence: str | None) -> tuple[str, int]:
     return text, 0
 
 
+async def analyse_lemmas(
+    analyzer: TextAnalyzer, sentence: str, start: int, end: int
+) -> tuple[list[str], PartOfSpeech | None]:
+    try:
+        found = await analyzer.lemma_candidates(sentence, start, end)
+    except (NlpError, OSError):
+        logger.warning("nlp_unavailable")
+        found = []
+    lemmas = [candidate.lemma for candidate in found]
+    part_of_speech = next(
+        (
+            UNIVERSAL_TO_PART_OF_SPEECH[candidate.pos.value]
+            for candidate in found
+            if candidate.pos.value in UNIVERSAL_TO_PART_OF_SPEECH
+        ),
+        None,
+    )
+    return lemmas, part_of_speech
+
+
 async def build_target(analyzer: TextAnalyzer, text: str, sentence: str | None) -> LookupTarget:
     normalized = normalize_text(text)
     context = sentence.strip() if sentence and sentence.strip() else None
     analysed, start = locate(normalized, context)
-    lemmas: list[str] = []
-    part_of_speech: PartOfSpeech | None = None
-    try:
-        found = await analyzer.lemma_candidates(analysed, start, start + len(normalized))
-    except (NlpError, OSError):
-        logger.warning("nlp_unavailable")
-        found = []
-    for candidate in found:
-        lemmas.append(candidate.lemma)
-        part_of_speech = part_of_speech or UNIVERSAL_TO_PART_OF_SPEECH.get(candidate.pos.value)
+    lemmas, part_of_speech = await analyse_lemmas(
+        analyzer, analysed, start, start + len(normalized)
+    )
     candidates = tuple(dict.fromkeys([*lemmas, normalized]))
     return LookupTarget(normalized, context, candidates, part_of_speech)
+
+
+async def build_target_at(
+    analyzer: TextAnalyzer, selected: str, sentence: str, start: int
+) -> LookupTarget:
+    normalized = normalize_text(selected)
+    lemmas, part_of_speech = await analyse_lemmas(analyzer, sentence, start, start + len(selected))
+    candidates = tuple(dict.fromkeys([*lemmas, normalized]))
+    return LookupTarget(normalized, sentence, candidates, part_of_speech)

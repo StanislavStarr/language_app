@@ -48,7 +48,7 @@
 **Тесты:** доступ к главе до готовности → `book_not_ready`; прогресс за пределами книги → 422.
 > Итог: `GET /books/{id}/toc`, `GET /books/{id}/chapters/{index}`, `PUT /books/{id}/progress` (читать можно со статуса `indexing`, прогресс вне книги → 422, демо-книги видны только в `ready`), скрипт `scripts/seed_demo_books.py` (4 книги, зеркала Gutenberg, идемпотентно) с `DemoBookSeeder`, общая загрузка моделей `core/models.py` для автономных скриптов. Реальные EPUB Gutenberg потребовали доработки парсера: главы по заголовкам `h1`–`h2`, рамка Gutenberg по маркерам, продолжения глав, ограничение главы 400 абзацами (ADR-017). Проверено на Alice (12 глав), Pride and Prejudice (63, ≈126 тыс. слов), Oz (26), Carol (7): все четыре книги обрабатываются и записываются за ≈14 с. Остаётся: у Carol титульные страницы вроде «CHARLES DICKENS. WITH ILLUSTRATIONS» остаются отдельной короткой главой.
 
-### T3.5 — Lookup и добавление слова из книги                     ~3 ч   [ ]
+### T3.5 — Lookup и добавление слова из книги                     ~3 ч   [x]
 
 **Контекст:** ARCHITECTURE.md §6.2 (вариант `book`), §6.3.
 **Сделать:** вариант `source: "book"` в `POST /lexemes/lookup` и `POST /vocabulary`: проверка
@@ -56,6 +56,7 @@
 сохраняются `book_id`, `paragraph_id`, `source_context`, `context_translation`; `GET /vocabulary?book_id=`.
 **Тесты:** span вне абзаца → 422; слово в середине длинного предложения; фраза через границу
 предложения → 422 `phrase_crosses_sentence`.
+> Итог: `source: "book"` в `POST /lexemes/lookup` и `POST /vocabulary` (discriminated union): сервер сам берёт абзац, обрезает выделение, находит предложение по `sentence_spans`, лемматизирует в контексте точных смещений и сохраняет `book_id`, `paragraph_id`, `source_context`, `context_translation`; `VocabularyItemResponse` получил `book_id` и `paragraph_id`; `GET /vocabulary?book_id=` покрыт тестом. Ошибки: `invalid_span`, `phrase_crosses_sentence`, `paragraph_not_found`, `book_not_ready`. Решения: слово, уже сохранённое вручную, из книги повторно не сохраняется (409 с id существующего, источник не перезаписывается); смещения в code points. Из `LookupService` вынесен `AiMeaningsService`, лимиты выделения едины для lookup и книг.
 
 ### T3.6 — Eval выбора значения на книгах                        ~2 ч   [ ]
 

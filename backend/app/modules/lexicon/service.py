@@ -5,33 +5,30 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.integrations.ai.provider import AIProvider, GenerateFallbackMeaningsRequest
+from app.integrations.ai.provider import AIProvider
 from app.integrations.dictionary.provider import DictionaryProvider
 from app.integrations.nlp.provider import TextAnalyzer
+from app.modules.books.selection_service import BookSelecting
 from app.modules.languages.models import Language
 from app.modules.languages.service import LanguageService
 from app.modules.lexicon.ai_access import AiAccess
-from app.modules.lexicon.ai_calls import call_with_one_retry
-from app.modules.lexicon.enums import LexiconSource
-from app.modules.lexicon.exceptions import AiTemporarilyUnavailableError, LexemeNotFoundError
-from app.modules.lexicon.lexeme_sources import LexemeSources, limited, meaning_key
-from app.modules.lexicon.lookup_target import LookupTarget, build_target
+from app.modules.lexicon.lexeme_guard import require_lexeme
+from app.modules.lexicon.lexeme_sources import LexemeSources
+from app.modules.lexicon.lookup_target import LookupTarget, build_target, build_target_at
 from app.modules.lexicon.meaning_translator import MeaningTranslator
 from app.modules.lexicon.meaning_views import recommended_first, to_meaning_response
 from app.modules.lexicon.models import Lexeme, Meaning
-from app.modules.lexicon.part_of_speech import to_part_of_speech
-from app.modules.lexicon.repository import LexemeMatch, LexemeRepository, NewMeaning
+from app.modules.lexicon.repository import LexemeMatch, LexemeRepository
 from app.modules.lexicon.schemas import (
+    MAX_CONTEXT_LENGTH,
     MEANINGS_PAGE_SIZE,
-    AiMeaningsRequest,
+    BookLookup,
     LexemeResponse,
     LookupResponse,
     ManualLookup,
-    MeaningResponse,
     MeaningsPage,
 )
 from app.modules.lexicon.sense_choice import SenseChooser
-from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
 
 TYPO_SIMILARITY_THRESHOLD = 0.45
@@ -47,6 +44,7 @@ class LookupCollaborators:
     usage: UsageService
     languages: LanguageService
     saved: SavedMeanings
+    books: BookSelecting
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,13 +68,12 @@ class LookupService:
         self._usage = collaborators.usage
         self._languages = collaborators.languages
         self._saved = collaborators.saved
+        self._books = collaborators.books
 
-    async def lookup(self, user_id: UUID, request: ManualLookup) -> LookupResponse:
+    async def lookup(self, user_id: UUID, request: ManualLookup | BookLookup) -> LookupResponse:
         english = await self._languages.get_language_by_code("en")
         russian = await self._languages.get_language_by_code("ru")
-        target = await build_target(
-            self._providers.analyzer, request.text, request.context_sentence
-        )
+        target = await self._build_target(user_id, request)
         ai = AiAccess(self._providers.ai, self._usage, user_id)
         sources = LexemeSources(self._repository, self._providers.dictionary, english.id)
         lexeme = await self._find_lexeme(english, target) or await sources.from_dictionary(target)
@@ -91,70 +88,25 @@ class LookupService:
         await self._session.commit()
         return response
 
+    async def _build_target(
+        self, user_id: UUID, request: ManualLookup | BookLookup
+    ) -> LookupTarget:
+        analyzer = self._providers.analyzer
+        if isinstance(request, ManualLookup):
+            return await build_target(analyzer, request.text, request.context_sentence)
+        selection = await self._books.select(user_id, request, MAX_CONTEXT_LENGTH)
+        return await build_target_at(
+            analyzer, selection.text, selection.sentence, selection.start_in_sentence
+        )
+
     async def list_meanings(self, lexeme_id: int, offset: int, limit: int) -> MeaningsPage:
-        await self._require_lexeme(lexeme_id)
+        await require_lexeme(self._repository, lexeme_id)
         russian = await self._languages.get_language_by_code("ru")
         meanings = await self._repository.list_meanings(lexeme_id, russian.id, offset, limit + 1)
         return MeaningsPage(
             meanings=[to_meaning_response(meaning) for meaning in meanings[:limit]],
             has_more=len(meanings) > limit,
         )
-
-    async def generate_ai_meanings(
-        self, user_id: UUID, lexeme_id: int, request: AiMeaningsRequest
-    ) -> MeaningsPage:
-        lexeme = await self._require_lexeme(lexeme_id)
-        provider = self._providers.ai
-        if provider is None:
-            raise AiTemporarilyUnavailableError
-        await self._usage.consume(user_id, UsageKind.AI_LOOKUP)
-        result = await call_with_one_retry(
-            "fallback_meanings",
-            lambda: provider.generate_fallback_meanings(
-                GenerateFallbackMeaningsRequest(lexeme.text, request.context_sentence)
-            ),
-        )
-        if result is None:
-            raise AiTemporarilyUnavailableError
-        russian = await self._languages.get_language_by_code("ru")
-        await self._repository.lock_meanings(lexeme_id)
-        existing = await self._repository.list_meanings(
-            lexeme_id, russian.id, 0, MAX_LEXEME_MEANINGS
-        )
-        known = {meaning_key(meaning.part_of_speech, meaning.gloss) for meaning in existing}
-        fresh = [
-            meaning
-            for meaning in limited(
-                [
-                    NewMeaning(to_part_of_speech(item.part_of_speech), item.gloss.strip())
-                    for item in result.value.meanings
-                ]
-            )
-            if meaning_key(meaning.part_of_speech, meaning.gloss) not in known
-        ]
-        created = await self._repository.add_meanings(lexeme_id, LexiconSource.AI, fresh)
-        translations = await MeaningTranslator(self._repository, russian.id).translate(
-            provider, lexeme, created
-        )
-        await self._session.commit()
-        return MeaningsPage(
-            meanings=[
-                MeaningResponse(
-                    id=meaning.id,
-                    part_of_speech=meaning.part_of_speech,
-                    gloss=meaning.gloss,
-                    translations=translations.get(meaning.id, []),
-                )
-                for meaning in created
-            ],
-            has_more=False,
-        )
-
-    async def _require_lexeme(self, lexeme_id: int) -> Lexeme:
-        lexeme = await self._repository.get(lexeme_id)
-        if lexeme is None:
-            raise LexemeNotFoundError(lexeme_id)
-        return lexeme
 
     async def _find_lexeme(self, english: Language, target: LookupTarget) -> Lexeme | None:
         matches = await self._repository.find_by_candidates(english.id, target.candidates)

@@ -3,11 +3,12 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.core.database import SessionDep
+from app.modules.books.selection_service import build_book_selections
 from app.modules.collections.dependencies import CollectionServiceDep
 from app.modules.enrichment.scheduler import EnrichmentScheduler
 from app.modules.lexicon.catalog import build_meaning_catalog
 from app.modules.vocabulary.repository import VocabularyRepository
-from app.modules.vocabulary.service import VocabularyService
+from app.modules.vocabulary.service import VocabularyCollaborators, VocabularyService
 
 
 def get_enrichment_scheduler() -> EnrichmentScheduler:
@@ -22,9 +23,9 @@ def get_vocabulary_service(
     return VocabularyService(
         session,
         VocabularyRepository(session),
-        collections,
-        build_meaning_catalog(session),
-        scheduler,
+        VocabularyCollaborators(
+            collections, build_meaning_catalog(session), scheduler, build_book_selections(session)
+        ),
     )
 
 

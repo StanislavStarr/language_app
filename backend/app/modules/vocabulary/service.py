@@ -1,16 +1,18 @@
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.books.selection_service import BookSelecting
 from app.modules.collections.schemas import CollectionRef
 from app.modules.collections.service import CollectionService
 from app.modules.lexicon.catalog import MeaningCatalog
 from app.modules.lexicon.meaning_repository import MeaningDetails
 from app.modules.lexicon.schemas import MeaningResponse
 from app.modules.users.models import User
-from app.modules.vocabulary.constants import MAX_FORMS
+from app.modules.vocabulary.constants import MAX_FORMS, MAX_SOURCE_CONTEXT_LENGTH
 from app.modules.vocabulary.cursor import VocabularyCursor
 from app.modules.vocabulary.enums import SourceType
 from app.modules.vocabulary.exceptions import AlreadyInVocabularyError, VocabularyItemNotFoundError
@@ -23,6 +25,7 @@ from app.modules.vocabulary.repository import (
 from app.modules.vocabulary.schemas import (
     ManualVocabularyCreate,
     VocabularyContent,
+    VocabularyCreate,
     VocabularyForms,
     VocabularyItemResponse,
     VocabularyLexeme,
@@ -36,39 +39,58 @@ class EnrichmentScheduling(Protocol):
     async def schedule(self, item_id: UUID) -> None: ...
 
 
+@dataclass(frozen=True, slots=True)
+class VocabularyCollaborators:
+    collections: CollectionService
+    catalog: MeaningCatalog
+    scheduler: EnrichmentScheduling
+    books: BookSelecting
+
+
 class VocabularyService:
     def __init__(
         self,
         session: AsyncSession,
         repository: VocabularyRepository,
-        collections: CollectionService,
-        catalog: MeaningCatalog,
-        scheduler: EnrichmentScheduling,
+        collaborators: VocabularyCollaborators,
     ) -> None:
         self._session = session
         self._repository = repository
-        self._collections = collections
-        self._catalog = catalog
-        self._scheduler = scheduler
+        self._collections = collaborators.collections
+        self._catalog = collaborators.catalog
+        self._scheduler = collaborators.scheduler
+        self._books = collaborators.books
 
-    async def add_item(self, user: User, payload: ManualVocabularyCreate) -> VocabularyItemResponse:
+    async def add_item(self, user: User, payload: VocabularyCreate) -> VocabularyItemResponse:
         await self._catalog.require_meaning(payload.meaning_id)
         collection_ids = await self._collections.require_owned(user.id, payload.collection_ids)
-        item, created = await self._repository.create(
-            NewVocabularyItem(
-                user.id,
-                payload.meaning_id,
-                SourceType.MANUAL,
-                payload.context_sentence,
-                payload.context_translation,
-            )
-        )
+        item, created = await self._repository.create(await self._new_item(user, payload))
         if not created:
             raise AlreadyInVocabularyError(item.id)
         await self._collections.join_collections(item.id, collection_ids)
         await self._session.commit()
         await self._scheduler.schedule(item.id)
         return (await self._responses(user, [item]))[0]
+
+    async def _new_item(self, user: User, payload: VocabularyCreate) -> NewVocabularyItem:
+        if isinstance(payload, ManualVocabularyCreate):
+            return NewVocabularyItem(
+                user.id,
+                payload.meaning_id,
+                SourceType.MANUAL,
+                payload.context_sentence,
+                payload.context_translation,
+            )
+        selection = await self._books.select(user.id, payload, MAX_SOURCE_CONTEXT_LENGTH)
+        return NewVocabularyItem(
+            user.id,
+            payload.meaning_id,
+            SourceType.BOOK,
+            selection.sentence,
+            payload.context_translation,
+            payload.book_id,
+            payload.paragraph_id,
+        )
 
     async def get_item(self, user: User, item_id: UUID) -> VocabularyItemResponse:
         item = await self._require(user, item_id)
@@ -150,6 +172,8 @@ def to_response(
         if content
         else None,
         source_type=item.source_type,
+        book_id=item.book_id,
+        paragraph_id=item.paragraph_id,
         source_context=item.source_context,
         context_translation=item.context_translation,
         personal_note=item.personal_note,
