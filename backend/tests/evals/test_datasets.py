@@ -6,22 +6,22 @@ from evals.dataset import ContentCase, SenseCase, read_jsonl
 def test_sense_selection_dataset_is_consistent_and_covers_no_fit_cases() -> None:
     cases = read_jsonl("sense_selection", SenseCase)
 
-    assert len(cases) == 40
-    assert len({case.id for case in cases}) == 40
-    assert sum(case.expected_id is None for case in cases) >= 8
+    assert len(cases) == 100
+    assert len({case.id for case in cases}) == 100
+    assert sum(case.expected_id is None for case in cases) >= 15
     for case in cases:
         ids = [candidate.id for candidate in case.candidates]
         assert len(ids) == len(set(ids)) >= 2
         assert case.expected_id is None or case.expected_id in ids
 
 
-def test_sense_selection_dataset_has_several_contexts_per_word() -> None:
+def test_sense_selection_dataset_covers_many_words_and_has_a_book_part() -> None:
     cases = read_jsonl("sense_selection", SenseCase)
 
     per_word = Counter(case.word for case in cases)
 
-    assert len(per_word) >= 10
-    assert min(per_word.values()) >= 2
+    assert len(per_word) >= 25
+    assert sum(case.id.startswith("book-") for case in cases) == 60
 
 
 def test_meaning_content_dataset_has_thirty_meanings_at_two_levels() -> None:

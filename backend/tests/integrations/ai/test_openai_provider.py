@@ -10,6 +10,7 @@ from app.integrations.ai.openai_provider import (
     OpenAIProvider,
     Prompt,
 )
+from app.integrations.ai.prompts import select_sense
 from app.integrations.ai.provider import (
     AIInvalidOutputError,
     AIProviderError,
@@ -93,7 +94,7 @@ async def test_select_sense_returns_a_validated_result_with_usage() -> None:
     assert result.value.contextual_translation == "касса"
     assert (result.usage.input_tokens, result.usage.output_tokens) == (120, 18)
     assert result.model == "test-model"
-    assert result.prompt_version == "select_sense-v1"
+    assert result.prompt_version == select_sense.PROMPT_VERSION
 
 
 async def test_request_carries_model_prompt_and_disables_storage() -> None:
@@ -283,7 +284,7 @@ async def test_log_has_metrics_but_never_the_text() -> None:
             "log_level": "info",
             "feature": "select_sense",
             "model": "test-model",
-            "prompt_version": "select_sense-v1",
+            "prompt_version": select_sense.PROMPT_VERSION,
             "input_tokens": 120,
             "output_tokens": 18,
             "outcome": "ok",

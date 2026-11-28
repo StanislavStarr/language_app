@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -78,6 +79,10 @@ def estimated_cost(report: SuiteReport, prices: Prices | None) -> float | None:
     ) / TOKENS_PER_MILLION
 
 
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9._]+", "-", text.lower()).strip("-")
+
+
 def verdict_text(metric: Metric) -> str:
     passed = metric.passed
     return "-" if passed is None else ("OK" if passed else "BELOW TARGET")
@@ -120,6 +125,6 @@ def write_report(
     report: SuiteReport, day: date, prices: Prices | None, directory: Path = REPORTS_DIR
 ) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{report.suite}-{day.isoformat()}.md"
+    path = directory / f"{report.suite}-{slug(report.prompt_version)}-{day.isoformat()}.md"
     path.write_text(render_markdown(report, day, prices), encoding="utf-8")
     return path

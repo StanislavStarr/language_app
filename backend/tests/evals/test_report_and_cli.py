@@ -5,8 +5,17 @@ from pathlib import Path
 import pytest
 from app.integrations.ai.provider import AIUsage
 from evals.__main__ import parse_arguments
-from evals.report import Failure, Metric, Prices, SuiteReport, estimated_cost, render_markdown
-from evals.runner import prices_from, publish, run_suite
+from evals.report import (
+    Failure,
+    Metric,
+    Prices,
+    SuiteReport,
+    estimated_cost,
+    render_markdown,
+    slug,
+    write_report,
+)
+from evals.runner import prices_from, run_suite
 from evals.settings import EvalSettings
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.fakes.judge import FakeJudge
@@ -54,10 +63,9 @@ def test_prices_come_from_settings_only_when_both_are_set() -> None:
 
 
 async def test_a_report_is_written_under_the_suite_name_and_date(tmp_path: Path) -> None:
-    path = publish(sample_report(), None, tmp_path)
+    path = write_report(sample_report(), DAY, None, tmp_path)
 
-    assert path.parent == tmp_path
-    assert path.name.startswith("sense_selection-")
+    assert path == tmp_path / "sense_selection-select_sense-v1-2026-11-28.md"
     assert path.suffix == ".md"
     assert "## Metrics" in path.read_text(encoding="utf-8")
 
@@ -103,3 +111,11 @@ def test_the_report_warns_when_the_judge_is_the_generator() -> None:
     report = replace(sample_report(), judge_model="some-model")
 
     assert "self-judging" in render_markdown(report, DAY, None)
+
+
+def test_a_prompt_version_becomes_a_safe_file_name_part() -> None:
+    assert (
+        slug("meaning_content-v1 (judge content-judge-v1)")
+        == "meaning_content-v1-judge-content-judge-v1"
+    )
+    assert slug("  Weird/Name?! ") == "weird-name"

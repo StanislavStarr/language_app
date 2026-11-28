@@ -22,6 +22,7 @@ from evals.report import (
 )
 
 ACCURACY_TARGET = 0.85
+BOOK_CASE_PREFIX = "book-"
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +69,7 @@ async def run(provider: AIProvider, cases: Sequence[SenseCase]) -> SuiteReport:
     outcomes = await run_limited(cases, lambda case: judge_case(provider, case))
     answerable = [o for o in outcomes if o.case.expected_id is not None]
     unanswerable = [o for o in outcomes if o.case.expected_id is None]
+    from_books = [o for o in outcomes if o.case.id.startswith(BOOK_CASE_PREFIX)]
     return SuiteReport(
         suite="sense_selection",
         prompt_version=PROMPT_VERSION,
@@ -78,6 +80,7 @@ async def run(provider: AIProvider, cases: Sequence[SenseCase]) -> SuiteReport:
             Metric("accuracy", share_correct(outcomes), ACCURACY_TARGET),
             Metric(f"accuracy on answerable ({len(answerable)})", share_correct(answerable)),
             Metric(f"accuracy on no-fit cases ({len(unanswerable)})", share_correct(unanswerable)),
+            Metric(f"accuracy on book cases ({len(from_books)})", share_correct(from_books)),
             Metric("AI errors", sum(o.error is not None for o in outcomes) / max(len(outcomes), 1)),
         ],
         failures=[describe_failure(o) for o in outcomes if not o.correct],

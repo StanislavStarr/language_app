@@ -499,7 +499,7 @@ backend/evals/
 └── __main__.py            # uv run python -m evals run <suite> [--limit N]
 ```
 
-- Результат — markdown-отчёт в `docs/evals/<suite>-<дата>.md`: метрики, провалы, версия промпта,
+- Результат — markdown-отчёт в `docs/evals/<suite>-<версия промпта>-<дата>.md`: метрики, провалы, версия промпта,
   модель, стоимость прогона.
 - Метрики: `sense_selection` — accuracy (цель ≥ 0.85); `meaning_content` — доля прошедших правила
   и judge (≥ 0.9); `book_qa` — recall@6 по эталонным абзацам (≥ 0.8), **0 спойлерных утечек**,

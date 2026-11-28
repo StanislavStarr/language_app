@@ -19,7 +19,7 @@ app/integrations/ai/
 tests/fakes/fake_ai_provider.py    # deterministic fake, records calls
 backend/evals/datasets/<feature>.jsonl
 backend/evals/suites/<feature>.py
-docs/evals/<feature>-<YYYY-MM-DD>.md
+docs/evals/<feature>-<prompt-version>-<YYYY-MM-DD>.md
 ```
 
 ## Steps

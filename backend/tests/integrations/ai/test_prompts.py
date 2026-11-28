@@ -1,3 +1,5 @@
+import re
+
 from app.integrations.ai.prompts import (
     fallback_meanings,
     meaning_content,
@@ -28,7 +30,7 @@ def test_prompt_versions_are_unique_and_named_after_the_feature() -> None:
     ]
 
     assert len(set(versions)) == 4
-    assert all(version.endswith("-v1") for version in versions)
+    assert all(re.fullmatch(r"[a-z_]+-v\d+", version) for version in versions)
     assert select_sense.PROMPT_VERSION.startswith("select_sense")
 
 

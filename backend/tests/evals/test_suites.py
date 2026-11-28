@@ -38,21 +38,22 @@ async def test_a_perfect_selector_scores_one() -> None:
     accuracy = report.metrics[0]
     assert (accuracy.name, accuracy.value, accuracy.passed) == ("accuracy", 1.0, True)
     assert report.failures == []
-    assert report.case_count == 40
-    assert report.usage.input_tokens == 400
+    assert report.case_count == len(CASES)
+    assert report.usage.input_tokens == 10 * len(CASES)
     assert report.model == "fake-model"
 
 
 async def test_a_naive_selector_misses_the_target_and_lists_its_failures() -> None:
     report = await sense_selection.run(FakeAIProvider(sense=always_first), CASES)
 
-    accuracy, answerable, no_fit, errors = report.metrics
+    accuracy, answerable, no_fit, from_books, errors = report.metrics
     assert accuracy.passed is False
     assert 0 < accuracy.value < 0.5
     assert no_fit.value == 0.0
     assert answerable.value > no_fit.value
     assert errors.value == 0.0
-    assert len(report.failures) == round((1 - accuracy.value) * 40)
+    assert 0 < from_books.value < 1
+    assert len(report.failures) == round((1 - accuracy.value) * len(CASES))
     assert any(failure.case_id == "bank-river" for failure in report.failures)
 
 
@@ -60,7 +61,7 @@ async def test_ai_errors_count_as_failures_not_crashes() -> None:
     report = await sense_selection.run(FakeAIProvider(error=AIUnavailableError("down")), CASES[:5])
 
     assert report.metrics[0].value == 0.0
-    assert report.metrics[3].value == 1.0
+    assert report.metrics[4].value == 1.0
     assert report.failures[0].detail == "AI error AIUnavailableError"
     assert report.model == "unknown"
 
