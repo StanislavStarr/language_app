@@ -1,0 +1,112 @@
+import asyncio
+from dataclasses import dataclass
+from uuid import UUID, uuid4
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.books.book_file import BookFile, inspect_book_file, title_from_filename
+from app.modules.books.constants import MAX_BOOKS_PER_USER
+from app.modules.books.exceptions import (
+    BookLimitReachedError,
+    BookNotFoundError,
+    DemoBookReadOnlyError,
+)
+from app.modules.books.models import Book, BookUpload
+from app.modules.books.progress import progress_percent
+from app.modules.books.repository import BookRepository
+from app.modules.books.schemas import BookResponse
+from app.modules.usage.enums import UsageKind
+from app.modules.usage.exceptions import UsageLimitExceededError
+from app.modules.usage.service import UsageService
+
+DEMO_BOOKS_ALLOWANCE = 10
+LIST_LIMIT = MAX_BOOKS_PER_USER + DEMO_BOOKS_ALLOWANCE
+
+
+@dataclass(frozen=True, slots=True)
+class UploadResult:
+    book: BookResponse
+    created: bool
+
+
+def to_response(book: Book, paragraph_position: int) -> BookResponse:
+    return BookResponse(
+        id=book.id,
+        title=book.title,
+        author=book.author,
+        format=book.format,
+        status=book.status,
+        error_code=book.error_code,
+        chapter_count=book.chapter_count,
+        paragraph_count=book.paragraph_count,
+        word_count=book.word_count,
+        is_demo=book.owner_user_id is None,
+        progress_percent=progress_percent(paragraph_position, book.paragraph_count),
+    )
+
+
+class BookService:
+    def __init__(
+        self, session: AsyncSession, repository: BookRepository, usage: UsageService
+    ) -> None:
+        self._session = session
+        self._repository = repository
+        self._usage = usage
+
+    async def upload_book(self, user_id: UUID, file: BookFile) -> UploadResult:
+        inspected = await asyncio.to_thread(inspect_book_file, file)
+        await self._repository.lock_user_uploads(user_id)
+        existing = await self._repository.find_by_hash(user_id, inspected.sha256)
+        if existing is not None:
+            return await self._existing_upload(user_id, existing)
+        if await self._repository.count_owned(user_id) >= MAX_BOOKS_PER_USER:
+            raise BookLimitReachedError(MAX_BOOKS_PER_USER)
+        book = Book(
+            id=uuid4(),
+            owner_user_id=user_id,
+            title=title_from_filename(file.filename),
+            format=inspected.book_format,
+            file_sha256=inspected.sha256,
+        )
+        self._repository.add(book, BookUpload(book_id=book.id, content=file.content))
+        try:
+            await self._session.flush()
+            await self._usage.consume(user_id, UsageKind.BOOK_UPLOAD)
+        except UsageLimitExceededError:
+            await self._session.rollback()
+            raise
+        except IntegrityError:
+            await self._session.rollback()
+            raced = await self._repository.find_by_hash(user_id, inspected.sha256)
+            if raced is None:
+                raise
+            return await self._existing_upload(user_id, raced)
+        return UploadResult(to_response(book, 0), created=True)
+
+    async def _existing_upload(self, user_id: UUID, book: Book) -> UploadResult:
+        positions = await self._repository.progress_positions(user_id, [book.id])
+        return UploadResult(to_response(book, positions.get(book.id, 0)), created=False)
+
+    async def list_books(self, user_id: UUID) -> list[BookResponse]:
+        books = await self._repository.list_visible(user_id, LIST_LIMIT)
+        positions = await self._repository.progress_positions(user_id, [book.id for book in books])
+        return [to_response(book, positions.get(book.id, 0)) for book in books]
+
+    async def get_book(self, user_id: UUID, book_id: UUID) -> BookResponse:
+        book = await self._require_visible(user_id, book_id)
+        positions = await self._repository.progress_positions(user_id, [book.id])
+        return to_response(book, positions.get(book.id, 0))
+
+    async def delete_book(self, user_id: UUID, book_id: UUID) -> None:
+        book = await self._require_visible(user_id, book_id)
+        if book.owner_user_id is None:
+            raise DemoBookReadOnlyError
+        await self._repository.delete(book)
+        await self._session.commit()
+
+    async def _require_visible(self, user_id: UUID, book_id: UUID) -> Book:
+        book = await self._repository.get_visible(book_id, user_id)
+        if book is None:
+            raise BookNotFoundError(book_id)
+        return book

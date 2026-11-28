@@ -424,7 +424,11 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   Справочники: `language_not_found` (404). Лексикон: `lexeme_not_found`, `meaning_not_found` (404),
   `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
-  Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
+  Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409).
+  Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
+  `book_not_found` (404), `demo_book_read_only` (403). `POST /books`: 201 для новой книги, 200 для
+  повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
+  файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
   `limit`, `resets_at`), `rate_limited` (429, заголовок `Retry-After`).
 - Пагинация списков — курсором (`cursor`, `next_cursor`).
 - Схема OpenAPI — источник типов для клиента (`mobile/src/shared/api/schema.d.ts` генерируется).
