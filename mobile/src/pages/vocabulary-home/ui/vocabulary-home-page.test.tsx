@@ -38,6 +38,15 @@ describe('VocabularyHomePage', () => {
     expect(mockPush).toHaveBeenNthCalledWith(2, '/collection/all');
   });
 
+  it('opens the add word screen', async () => {
+    installFakeBackend({ 'GET /api/v1/collections': { status: 200, body: [] } });
+    await renderHome();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить слово' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/add-word');
+  });
+
   it('shows the irregular verbs entry as not available yet', async () => {
     installFakeBackend({ 'GET /api/v1/collections': { status: 200, body: [] } });
     await renderHome();

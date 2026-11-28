@@ -39,9 +39,12 @@ describe('useLexemeMeanings', () => {
 
   it('starts after the meanings shown on the lookup result and continues from there', async () => {
     mockGet.mockReturnValueOnce(pageResponse(3, true)).mockReturnValueOnce(pageResponse(1, false));
-    const { result } = await renderHook(() => useLexemeMeanings({ lexemeId: 5, startOffset: 3 }), {
-      wrapper,
-    });
+    const { result } = await renderHook(
+      () => useLexemeMeanings({ lexemeId: 5, startOffset: 3, pageSize: 3 }),
+      {
+        wrapper,
+      },
+    );
 
     await waitFor(() => {
       expect(result.current.hasNextPage).toBe(true);
@@ -53,17 +56,20 @@ describe('useLexemeMeanings', () => {
     });
     expect(result.current.hasNextPage).toBe(false);
     expect(mockGet).toHaveBeenNthCalledWith(1, '/api/v1/lexemes/{lexeme_id}/meanings', {
-      params: { path: { lexeme_id: 5 }, query: { offset: 3 } },
+      params: { path: { lexeme_id: 5 }, query: { offset: 3, limit: 3 } },
     });
     expect(mockGet).toHaveBeenNthCalledWith(2, '/api/v1/lexemes/{lexeme_id}/meanings', {
-      params: { path: { lexeme_id: 5 }, query: { offset: 6 } },
+      params: { path: { lexeme_id: 5 }, query: { offset: 6, limit: 3 } },
     });
   });
 
   it('does not request anything while disabled', async () => {
-    await renderHook(() => useLexemeMeanings({ lexemeId: 5, startOffset: 3, enabled: false }), {
-      wrapper,
-    });
+    await renderHook(
+      () => useLexemeMeanings({ lexemeId: 5, startOffset: 3, pageSize: 3, enabled: false }),
+      {
+        wrapper,
+      },
+    );
 
     expect(mockGet).not.toHaveBeenCalled();
   });

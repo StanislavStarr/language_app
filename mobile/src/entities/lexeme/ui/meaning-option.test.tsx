@@ -25,6 +25,17 @@ describe('MeaningOption', () => {
     expect(screen.getByText('Подходит к контексту')).toBeOnTheScreen();
   });
 
+  it('marks a meaning that is already in the vocabulary', async () => {
+    await render(<MeaningOption meaning={MEANING} saved />);
+
+    expect(screen.getByText('Уже в словаре')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: 'сущ., берег, бережок, The land beside a river., уже в словаре',
+      }),
+    ).toBeOnTheScreen();
+  });
+
   it('does not show the mark by default', async () => {
     await render(<MeaningOption meaning={MEANING} />);
 

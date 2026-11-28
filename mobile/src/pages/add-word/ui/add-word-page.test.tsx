@@ -1,0 +1,462 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+
+import { installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
+
+import { AddWordPage } from './add-word-page';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack }),
+}));
+
+const MONEY = {
+  id: 1,
+  part_of_speech: 'noun',
+  gloss: 'An institution for money.',
+  translations: ['банк'],
+};
+const RIVER = {
+  id: 2,
+  part_of_speech: 'noun',
+  gloss: 'The land beside a river.',
+  translations: ['берег'],
+};
+const VERB = {
+  id: 3,
+  part_of_speech: 'verb',
+  gloss: 'To deposit money.',
+  translations: ['вносить'],
+};
+const LEXEME = { id: 5, text: 'bank', lemma: 'bank', ipa: '/bæŋk/', audio_url: null };
+
+function lookupBody(overrides: Record<string, unknown> = {}) {
+  return {
+    lexeme: LEXEME,
+    recommended: null,
+    meanings: [MONEY, RIVER, VERB],
+    has_more: false,
+    user_meaning_ids: [],
+    typo_suggestion: null,
+    ai_limited: false,
+    ...overrides,
+  };
+}
+
+const LOOKUP = 'POST /api/v1/lexemes/lookup';
+const COLLECTIONS = { 'GET /api/v1/collections': { status: 200, body: [] } };
+const cleanups: (() => void)[] = [];
+
+async function renderPage() {
+  const view = await renderScreen(<AddWordPage />);
+  cleanups.push(view.cleanup);
+}
+
+async function search(text: string, context?: string) {
+  await fireEvent.changeText(await screen.findByLabelText('Слово или выражение'), text);
+  if (context !== undefined) {
+    await fireEvent.changeText(
+      screen.getByLabelText('Предложение, где встретили слово (необязательно)'),
+      context,
+    );
+  }
+  await fireEvent.press(screen.getByRole('button', { name: 'Найти значения' }));
+}
+
+describe('AddWordPage', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+    mockPush.mockReset();
+    mockBack.mockReset();
+  });
+
+  it('does not search for an invalid word', async () => {
+    const backend = installFakeBackend({ ...COLLECTIONS });
+    await renderPage();
+
+    await search('one two three four five six');
+
+    expect(await screen.findByText('Не больше 5 слов')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([]);
+  });
+
+  it('sends the word with its context and shows the recommended meaning with the contextual translation', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          meanings: [RIVER, MONEY, VERB],
+          recommended: { meaning_id: 2, contextual_translation: 'берег реки', confidence: 0.9 },
+        }),
+      },
+    });
+    await renderPage();
+
+    await search('  bank ', 'They sat on the bank.');
+
+    expect(await screen.findByText('В вашем контексте: берег реки')).toBeOnTheScreen();
+    expect(screen.getByText('Подходит к контексту')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([
+      { source: 'manual', text: 'bank', context_sentence: 'They sat on the bank.' },
+    ]);
+    expect(
+      screen.getByRole('button', {
+        name: 'сущ., берег, The land beside a river., подходит к контексту',
+      }),
+    ).toBeSelected();
+  });
+
+  it('adds the recommended meaning with the context, collections and contextual translation', async () => {
+    const backend = installFakeBackend({
+      'GET /api/v1/collections': {
+        status: 200,
+        body: [{ id: 'col-1', name: 'Путешествия', description: null, item_count: 0 }],
+      },
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          recommended: { meaning_id: 1, contextual_translation: 'банк', confidence: 0.9 },
+        }),
+      },
+      'POST /api/v1/vocabulary': { status: 201, body: vocabularyItem() },
+    });
+    await renderPage();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Путешествия' }));
+    await search('bank', 'I went to the bank.');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+
+    expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/vocabulary')).toEqual([
+      {
+        source: 'manual',
+        meaning_id: 1,
+        collection_ids: ['col-1'],
+        context_sentence: 'I went to the bank.',
+        context_translation: 'банк',
+      },
+    ]);
+  });
+
+  it('requires choosing a meaning when nothing is recommended', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      'POST /api/v1/vocabulary': { status: 201, body: vocabularyItem() },
+    });
+    await renderPage();
+    await search('bank');
+
+    const add = await screen.findByRole('button', { name: 'Добавить в словарь' });
+    expect(add).toBeDisabled();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'сущ., берег, The land beside a river.' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить в словарь' }));
+
+    expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/vocabulary')).toEqual([
+      expect.objectContaining({ meaning_id: 2, context_translation: null, context_sentence: null }),
+    ]);
+  });
+
+  it('shows more meanings on request', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ has_more: true }) },
+      'GET /api/v1/lexemes/5/meanings': {
+        status: 200,
+        body: {
+          meanings: [
+            { id: 4, part_of_speech: 'noun', gloss: 'A row of switches.', translations: ['ряд'] },
+          ],
+          has_more: false,
+        },
+      },
+    });
+    await renderPage();
+    await search('bank');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Показать ещё' }));
+
+    expect(await screen.findByText('A row of switches.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Показать ещё' })).not.toBeOnTheScreen();
+  });
+
+  it('does not lose a meaning when the recommended one came from beyond the first three', async () => {
+    const skipped = {
+      id: 6,
+      part_of_speech: 'noun',
+      gloss: 'A skipped sense.',
+      translations: ['пропущенное'],
+    };
+    const recommended = {
+      id: 4,
+      part_of_speech: 'noun',
+      gloss: 'A bank of switches.',
+      translations: ['ряд'],
+    };
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          meanings: [recommended, MONEY, RIVER],
+          has_more: true,
+          recommended: { meaning_id: 4, contextual_translation: 'ряд', confidence: 0.9 },
+        }),
+      },
+      'GET /api/v1/lexemes/5/meanings': {
+        status: 200,
+        body: { meanings: [MONEY, RIVER, skipped, recommended], has_more: false },
+      },
+    });
+    await renderPage();
+    await search('bank', 'A bank of switches.');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Показать ещё' }));
+
+    expect(await screen.findByText('A skipped sense.')).toBeOnTheScreen();
+    expect(screen.getAllByText('A bank of switches.')).toHaveLength(1);
+    const [call] = backend.calls.filter((entry) => entry.key === 'GET /api/v1/lexemes/5/meanings');
+    expect(call?.query.get('offset')).toBe('0');
+  });
+
+  it('hides the AI button after the daily limit was reported by the server', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      'POST /api/v1/lexemes/5/ai-meanings': {
+        status: 429,
+        body: { error: { code: 'usage_limit_exceeded', message: 'x' } },
+      },
+    });
+    await renderPage();
+    await search('bank');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
+
+    expect(
+      await screen.findByText('Достигнут дневной лимит. Попробуйте завтра.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
+  });
+
+  it('forgets the previous search error when the query is edited', async () => {
+    let requests = 0;
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: () => {
+        requests += 1;
+        return requests === 1
+          ? {
+              status: 200,
+              body: lookupBody({ lexeme: null, meanings: [], typo_suggestion: 'clarify' }),
+            }
+          : { status: 429, body: { error: { code: 'rate_limited', message: 'x' } } };
+      },
+    });
+    await renderPage();
+    await search('clarfy');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Искать «clarify»' }));
+    expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Изменить запрос' }));
+
+    expect(screen.getByLabelText('Слово или выражение')).toBeOnTheScreen();
+    expect(screen.queryByText('Слишком много запросов. Подождите немного.')).not.toBeOnTheScreen();
+  });
+
+  it('asks the AI for other meanings once and shows them with the context', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      'POST /api/v1/lexemes/5/ai-meanings': {
+        status: 200,
+        body: {
+          meanings: [
+            { id: 9, part_of_speech: 'noun', gloss: 'A bank of snow.', translations: ['сугроб'] },
+          ],
+          has_more: false,
+        },
+      },
+    });
+    await renderPage();
+    await search('bank', 'A bank of snow.');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
+
+    expect(await screen.findByText('сугроб')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/5/ai-meanings')).toEqual([
+      { context_sentence: 'A bank of snow.' },
+    ]);
+  });
+
+  it('tells about the daily limit instead of offering the AI', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ ai_limited: true }) },
+    });
+    await renderPage();
+    await search('bank');
+
+    expect(await screen.findByText('Подсказки ИИ на сегодня закончились.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the limit message when the AI request is refused', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      'POST /api/v1/lexemes/5/ai-meanings': {
+        status: 429,
+        body: { error: { code: 'usage_limit_exceeded', message: 'x' } },
+      },
+    });
+    await renderPage();
+    await search('bank');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
+
+    expect(
+      await screen.findByText('Достигнут дневной лимит. Попробуйте завтра.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('offers the suggested spelling and searches again', async () => {
+    let requests = 0;
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: () => {
+        requests += 1;
+        return {
+          status: 200,
+          body:
+            requests === 1
+              ? lookupBody({ lexeme: null, meanings: [], typo_suggestion: 'clarify' })
+              : lookupBody(),
+        };
+      },
+    });
+    await renderPage();
+    await search('clarfy');
+
+    expect(await screen.findByText('Возможно, вы имели в виду «clarify»?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Искать «clarify»' }));
+
+    expect(await screen.findByText('An institution for money.')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP).map((body) => body.text)).toEqual(['clarfy', 'clarify']);
+  });
+
+  it('says so when the word is not found at all', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ lexeme: null, meanings: [] }) },
+    });
+    await renderPage();
+    await search('qzxwv');
+
+    expect(await screen.findByText('Не нашли такое слово. Проверьте написание.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Изменить запрос' }));
+    expect(screen.getByLabelText('Слово или выражение')).toHaveDisplayValue('qzxwv');
+  });
+
+  it('marks a meaning that is already saved and opens its card instead of adding it twice', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          user_meaning_ids: [1],
+          recommended: { meaning_id: 1, contextual_translation: null, confidence: 0.8 },
+        }),
+      },
+      'POST /api/v1/vocabulary': {
+        status: 409,
+        body: {
+          error: {
+            code: 'already_in_vocabulary',
+            message: 'x',
+            details: { vocabulary_item_id: 'item-77' },
+          },
+        },
+      },
+    });
+    await renderPage();
+    await search('bank');
+
+    expect(await screen.findByText('Уже в словаре')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Открыть карточку' }));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockPush).toHaveBeenCalledWith('/word/item-77');
+    expect(backend.callsTo('POST /api/v1/vocabulary')).toHaveLength(1);
+    expect(screen.queryByText('Это значение уже есть в вашем словаре.')).not.toBeOnTheScreen();
+  });
+
+  it('shows the server message when adding fails', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          recommended: { meaning_id: 1, contextual_translation: null, confidence: 0.8 },
+        }),
+      },
+      'POST /api/v1/vocabulary': {
+        status: 404,
+        body: { error: { code: 'meaning_not_found', message: 'x' } },
+      },
+    });
+    await renderPage();
+    await search('bank');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+
+    expect(await screen.findByText('Значение не найдено.')).toBeOnTheScreen();
+  });
+
+  it('shows an error on the form when the search itself fails', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 429, body: { error: { code: 'rate_limited', message: 'x' } } },
+    });
+    await renderPage();
+    await search('bank');
+
+    expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Слово или выражение')).toBeOnTheScreen();
+  });
+
+  it('starts over with the same collections after a word was added, or opens the vocabulary', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          recommended: { meaning_id: 1, contextual_translation: null, confidence: 0.8 },
+        }),
+      },
+      'POST /api/v1/vocabulary': { status: 201, body: vocabularyItem() },
+    });
+    await renderPage();
+    await search('bank');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить ещё' }));
+    expect(screen.getByLabelText('Слово или выражение')).toHaveDisplayValue('');
+
+    await search('river');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Открыть словарь' }));
+    expect(mockBack).toHaveBeenCalled();
+  });
+});

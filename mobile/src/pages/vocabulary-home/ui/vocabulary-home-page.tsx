@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { useCollections } from '@/entities/collection';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { AppText, Button, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { CreateCollectionAction } from './create-collection-action';
 import { NavigationRow } from './navigation-row';
@@ -27,6 +27,12 @@ export function VocabularyHomePage() {
   return (
     <Screen scrollable>
       <AppText variant="title">Словарь</AppText>
+      <Button
+        label="Добавить слово"
+        onPress={() => {
+          router.push('/add-word');
+        }}
+      />
       <NavigationRow
         title="Все слова"
         onPress={() => {

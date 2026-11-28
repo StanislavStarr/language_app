@@ -19,6 +19,10 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Все слова', headerBackTitle: 'Словарь' }}
         />
         <Stack.Screen
+          name="add-word"
+          options={{ headerShown: true, title: 'Добавить слово', headerBackTitle: 'Словарь' }}
+        />
+        <Stack.Screen
           name="word/[itemId]"
           options={{ headerShown: true, title: 'Карточка слова', headerBackTitle: 'Назад' }}
         />

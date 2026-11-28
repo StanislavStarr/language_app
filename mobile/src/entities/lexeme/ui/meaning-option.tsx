@@ -9,10 +9,17 @@ type Props = {
   meaning: Meaning;
   selected?: boolean;
   recommended?: boolean;
+  saved?: boolean;
   onPress?: (meaning: Meaning) => void;
 };
 
-export function MeaningOption({ meaning, selected = false, recommended = false, onPress }: Props) {
+export function MeaningOption({
+  meaning,
+  selected = false,
+  recommended = false,
+  saved = false,
+  onPress,
+}: Props) {
   const { colors, radii, spacing } = useTheme();
   const translations = meaning.translations.join(', ');
   const label = [
@@ -20,6 +27,7 @@ export function MeaningOption({ meaning, selected = false, recommended = false, 
     translations,
     meaning.gloss,
     recommended ? 'подходит к контексту' : '',
+    saved ? 'уже в словаре' : '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -51,6 +59,11 @@ export function MeaningOption({ meaning, selected = false, recommended = false, 
         {recommended ? (
           <AppText variant="caption" tone="muted">
             Подходит к контексту
+          </AppText>
+        ) : null}
+        {saved ? (
+          <AppText variant="caption" tone="muted">
+            Уже в словаре
           </AppText>
         ) : null}
       </View>

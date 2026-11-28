@@ -3,8 +3,8 @@ type JsonBody = Record<string, unknown>;
 type Handler = (request: { body: JsonBody }) => FakeResponse;
 
 export type FakeBackend = {
-  calls: { key: string; body: JsonBody }[];
-  callsTo: (key: string) => unknown[];
+  calls: { key: string; body: JsonBody; query: URLSearchParams }[];
+  callsTo: (key: string) => JsonBody[];
 };
 
 function respond({ status, body }: FakeResponse): Response {
@@ -36,7 +36,7 @@ export function installFakeBackend(routes: Record<string, Handler | FakeResponse
     const request = new Request(input);
     const key = `${request.method} ${new URL(request.url).pathname}`;
     const body = await readBody(request);
-    backend.calls.push({ key, body });
+    backend.calls.push({ key, body, query: new URL(request.url).searchParams });
     const route = routes[key];
     if (route === undefined) {
       throw new Error(`unexpected request ${key}`);
