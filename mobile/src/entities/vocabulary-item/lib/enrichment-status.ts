@@ -17,3 +17,11 @@ export function hasEnrichmentInProgress(
 ): boolean {
   return items.some((item) => isEnrichmentInProgress(item.enrichment_status));
 }
+
+export const ENRICHMENT_POLL_INTERVAL_MS = 3_000;
+
+export function enrichmentPollInterval(
+  items: readonly { enrichment_status: EnrichmentStatus }[],
+): number | false {
+  return hasEnrichmentInProgress(items) ? ENRICHMENT_POLL_INTERVAL_MS : false;
+}

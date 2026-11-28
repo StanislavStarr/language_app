@@ -10,6 +10,18 @@ export function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={onboardingCompleted}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="collection/[collectionId]"
+          options={{ headerShown: true, title: 'Тема', headerBackTitle: 'Словарь' }}
+        />
+        <Stack.Screen
+          name="collection/all"
+          options={{ headerShown: true, title: 'Все слова', headerBackTitle: 'Словарь' }}
+        />
+        <Stack.Screen
+          name="word/[itemId]"
+          options={{ headerShown: true, title: 'Карточка слова', headerBackTitle: 'Назад' }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!onboardingCompleted}>
         <Stack.Screen name="onboarding" />

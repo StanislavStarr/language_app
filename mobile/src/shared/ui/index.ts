@@ -9,4 +9,4 @@ export { OptionList } from './option-list';
 export { Screen } from './screen';
 export { TextField } from './text-field';
 export type { Colors, ColorScheme, TextVariant, Theme } from './theme';
-export { BORDER_WIDTH, MIN_TOUCH_TARGET, useTheme } from './theme';
+export { BORDER_WIDTH, DISABLED_OPACITY, MIN_TOUCH_TARGET, SPACING, useTheme } from './theme';

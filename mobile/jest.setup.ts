@@ -1,3 +1,5 @@
+import '@shopify/flash-list/jestSetup';
+
 process.env.EXPO_PUBLIC_API_URL = 'http://localhost:8000';
 
 const mockSecureStore = new Map<string, string>();

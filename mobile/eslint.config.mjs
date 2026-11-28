@@ -28,6 +28,10 @@ export default defineConfig(
               group: ['@/*/*/*'],
               message: 'Import a slice only through its public API (index.ts).',
             },
+            {
+              group: ['@/shared/testing'],
+              message: 'Test helpers may be imported only from test files.',
+            },
           ],
         },
       ],
@@ -37,9 +41,26 @@ export default defineConfig(
   {
     files: ['**/*.test.{ts,tsx}', 'jest.setup.ts'],
     languageOptions: { globals: globals.jest },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/*/*/*'],
+              message: 'Import a slice only through its public API (index.ts).',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ['app/**/*.tsx', '*.config.*'],
     rules: { 'no-restricted-exports': 'off' },
+  },
+  {
+    files: ['jest.config.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 );

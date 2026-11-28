@@ -1,5 +1,5 @@
-import { VocabularyPage } from '@/pages/vocabulary';
+import { VocabularyHomePage } from '@/pages/vocabulary-home';
 
 export default function VocabularyRoute() {
-  return <VocabularyPage />;
+  return <VocabularyHomePage />;
 }

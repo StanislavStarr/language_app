@@ -9,9 +9,23 @@ type Props = {
   onChangeText: (text: string) => void;
   error?: string;
   placeholder?: string;
+  multiline?: boolean;
+  maxLength?: number;
+  autoFocus?: boolean;
+  onSubmitEditing?: () => void;
 };
 
-export function TextField({ label, value, onChangeText, error, placeholder }: Props) {
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  error,
+  placeholder,
+  multiline = false,
+  maxLength,
+  autoFocus,
+  onSubmitEditing,
+}: Props) {
   const { colors, radii, spacing, typography } = useTheme();
 
   return (
@@ -24,9 +38,14 @@ export function TextField({ label, value, onChangeText, error, placeholder }: Pr
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        multiline={multiline}
+        maxLength={maxLength}
+        autoFocus={autoFocus}
+        onSubmitEditing={onSubmitEditing}
         placeholderTextColor={colors.textMuted}
         style={[
           styles.input,
+          multiline && styles.multiline,
           typography.body,
           {
             color: colors.text,
@@ -50,4 +69,5 @@ export function TextField({ label, value, onChangeText, error, placeholder }: Pr
 const styles = StyleSheet.create({
   field: { gap: SPACING.xs },
   input: { minHeight: MIN_TOUCH_TARGET, borderWidth: BORDER_WIDTH },
+  multiline: { minHeight: MIN_TOUCH_TARGET * 2, textAlignVertical: 'top' },
 });

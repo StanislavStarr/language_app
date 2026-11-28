@@ -1,0 +1,57 @@
+import { useRouter } from 'expo-router';
+
+import { useCollections } from '@/entities/collection';
+import { getErrorMessage } from '@/shared/api';
+import { AppText, ErrorState, LoadingState, Screen } from '@/shared/ui';
+
+import { CreateCollectionAction } from './create-collection-action';
+import { NavigationRow } from './navigation-row';
+
+export function VocabularyHomePage() {
+  const router = useRouter();
+  const { data: collections, isPending, error, refetch } = useCollections();
+
+  if (isPending && !error) {
+    return <LoadingState />;
+  }
+  if (collections === undefined) {
+    return (
+      <ErrorState
+        message={getErrorMessage(error)}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
+  }
+  return (
+    <Screen scrollable>
+      <AppText variant="title">Словарь</AppText>
+      <NavigationRow
+        title="Все слова"
+        onPress={() => {
+          router.push('/collection/all');
+        }}
+      />
+      <NavigationRow title="Неправильные глаголы" subtitle="Скоро" disabled />
+      <AppText variant="caption" tone="muted">
+        Темы
+      </AppText>
+      {collections.length === 0 ? (
+        <AppText tone="muted">Тем пока нет. Создайте первую, чтобы группировать слова.</AppText>
+      ) : (
+        collections.map((collection) => (
+          <NavigationRow
+            key={collection.id}
+            title={collection.name}
+            subtitle={`Слов: ${String(collection.item_count)}`}
+            onPress={() => {
+              router.push(`/collection/${collection.id}`);
+            }}
+          />
+        ))
+      )}
+      <CreateCollectionAction />
+    </Screen>
+  );
+}

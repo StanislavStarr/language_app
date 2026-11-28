@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { apiClient, unwrap } from '@/shared/api';
 
+import { enrichmentPollInterval } from '../lib/enrichment-status';
 import type { VocabularyFilter } from '../model/types';
 import { vocabularyKeys } from './query-keys';
 
@@ -18,5 +19,7 @@ export function useVocabularyList(filter: VocabularyFilter) {
       ),
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: (lastPage) => lastPage.next_cursor,
+    refetchInterval: (query) =>
+      enrichmentPollInterval(query.state.data?.pages.flatMap((page) => page.items) ?? []),
   });
 }

@@ -9,6 +9,7 @@ export type Colors = {
   primary: string;
   onPrimary: string;
   danger: string;
+  overlay: string;
 };
 
 export const COLORS: Record<ColorScheme, Colors> = {
@@ -21,6 +22,7 @@ export const COLORS: Record<ColorScheme, Colors> = {
     primary: '#2563EB',
     onPrimary: '#FFFFFF',
     danger: '#DC2626',
+    overlay: 'rgba(0, 0, 0, 0.5)',
   },
   dark: {
     background: '#0B0F19',
@@ -31,5 +33,6 @@ export const COLORS: Record<ColorScheme, Colors> = {
     primary: '#60A5FA',
     onPrimary: '#0B0F19',
     danger: '#F87171',
+    overlay: 'rgba(0, 0, 0, 0.7)',
   },
 };

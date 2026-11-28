@@ -1,6 +1,7 @@
 import type { EnrichmentStatus } from '../model/types';
 import {
   ENRICHMENT_STATUS_LABEL,
+  enrichmentPollInterval,
   hasEnrichmentInProgress,
   isEnrichmentInProgress,
 } from './enrichment-status';
@@ -40,5 +41,15 @@ describe('ENRICHMENT_STATUS_LABEL', () => {
     const labels = Object.values(ENRICHMENT_STATUS_LABEL);
 
     expect(new Set(labels).size).toBe(5);
+  });
+});
+
+describe('enrichmentPollInterval', () => {
+  it('polls every 3 seconds while a card is being prepared', () => {
+    expect(enrichmentPollInterval([{ enrichment_status: 'enriching' }])).toBe(3_000);
+  });
+
+  it('stops polling once every card reached a final status', () => {
+    expect(enrichmentPollInterval([{ enrichment_status: 'ready' }])).toBe(false);
   });
 });
