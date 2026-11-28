@@ -22,3 +22,6 @@ class BookErrorCode(StrEnum):
     NOT_ENGLISH = "not_english"
     EMPTY_BOOK = "empty_book"
     PROCESSING_FAILED = "processing_failed"
+
+
+PROCESSED_STATUSES = frozenset({BookStatus.INDEXING, BookStatus.READY})

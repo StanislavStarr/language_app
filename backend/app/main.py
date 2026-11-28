@@ -10,10 +10,10 @@ from app.core import health
 from app.core.config import get_settings
 from app.core.database import create_engine, create_session_factory
 from app.core.errors import ErrorResponse, register_error_handlers
+from app.core.job_runtime import JobRuntime, installed_runtime
 from app.core.jobs import jobs_app, run_jobs
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
-from app.modules.enrichment.runtime import EnrichmentRuntime, installed_runtime
 from app.modules.lexicon.providers import build_lexicon_providers
 
 
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with httpx.AsyncClient() as http_client:
             providers = build_lexicon_providers(settings, http_client)
             app.state.lexicon_providers = providers
-            runtime = EnrichmentRuntime(app.state.session_factory, providers.ai)
+            runtime = JobRuntime(app.state.session_factory, providers.ai, providers.analyzer)
             with installed_runtime(runtime):
                 async with run_jobs(jobs_app, settings):
                     yield

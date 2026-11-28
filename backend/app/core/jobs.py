@@ -83,3 +83,7 @@ async def run_jobs(jobs: App, settings: Settings) -> AsyncIterator[None]:
             with suppress(asyncio.CancelledError):
                 await worker
             logger.info("jobs_worker_stopped")
+
+
+def is_final_attempt(attempts_made: int, max_retries: int) -> bool:
+    return attempts_made >= max_retries

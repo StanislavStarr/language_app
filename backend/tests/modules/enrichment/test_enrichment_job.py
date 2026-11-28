@@ -1,14 +1,14 @@
 from uuid import uuid4
 
 import pytest
+from app.core.job_runtime import current_runtime, installed_runtime
+from app.core.jobs import is_final_attempt
 from app.integrations.ai.provider import AIUnavailableError, GenerateMeaningContentRequest
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput
 from app.modules.enrichment.jobs import (
     ENRICHMENT_MAX_RETRIES,
     enrich_vocabulary_item,
-    is_final_attempt,
 )
-from app.modules.enrichment.runtime import current_runtime, installed_runtime
 from app.modules.enrichment.scheduler import EnrichmentScheduler
 from httpx import AsyncClient
 from procrastinate import App
@@ -18,11 +18,11 @@ from pytest import MonkeyPatch
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 from tests.fakes.fake_ai_provider import FakeAIProvider
+from tests.fakes.job_runtime import runtime_over
 from tests.modules.enrichment.enrichment_setup import (
     card,
     fake_ai,
     meaning_without_translation,
-    runtime_over,
     saved_item,
 )
 from tests.modules.vocabulary.vocabulary_api import new_meaning_id
@@ -31,7 +31,12 @@ from tests.modules.vocabulary.vocabulary_api import new_meaning_id
 def test_only_the_last_attempt_may_finish_with_a_degraded_card() -> None:
     attempts = range(ENRICHMENT_MAX_RETRIES + 1)
 
-    assert [is_final_attempt(made) for made in attempts] == [False, False, False, True]
+    assert [is_final_attempt(made, ENRICHMENT_MAX_RETRIES) for made in attempts] == [
+        False,
+        False,
+        False,
+        True,
+    ]
 
 
 async def test_scheduler_queues_the_job_with_the_item_id(in_memory_jobs: App) -> None:

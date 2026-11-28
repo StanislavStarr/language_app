@@ -3,8 +3,8 @@ from uuid import UUID
 import structlog
 from procrastinate import JobContext, RetryStrategy
 
-from app.core.jobs import jobs_app
-from app.modules.enrichment.runtime import EnrichmentRuntime, current_runtime
+from app.core.job_runtime import JobRuntime, current_runtime
+from app.core.jobs import is_final_attempt, jobs_app
 from app.modules.enrichment.service import build_enrichment_service
 
 ENRICHMENT_MAX_RETRIES = 3
@@ -13,11 +13,7 @@ ENRICHMENT_RETRY = RetryStrategy(max_attempts=ENRICHMENT_MAX_RETRIES, exponentia
 logger = structlog.get_logger()
 
 
-def is_final_attempt(attempts_made: int) -> bool:
-    return attempts_made >= ENRICHMENT_MAX_RETRIES
-
-
-async def abandon_item(runtime: EnrichmentRuntime, item_id: UUID) -> None:
+async def abandon_item(runtime: JobRuntime, item_id: UUID) -> None:
     try:
         async with runtime.session_factory() as session:
             await build_enrichment_service(session, runtime.ai).abandon(item_id)
@@ -30,7 +26,7 @@ async def abandon_item(runtime: EnrichmentRuntime, item_id: UUID) -> None:
 )
 async def enrich_vocabulary_item(context: JobContext, item_id: str) -> None:
     runtime = current_runtime()
-    final_attempt = is_final_attempt(context.job.attempts)
+    final_attempt = is_final_attempt(context.job.attempts, ENRICHMENT_MAX_RETRIES)
     try:
         async with runtime.session_factory() as session:
             service = build_enrichment_service(session, runtime.ai)

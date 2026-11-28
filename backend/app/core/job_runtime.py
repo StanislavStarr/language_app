@@ -6,19 +6,21 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.ai.provider import AIProvider
+from app.integrations.nlp.provider import TextAnalyzer
 
 
 @dataclass(frozen=True, slots=True)
-class EnrichmentRuntime:
+class JobRuntime:
     session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]]
     ai: AIProvider | None
+    analyzer: TextAnalyzer
 
 
-_installed: ContextVar[EnrichmentRuntime | None] = ContextVar("enrichment_runtime", default=None)
+_installed: ContextVar[JobRuntime | None] = ContextVar("job_runtime", default=None)
 
 
 @contextmanager
-def installed_runtime(runtime: EnrichmentRuntime) -> Iterator[None]:
+def installed_runtime(runtime: JobRuntime) -> Iterator[None]:
     token = _installed.set(runtime)
     try:
         yield
@@ -26,9 +28,9 @@ def installed_runtime(runtime: EnrichmentRuntime) -> Iterator[None]:
         _installed.reset(token)
 
 
-def current_runtime() -> EnrichmentRuntime:
+def current_runtime() -> JobRuntime:
     runtime = _installed.get()
     if runtime is None:
-        message = "enrichment runtime is not installed"
+        message = "job runtime is not installed"
         raise RuntimeError(message)
     return runtime

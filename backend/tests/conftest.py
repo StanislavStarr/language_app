@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.jobs import jobs_app
 from app.main import create_app
+from app.modules.books.dependencies import get_book_scheduler
 from app.modules.vocabulary.dependencies import get_enrichment_scheduler
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -16,7 +17,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from tests.fakes.scheduler import RecordingScheduler
+from tests.fakes.scheduler import RecordingBookScheduler, RecordingScheduler
 
 TEST_DATABASE_NAME = "vocabulary_test"
 
@@ -59,9 +60,17 @@ def scheduler() -> RecordingScheduler:
 
 
 @pytest.fixture
-def app(db_session: AsyncSession, scheduler: RecordingScheduler) -> FastAPI:
+def book_scheduler() -> RecordingBookScheduler:
+    return RecordingBookScheduler()
+
+
+@pytest.fixture
+def app(
+    db_session: AsyncSession, scheduler: RecordingScheduler, book_scheduler: RecordingBookScheduler
+) -> FastAPI:
     application = create_app()
     application.dependency_overrides[get_enrichment_scheduler] = lambda: scheduler
+    application.dependency_overrides[get_book_scheduler] = lambda: book_scheduler
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         yield db_session

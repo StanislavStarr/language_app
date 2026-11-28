@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import dataclass
+from typing import Protocol
 from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +23,10 @@ from app.modules.usage.service import UsageService
 
 DEMO_BOOKS_ALLOWANCE = 10
 LIST_LIMIT = MAX_BOOKS_PER_USER + DEMO_BOOKS_ALLOWANCE
+
+
+class ParseScheduling(Protocol):
+    async def schedule_parse(self, book_id: UUID) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,11 +53,16 @@ def to_response(book: Book, paragraph_position: int) -> BookResponse:
 
 class BookService:
     def __init__(
-        self, session: AsyncSession, repository: BookRepository, usage: UsageService
+        self,
+        session: AsyncSession,
+        repository: BookRepository,
+        usage: UsageService,
+        scheduler: ParseScheduling,
     ) -> None:
         self._session = session
         self._repository = repository
         self._usage = usage
+        self._scheduler = scheduler
 
     async def upload_book(self, user_id: UUID, file: BookFile) -> UploadResult:
         inspected = await asyncio.to_thread(inspect_book_file, file)
@@ -82,6 +92,7 @@ class BookService:
             if raced is None:
                 raise
             return await self._existing_upload(user_id, raced)
+        await self._scheduler.schedule_parse(book.id)
         return UploadResult(to_response(book, 0), created=True)
 
     async def _existing_upload(self, user_id: UUID, book: Book) -> UploadResult:
