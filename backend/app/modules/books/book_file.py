@@ -2,7 +2,6 @@ import codecs
 import hashlib
 import io
 import zipfile
-import zlib
 from dataclasses import dataclass
 from pathlib import PurePath
 
@@ -17,6 +16,7 @@ from app.modules.books.constants import (
 )
 from app.modules.books.enums import BookFormat
 from app.modules.books.exceptions import UnsupportedBookFormatError
+from app.modules.books.zip_errors import ZIP_READ_ERRORS
 
 EXTENSION_FORMATS = {".epub": BookFormat.EPUB, ".fb2": BookFormat.FB2, ".txt": BookFormat.TXT}
 DEFAULT_TITLE = "Untitled"
@@ -28,14 +28,6 @@ class BookFile:
     content: bytes
 
 
-ZIP_READ_ERRORS = (
-    zipfile.BadZipFile,
-    OSError,
-    zlib.error,
-    RuntimeError,
-    NotImplementedError,
-    EOFError,
-)
 UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 
 

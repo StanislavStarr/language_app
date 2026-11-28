@@ -12,6 +12,7 @@ __pycache__/
 htmlcov/
 .coverage
 backend/evals/.cache/
+backend/tests/fixtures/books/
 
 node_modules/
 .expo/
