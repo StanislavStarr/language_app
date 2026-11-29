@@ -85,7 +85,7 @@ rate limit (один инстанс).
 не хранится (временный `book_upload` удаляется после парсинга). Клиент рендерит абзацы сам,
 без WebView и epub.js.
 
-**Последствия.** Простые тап по слову, подсветка и позиция чтения (номер абзаца); одинаковое
+**Последствия.** Простые тап по слову и позиция чтения (номер абзаца); одинаковое
 поведение на Android и iOS. Форматирование книги (курсив, картинки) в MVP теряется.
 
 ## ADR-007. RAG: гибридный поиск, защита от спойлеров, ответы со ссылками
@@ -254,5 +254,5 @@ Project Gutenberg (лицензия, примечание об изданиях,
 ## ADR-018 — Исключение `fsd/insignificant-slice` для библиотеки книг
 
 - Статус: принято (T3.7).
-- Решение: в `mobile/steiger.config.ts` правило `fsd/insignificant-slice` отключено для `entities/book`, `features/upload-book`, `features/delete-book`: их использует одна страница (`pages/library`), но план выделяет их как отдельные слайсы.
-- Последствия: у `entities/book` во второй раз появится потребитель в T3.8 (читалка) — тогда исключение для него убрать. `upload-book` и `delete-book` останутся с одним потребителем; при необходимости слить их в `pages/library`.
+- Решение: в `mobile/steiger.config.ts` правило `fsd/insignificant-slice` отключено для `entities/book`, `features/upload-book`, `features/delete-book`, `features/save-reading-progress`, `features/reader-settings`, `widgets/reader-view`: их использует одна страница (`pages/library`), но план выделяет их как отдельные слайсы.
+- Последствия: `entities/book` и `features/reader-settings` получат второго потребителя в T3.9–T3.11 — тогда убрать исключения для них. `upload-book` и `delete-book` останутся с одним потребителем; при необходимости слить их в `pages/library`.

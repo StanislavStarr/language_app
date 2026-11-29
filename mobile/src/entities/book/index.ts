@@ -1,4 +1,11 @@
 export { bookKeys } from './api/query-keys';
 export { useBooks } from './api/use-books';
-export type { Book, BookErrorCode, BookStatus } from './model/types';
+export { useChapter } from './api/use-chapter';
+export { useFreshBook } from './api/use-fresh-book';
+export { useToc } from './api/use-toc';
+export { isBookReadable } from './lib/book-status';
+export { chapterIndexAt, paragraphIndexAt } from './lib/reading-position';
+export type { Token } from './lib/tokenize-paragraph';
+export { tokenizeParagraph } from './lib/tokenize-paragraph';
+export type { Book, BookErrorCode, BookStatus, Chapter, Paragraph, TocEntry } from './model/types';
 export { BookCard } from './ui/book-card';

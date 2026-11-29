@@ -104,12 +104,3 @@ class VocabularyRepository:
             )
         )
         return set(rows)
-
-    async def meaning_ids(self, user_id: UUID, limit: int) -> list[int]:
-        rows = await self._session.scalars(
-            select(UserVocabularyItem.meaning_id)
-            .where(UserVocabularyItem.user_id == user_id)
-            .order_by(UserVocabularyItem.created_at, UserVocabularyItem.id)
-            .limit(limit)
-        )
-        return list(rows)

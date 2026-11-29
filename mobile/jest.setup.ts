@@ -5,6 +5,10 @@ process.env.EXPO_PUBLIC_API_URL = 'http://localhost:8000';
 const mockSecureStore = new Map<string, string>();
 let mockRandomCounter = 0;
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn((key: string) => Promise.resolve(mockSecureStore.get(key) ?? null)),
   setItemAsync: jest.fn((key: string, value: string) => {

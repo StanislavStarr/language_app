@@ -16,6 +16,7 @@ class BookResponse(BaseModel):
     paragraph_count: int
     word_count: int
     is_demo: bool
+    paragraph_position: int
     progress_percent: int
 
 

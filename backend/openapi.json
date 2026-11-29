@@ -144,6 +144,10 @@
             "title": "Paragraph Count",
             "type": "integer"
           },
+          "paragraph_position": {
+            "title": "Paragraph Position",
+            "type": "integer"
+          },
           "progress_percent": {
             "title": "Progress Percent",
             "type": "integer"
@@ -171,6 +175,7 @@
           "paragraph_count",
           "word_count",
           "is_demo",
+          "paragraph_position",
           "progress_percent"
         ],
         "title": "BookResponse",
@@ -1045,22 +1050,6 @@
           "example"
         ],
         "title": "VocabularyContent",
-        "type": "object"
-      },
-      "VocabularyForms": {
-        "properties": {
-          "forms": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Forms",
-            "type": "array"
-          }
-        },
-        "required": [
-          "forms"
-        ],
-        "title": "VocabularyForms",
         "type": "object"
       },
       "VocabularyItemResponse": {
@@ -3164,62 +3153,6 @@
           }
         ],
         "summary": "Add Vocabulary Item",
-        "tags": [
-          "vocabulary"
-        ]
-      }
-    },
-    "/api/v1/vocabulary/forms": {
-      "get": {
-        "operationId": "vocabulary_forms_api_v1_vocabulary_forms_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VocabularyForms"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Vocabulary Forms",
         "tags": [
           "vocabulary"
         ]

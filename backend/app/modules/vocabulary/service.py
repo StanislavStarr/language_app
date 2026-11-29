@@ -12,7 +12,7 @@ from app.modules.lexicon.catalog import MeaningCatalog
 from app.modules.lexicon.meaning_repository import MeaningDetails
 from app.modules.lexicon.schemas import MeaningResponse
 from app.modules.users.models import User
-from app.modules.vocabulary.constants import MAX_FORMS, MAX_SOURCE_CONTEXT_LENGTH
+from app.modules.vocabulary.constants import MAX_SOURCE_CONTEXT_LENGTH
 from app.modules.vocabulary.cursor import VocabularyCursor
 from app.modules.vocabulary.enums import SourceType
 from app.modules.vocabulary.exceptions import AlreadyInVocabularyError, VocabularyItemNotFoundError
@@ -26,7 +26,6 @@ from app.modules.vocabulary.schemas import (
     ManualVocabularyCreate,
     VocabularyContent,
     VocabularyCreate,
-    VocabularyForms,
     VocabularyItemResponse,
     VocabularyLexeme,
     VocabularyListQuery,
@@ -125,10 +124,6 @@ class VocabularyService:
         item = await self._require(user, item_id)
         await self._repository.delete(item)
         await self._session.commit()
-
-    async def forms(self, user: User) -> VocabularyForms:
-        meaning_ids = await self._repository.meaning_ids(user.id, MAX_FORMS)
-        return VocabularyForms(forms=await self._catalog.forms(meaning_ids, MAX_FORMS))
 
     async def _require(self, user: User, item_id: UUID) -> UserVocabularyItem:
         item = await self._repository.get_owned(item_id, user.id)

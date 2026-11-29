@@ -47,6 +47,7 @@ def to_response(book: Book, paragraph_position: int) -> BookResponse:
         paragraph_count=book.paragraph_count,
         word_count=book.word_count,
         is_demo=book.owner_user_id is None,
+        paragraph_position=paragraph_position,
         progress_percent=progress_percent(paragraph_position, book.paragraph_count),
     )
 

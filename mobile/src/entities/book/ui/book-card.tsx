@@ -10,10 +10,11 @@ const DELETE_HINT = 'Долгое нажатие — удалить книгу';
 
 type Props = {
   book: Book;
+  onPress: (book: Book) => void;
   onLongPress: (book: Book) => void;
 };
 
-export function BookCard({ book, onLongPress }: Props) {
+export function BookCard({ book, onPress, onLongPress }: Props) {
   const { colors, radii, spacing } = useTheme();
   const summary = bookSummary(book);
   const details = [book.author, book.format.toUpperCase(), book.is_demo ? 'Демо' : null]
@@ -26,6 +27,9 @@ export function BookCard({ book, onLongPress }: Props) {
       accessibilityLabel={`${book.title}. ${summary}`}
       accessibilityHint={book.is_demo ? undefined : DELETE_HINT}
       accessibilityState={{ busy: isBookProcessing(book.status) }}
+      onPress={() => {
+        onPress(book);
+      }}
       onLongPress={() => {
         onLongPress(book);
       }}

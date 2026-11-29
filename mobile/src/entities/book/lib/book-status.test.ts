@@ -1,4 +1,9 @@
-import { BOOK_POLL_INTERVAL_MS, bookPollInterval, isBookProcessing } from './book-status';
+import {
+  BOOK_POLL_INTERVAL_MS,
+  bookPollInterval,
+  isBookProcessing,
+  isBookReadable,
+} from './book-status';
 
 describe('book status', () => {
   it.each([
@@ -20,5 +25,15 @@ describe('book status', () => {
   it('stops polling when every book is ready or failed', () => {
     expect(bookPollInterval([{ status: 'ready' }, { status: 'failed' }])).toBe(false);
     expect(bookPollInterval([])).toBe(false);
+  });
+
+  it.each([
+    ['uploaded', false],
+    ['parsing', false],
+    ['indexing', true],
+    ['ready', true],
+    ['failed', false],
+  ] as const)('%s is readable: %s', (status, readable) => {
+    expect(isBookReadable(status)).toBe(readable);
   });
 });

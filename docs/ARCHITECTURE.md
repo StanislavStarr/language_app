@@ -122,7 +122,7 @@ backend/app/
 │   ├── users/               # профиль, onboarding, удаление аккаунта
 │   ├── languages/
 │   ├── lexicon/             # Lexeme, LexemeForm, Meaning, Translation, MeaningContent, lookup
-│   ├── vocabulary/          # UserVocabularyItem, формы для подсветки
+│   ├── vocabulary/          # UserVocabularyItem
 │   ├── collections/
 │   ├── enrichment/          # подготовка карточки (задача + сервис)
 │   ├── books/               # загрузка, парсинг, главы, абзацы, прогресс чтения
@@ -310,8 +310,6 @@ AI-шаги 7–9 одного запроса учитываются одной 
 очередь недоступна, ошибка логируется, а элемент остаётся `pending`. Задача получает сессию и AI через
 runtime (ADR-016). Карточка (`GET /vocabulary/{id}`, список) собирается батчем: элементы,
 значения/леммы/переводы/`meaning_content` через `MeaningCatalog` и темы — константное число запросов.
-`GET /vocabulary/forms` отдаёт плоский отсортированный список нормализованных форм: сама лексема,
-`lexeme_form` и формы неправильных глаголов.
 
 ```text
 POST /vocabulary {meaning_id, collection_ids, source, context_translation?}
@@ -360,16 +358,18 @@ job index_book:
 Ошибки получают `error_code`: `unsupported_format`, `corrupted_file`, `too_large`, `not_english`,
 `empty_book`, `processing_failed`. Клиент показывает понятный текст по коду.
 
-### 6.5. Читалка и подсветка
+### 6.5. Читалка
 
 - `GET /books/{id}/toc` — главы с `start_position` и `paragraph_count`.
 - `GET /books/{id}/chapters/{chapter_index}` — абзацы главы (`id`, `position`, `text`). Читать можно со
   статуса `indexing`; раньше — 409 `book_not_ready`. Глава не больше 400 абзацев: более длинные
   режутся при разборе на «Название (part N)». Демо-книги видны всем только в статусе `ready`.
 - Клиент делит текст абзаца на токены сам (`entities/book/lib/tokenize-paragraph.ts`): слова,
-  апострофы, дефисы, пунктуация. Для каждого слова хранит `char_start`/`char_end` — они уходят в lookup.
-- `GET /vocabulary/forms` — нормализованные формы всех лемм словаря пользователя (лемма + `lexeme_form`).
-  Клиент подсвечивает токен, если его нижний регистр есть в наборе. Кэш инвалидируется после `word_added`.
+  апострофы, дефисы, пунктуация. Виды токенов: `word`, `number`, `punct`, `space`. Для каждого токена хранит
+  `charStart`/`charEnd` в code points (как Python на бэкенде) — они уходят в lookup.
+- Слова в тексте не подсвечиваются.
+- `BookResponse` отдаёт `paragraph_position` (сохранённая позиция чтения) и `progress_percent`; по ним клиент
+  восстанавливает место чтения и показывает прогресс.
 - `PUT /books/{id}/progress {paragraph_position}` — debounce 2 секунды на клиенте; допустимо
   `0 ≤ позиция < paragraph_count`, иначе 422 `invalid_progress_position`; у каждого пользователя свой
   прогресс, в том числе в демо-книгах.
@@ -414,7 +414,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Users | `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` |
 | Languages | `GET /languages` |
 | Lexemes | `POST /lexemes/lookup`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
-| Vocabulary | `GET /vocabulary?collection_id=&book_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}`, `GET /vocabulary/forms` |
+| Vocabulary | `GET /vocabulary?collection_id=&book_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}` |
 | Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}`, `POST /collections/{id}/items`, `DELETE /collections/{id}/items/{item_id}` |
 | Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress` |
 | Book QA | `POST /books/{id}/questions`, `GET /books/{id}/questions` |

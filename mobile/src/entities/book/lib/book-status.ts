@@ -14,6 +14,10 @@ export function isBookProcessing(status: BookStatus): boolean {
   return status === 'uploaded' || status === 'parsing' || status === 'indexing';
 }
 
+export function isBookReadable(status: BookStatus): boolean {
+  return status === 'indexing' || status === 'ready';
+}
+
 export function bookPollInterval(books: readonly { status: BookStatus }[]): number | false {
   return books.some((book) => isBookProcessing(book.status)) ? BOOK_POLL_INTERVAL_MS : false;
 }

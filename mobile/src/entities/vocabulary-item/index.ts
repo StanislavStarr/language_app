@@ -1,5 +1,4 @@
 export { vocabularyKeys } from './api/query-keys';
-export { useVocabularyForms } from './api/use-vocabulary-forms';
 export { useVocabularyItem } from './api/use-vocabulary-item';
 export { useVocabularyList } from './api/use-vocabulary-list';
 export { isEnrichmentInProgress } from './lib/enrichment-status';

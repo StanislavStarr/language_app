@@ -71,6 +71,8 @@ async def test_the_library_reports_reading_progress(
     single = (await client.get(f"{BOOKS_URL}/{demo.id}", headers=headers)).json()
 
     assert mine[0]["progress_percent"] == 25
+    assert mine[0]["paragraph_position"] == 50
+    assert theirs[0]["paragraph_position"] == 0
     assert single["progress_percent"] == 25
     assert theirs[0]["progress_percent"] == 0
 

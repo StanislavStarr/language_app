@@ -88,7 +88,3 @@ class VocabularyItemResponse(BaseModel):
 class VocabularyPage(BaseModel):
     items: list[VocabularyItemResponse]
     next_cursor: str | None
-
-
-class VocabularyForms(BaseModel):
-    forms: list[str]

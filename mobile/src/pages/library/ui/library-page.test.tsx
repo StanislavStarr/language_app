@@ -8,6 +8,12 @@ import { LibraryPage } from './library-page';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 
+const mockPush = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
 const EMMA = {
   id: 'b1',
   title: 'Emma',
@@ -19,6 +25,7 @@ const EMMA = {
   paragraph_count: 100,
   word_count: 1000,
   is_demo: false,
+  paragraph_position: 40,
   progress_percent: 40,
 };
 const DEMO = { ...EMMA, id: 'b2', title: 'Alice', is_demo: true };
@@ -35,6 +42,7 @@ describe('LibraryPage', () => {
       cleanup();
     });
     jest.restoreAllMocks();
+    mockPush.mockReset();
     jest.mocked(DocumentPicker.getDocumentAsync).mockReset();
   });
 
@@ -198,6 +206,28 @@ describe('LibraryPage', () => {
     await renderLibrary();
 
     expect(await screen.findByRole('button', { name: 'Emma. Обрабатывается' })).toBeOnTheScreen();
+  });
+
+  it('opens a readable book in the reader', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [EMMA] } });
+    await renderLibrary();
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith('/books/b1/read');
+  });
+
+  it('does not open a book that is still being processed', async () => {
+    installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [{ ...EMMA, status: 'parsing' }] },
+    });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Emma. Обрабатывается' }));
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('does not offer to delete a demo book', async () => {

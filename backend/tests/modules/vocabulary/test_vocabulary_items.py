@@ -202,7 +202,6 @@ async def test_input_is_validated(client: AsyncClient, db_session: AsyncSession)
 async def test_every_endpoint_requires_authentication(client: AsyncClient) -> None:
     assert (await client.get(VOCABULARY_URL)).status_code == 401
     assert (await client.post(VOCABULARY_URL, json={})).status_code == 401
-    assert (await client.get(f"{VOCABULARY_URL}/forms")).status_code == 401
 
 
 async def test_saving_schedules_enrichment_once_for_the_new_item(

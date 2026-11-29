@@ -8,7 +8,6 @@ from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
 from app.modules.vocabulary.dependencies import VocabularyServiceDep
 from app.modules.vocabulary.schemas import (
     VocabularyCreate,
-    VocabularyForms,
     VocabularyItemResponse,
     VocabularyListQuery,
     VocabularyPage,
@@ -45,11 +44,6 @@ async def add_vocabulary_item(
     payload: VocabularyCreate, user: RateLimitedUser, service: VocabularyServiceDep
 ) -> VocabularyItemResponse:
     return await service.add_item(user, payload)
-
-
-@router.get("/forms")
-async def vocabulary_forms(user: RateLimitedUser, service: VocabularyServiceDep) -> VocabularyForms:
-    return await service.forms(user)
 
 
 @router.get("/{item_id}", responses={404: {"model": ErrorResponse}})

@@ -104,7 +104,7 @@ Create only the segments the slice needs.
 ## Performance
 
 - Long lists: `FlashList` with stable `keyExtractor` and `estimatedItemSize` where needed.
-- Reader: paragraph components are memoized by paragraph id + highlight version; word press handlers
+- Reader: paragraph components are memoized by paragraph id; word press handlers
   are stable (`useCallback` with ids, not closures per token).
 - Avoid creating objects/functions in render that are passed to memoized children.
 - No polling faster than 3 s; stop polling when status is terminal.
