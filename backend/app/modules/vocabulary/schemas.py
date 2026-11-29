@@ -44,7 +44,6 @@ class VocabularyListQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     collection_id: UUID | None = None
-    book_id: UUID | None = None
     cursor: str | None = None
     limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
 

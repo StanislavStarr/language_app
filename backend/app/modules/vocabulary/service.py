@@ -99,7 +99,7 @@ class VocabularyService:
         if query.collection_id is not None:
             await self._collections.require_owned(user.id, [query.collection_id])
         after = VocabularyCursor.decode(query.cursor) if query.cursor else None
-        filters = VocabularyFilter(query.collection_id, query.book_id)
+        filters = VocabularyFilter(query.collection_id)
         items = await self._repository.page(user.id, filters, after, query.limit + 1)
         shown = items[: query.limit]
         next_cursor = (

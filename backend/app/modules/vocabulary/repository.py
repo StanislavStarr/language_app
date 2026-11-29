@@ -26,7 +26,6 @@ class NewVocabularyItem:
 @dataclass(frozen=True, slots=True)
 class VocabularyFilter:
     collection_id: UUID | None
-    book_id: UUID | None
 
 
 class VocabularyRepository:
@@ -81,8 +80,6 @@ class VocabularyRepository:
             statement = statement.where(
                 UserVocabularyItem.id.in_(item_ids_in_collection(filters.collection_id))
             )
-        if filters.book_id is not None:
-            statement = statement.where(UserVocabularyItem.book_id == filters.book_id)
         if after is not None:
             statement = statement.where(
                 tuple_(UserVocabularyItem.created_at, UserVocabularyItem.id)

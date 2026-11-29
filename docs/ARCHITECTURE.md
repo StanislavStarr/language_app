@@ -415,7 +415,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Users | `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` |
 | Languages | `GET /languages` |
 | Lexemes | `POST /lexemes/lookup`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
-| Vocabulary | `GET /vocabulary?collection_id=&book_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}` |
+| Vocabulary | `GET /vocabulary?collection_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}` |
 | Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}`, `POST /collections/{id}/items`, `DELETE /collections/{id}/items/{item_id}` |
 | Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress` |
 | Book QA | `POST /books/{id}/questions`, `GET /books/{id}/questions` |

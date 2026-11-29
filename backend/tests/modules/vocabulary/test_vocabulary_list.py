@@ -98,19 +98,6 @@ async def test_someone_elses_collection_filter_is_not_found(
     assert response.json()["error"]["code"] == "collection_not_found"
 
 
-async def test_filter_by_book_returns_nothing_until_books_exist(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
-    headers = await new_headers(client)
-    await save_words(client, db_session, headers, ["a1"])
-
-    page = await client.get(
-        VOCABULARY_URL, params={"book_id": "00000000-0000-0000-0000-000000000001"}, headers=headers
-    )
-
-    assert page.json()["items"] == []
-
-
 async def test_invalid_cursor_and_limit_are_rejected(client: AsyncClient) -> None:
     headers = await new_headers(client)
 

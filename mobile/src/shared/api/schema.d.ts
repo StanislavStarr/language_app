@@ -2044,7 +2044,6 @@ export interface operations {
     parameters: {
       query?: {
         collection_id?: string | null;
-        book_id?: string | null;
         cursor?: string | null;
         limit?: number;
       };

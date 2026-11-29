@@ -265,31 +265,6 @@ async def test_saving_from_a_book_rejects_bad_spans_and_foreign_books(
     assert (await client.get(VOCABULARY_URL, headers=headers)).json()["items"] == []
 
 
-async def test_words_can_be_listed_by_their_book(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
-    headers, book = await user_with_book(client, db_session)
-    meaning_id = await summer_meaning(db_session)
-    other = await create_lexeme(db_session, "other")
-    other_meaning = await create_meaning(
-        db_session, other, "Else.", 1, translations={"ru": ["ещё"]}
-    )
-    await client.post(
-        VOCABULARY_URL, json={**book.span("summer"), "meaning_id": meaning_id}, headers=headers
-    )
-    await client.post(
-        VOCABULARY_URL, json={"source": "manual", "meaning_id": other_meaning.id}, headers=headers
-    )
-
-    from_book = await client.get(
-        VOCABULARY_URL, params={"book_id": str(book.book_id)}, headers=headers
-    )
-    everything = await client.get(VOCABULARY_URL, headers=headers)
-
-    assert [i["lexeme"]["text"] for i in from_book.json()["items"]] == ["summer"]
-    assert len(everything.json()["items"]) == 2
-
-
 async def test_deleting_the_book_keeps_the_word_but_forgets_the_place(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
