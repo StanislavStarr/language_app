@@ -66,6 +66,9 @@ describe('getErrorMessage', () => {
     'book_not_found',
     'demo_book_read_only',
     'book_not_ready',
+    'invalid_span',
+    'phrase_crosses_sentence',
+    'paragraph_not_found',
   ])('has a dedicated text for the backend code %s', (code) => {
     const error = new ApiError(code, 'x', 400, null);
 

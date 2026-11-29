@@ -2,7 +2,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, SPACING, useTheme } from '@/shared/ui';
 
-import { MAX_SELECTION_WORDS, type ParagraphSelection } from '../lib/selection-span';
+import {
+  MAX_SELECTION_CHARS,
+  MAX_SELECTION_WORDS,
+  type ParagraphSelection,
+} from '../lib/selection-span';
 
 type Props = {
   selection: ParagraphSelection;
@@ -11,7 +15,7 @@ type Props = {
 
 export function SelectionBar({ selection, onLookup }: Props) {
   const { colors, radii, spacing } = useTheme();
-  const tooLong = selection.wordCount > MAX_SELECTION_WORDS;
+  const tooLong = !selection.withinLimits;
 
   return (
     <View
@@ -27,7 +31,7 @@ export function SelectionBar({ selection, onLookup }: Props) {
     >
       <AppText tone="muted">
         {tooLong
-          ? `Выделите не больше ${String(MAX_SELECTION_WORDS)} слов`
+          ? `Выделите не больше ${String(MAX_SELECTION_WORDS)} слов и ${String(MAX_SELECTION_CHARS)} символов`
           : `«${selection.preview}»`}
       </AppText>
       <Button label="Найти значение" disabled={tooLong} onPress={onLookup} />

@@ -1,6 +1,7 @@
 import { tokenizeParagraph } from '@/entities/book';
 
 export const MAX_SELECTION_WORDS = 5;
+export const MAX_SELECTION_CHARS = 80;
 
 export type TextSpan = {
   paragraphId: number;
@@ -12,6 +13,7 @@ export type ParagraphSelection = {
   span: TextSpan;
   preview: string;
   wordCount: number;
+  withinLimits: boolean;
 };
 
 function codePointLength(text: string): number {
@@ -37,9 +39,11 @@ export function selectionToSpan(
   const base = codePointLength(text.slice(0, start));
   const charStart = base + first.charStart;
   const charEnd = base + last.charEnd;
+  const preview = Array.from(selected).slice(first.charStart, last.charEnd).join('');
   return {
     span: { paragraphId, charStart, charEnd },
-    preview: Array.from(selected).slice(first.charStart, last.charEnd).join(''),
+    preview,
     wordCount: words.length,
+    withinLimits: words.length <= MAX_SELECTION_WORDS && charEnd - charStart <= MAX_SELECTION_CHARS,
   };
 }

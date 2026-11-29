@@ -13,6 +13,7 @@ describe('selectionToSpan', () => {
       span: { paragraphId: 7, charStart: 34, charEnd: 40 },
       preview: 'summer',
       wordCount: 1,
+      withinLimits: true,
     });
   });
 
@@ -28,6 +29,29 @@ describe('selectionToSpan', () => {
       span: { charStart: 12, charEnd: 29 },
       preview: 'looked forward to',
       wordCount: 3,
+    });
+  });
+
+  it('marks a phrase of more than five words as too long', () => {
+    expect(select('The old man looked forward to')).toMatchObject({
+      wordCount: 6,
+      withinLimits: false,
+    });
+    expect(select('looked forward to')).toMatchObject({ withinLimits: true });
+  });
+
+  it('accepts a selection of exactly 80 characters', () => {
+    const text = `${'a'.repeat(40)} ${'b'.repeat(39)}`;
+
+    expect(selectionToSpan(1, text, 0, text.length)).toMatchObject({ withinLimits: true });
+  });
+
+  it('marks a selection longer than 80 characters as too long', () => {
+    const text = `${'a'.repeat(40)} ${'b'.repeat(41)}`;
+
+    expect(selectionToSpan(1, text, 0, text.length)).toMatchObject({
+      wordCount: 2,
+      withinLimits: false,
     });
   });
 

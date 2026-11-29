@@ -31,6 +31,9 @@ const ERROR_MESSAGES = {
   book_not_found: 'Книга не найдена.',
   demo_book_read_only: 'Демо-книгу нельзя удалить.',
   book_not_ready: 'Книга ещё обрабатывается.',
+  invalid_span: 'Выделите от одного до пяти слов, не длиннее 80 символов.',
+  phrase_crosses_sentence: 'Выражение не должно переходить в другое предложение.',
+  paragraph_not_found: 'Этот абзац не найден в книге.',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_MESSAGES;

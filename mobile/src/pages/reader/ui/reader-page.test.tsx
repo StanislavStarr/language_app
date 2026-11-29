@@ -189,13 +189,38 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 0, end: 'She said it was well-known today'.length } },
     });
-    expect(await screen.findByText('Выделите не больше 5 слов')).toBeOnTheScreen();
+    expect(await screen.findByText('Выделите не больше 5 слов и 80 символов')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Найти значение' })).toBeDisabled();
 
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 0, end: 'She said it was well-known'.length } },
     });
     expect(await screen.findByText('«She said it was well-known»')).toBeOnTheScreen();
+  });
+
+  it('looks a selected phrase up by its place in the book and explains a refusal', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': {
+        status: 422,
+        body: { error: { code: 'phrase_crosses_sentence', message: 'x' } },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'Hello there, friend'.length } },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Найти значение' }));
+
+    expect(
+      await screen.findByText('Выражение не должно переходить в другое предложение.'),
+    ).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
+      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 19 },
+    ]);
   });
 
   it('hides the button when the selection is cleared', async () => {
