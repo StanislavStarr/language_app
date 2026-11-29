@@ -22,6 +22,9 @@ function isJsonBody(value: unknown): value is JsonBody {
 }
 
 async function readBody(request: Request): Promise<JsonBody> {
+  if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
+    return {};
+  }
   const text = await request.clone().text();
   const parsed: unknown = text === '' ? {} : JSON.parse(text);
   return isJsonBody(parsed) ? parsed : {};

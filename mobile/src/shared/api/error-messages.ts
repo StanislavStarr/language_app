@@ -25,6 +25,12 @@ const ERROR_MESSAGES = {
   collection_not_found: 'Тема не найдена.',
   collection_name_taken: 'Тема с таким названием уже есть.',
   collection_limit_reached: 'Достигнут предел количества тем.',
+  file_too_large: 'Файл больше 10 МБ.',
+  unsupported_book_format: 'Формат не поддерживается. Нужен EPUB, FB2 или TXT.',
+  book_limit_reached: 'Достигнут предел количества книг. Удалите ненужную книгу.',
+  book_not_found: 'Книга не найдена.',
+  demo_book_read_only: 'Демо-книгу нельзя удалить.',
+  book_not_ready: 'Книга ещё обрабатывается.',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_MESSAGES;

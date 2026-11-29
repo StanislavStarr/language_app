@@ -1,0 +1,215 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import { Alert } from 'react-native';
+
+import { installFakeBackend, renderScreen } from '@/shared/testing';
+
+import { LibraryPage } from './library-page';
+
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+
+const EMMA = {
+  id: 'b1',
+  title: 'Emma',
+  author: 'Jane Austen',
+  format: 'epub',
+  status: 'ready',
+  error_code: null,
+  chapter_count: 3,
+  paragraph_count: 100,
+  word_count: 1000,
+  is_demo: false,
+  progress_percent: 40,
+};
+const DEMO = { ...EMMA, id: 'b2', title: 'Alice', is_demo: true };
+const cleanups: (() => void)[] = [];
+
+async function renderLibrary() {
+  const view = await renderScreen(<LibraryPage />);
+  cleanups.push(view.cleanup);
+}
+
+describe('LibraryPage', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+    jest.mocked(DocumentPicker.getDocumentAsync).mockReset();
+  });
+
+  it('lists the books with their reading progress', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [EMMA, DEMO] } });
+    await renderLibrary();
+
+    expect(
+      await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Jane Austen · EPUB · Демо')).toBeOnTheScreen();
+  });
+
+  it('invites to add the first book', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [] } });
+    await renderLibrary();
+
+    expect(await screen.findByText('Библиотека пуста')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Добавить книгу' })).toBeOnTheScreen();
+  });
+
+  it('shows an error with a retry when the library cannot be loaded', async () => {
+    const backend = installFakeBackend({
+      'GET /api/v1/books': {
+        status: 429,
+        body: { error: { code: 'rate_limited', message: 'x' } },
+      },
+    });
+    await renderLibrary();
+
+    expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+
+    expect(backend.callsTo('GET /api/v1/books').length).toBeGreaterThan(1);
+  });
+
+  it('uploads the picked book and shows it in the list', async () => {
+    let uploaded = false;
+    const backend = installFakeBackend({
+      'GET /api/v1/books': () => ({ status: 200, body: uploaded ? [EMMA] : [] }),
+      'POST /api/v1/books': () => {
+        uploaded = true;
+        return { status: 201, body: EMMA };
+      },
+    });
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///emma.epub', name: 'emma.epub', size: 1000, lastModified: 0 }],
+    });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' }),
+    ).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/books')).toHaveLength(1);
+  });
+
+  it('rejects an unsupported file before sending it', async () => {
+    const backend = installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [] } });
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///x.pdf', name: 'x.pdf', size: 1000, lastModified: 0 }],
+    });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
+
+    expect(
+      await screen.findByText('Формат не поддерживается. Нужен EPUB, FB2 или TXT.'),
+    ).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/books')).toHaveLength(0);
+  });
+
+  it('shows the server reason when the upload is refused', async () => {
+    installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [] },
+      'POST /api/v1/books': {
+        status: 409,
+        body: { error: { code: 'book_limit_reached', message: 'x' } },
+      },
+    });
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///emma.epub', name: 'emma.epub', size: 1000, lastModified: 0 }],
+    });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
+
+    expect(
+      await screen.findByText('Достигнут предел количества книг. Удалите ненужную книгу.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('does nothing when the picker is cancelled', async () => {
+    const backend = installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [] } });
+    jest
+      .mocked(DocumentPicker.getDocumentAsync)
+      .mockResolvedValue({ canceled: true, assets: null });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
+
+    expect(backend.callsTo('POST /api/v1/books')).toHaveLength(0);
+  });
+
+  it('deletes a book after the confirmation', async () => {
+    let deleted = false;
+    const backend = installFakeBackend({
+      'GET /api/v1/books': () => ({ status: 200, body: deleted ? [] : [EMMA] }),
+      'DELETE /api/v1/books/b1': () => {
+        deleted = true;
+        return { status: 204 };
+      },
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+    await renderLibrary();
+
+    await fireEvent(
+      await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' }),
+      'longPress',
+    );
+
+    expect(await screen.findByText('Библиотека пуста')).toBeOnTheScreen();
+    expect(alert).toHaveBeenCalledWith('Удалить книгу?', expect.stringContaining('Emma'), [
+      expect.objectContaining({ text: 'Отмена' }),
+      expect.objectContaining({ text: 'Удалить' }),
+    ]);
+    expect(backend.callsTo('DELETE /api/v1/books/b1')).toHaveLength(1);
+  });
+
+  it('explains why a book could not be deleted', async () => {
+    installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [EMMA] },
+      'DELETE /api/v1/books/b1': {
+        status: 404,
+        body: { error: { code: 'book_not_found', message: 'x' } },
+      },
+    });
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+    await renderLibrary();
+
+    await fireEvent(
+      await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' }),
+      'longPress',
+    );
+
+    expect(await screen.findByText('Книга не найдена.')).toBeOnTheScreen();
+  });
+
+  it('shows a book that is still being processed', async () => {
+    installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [{ ...EMMA, status: 'parsing' }] },
+    });
+    await renderLibrary();
+
+    expect(await screen.findByRole('button', { name: 'Emma. Обрабатывается' })).toBeOnTheScreen();
+  });
+
+  it('does not offer to delete a demo book', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [DEMO] } });
+    await renderLibrary();
+
+    await fireEvent(
+      await screen.findByRole('button', { name: 'Alice. Готова · Прочитано 40%' }),
+      'longPress',
+    );
+
+    expect(alert).not.toHaveBeenCalled();
+  });
+});

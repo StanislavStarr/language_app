@@ -17,6 +17,17 @@ jest.mock('expo-secure-store', () => ({
   }),
 }));
 
+jest.mock('expo-file-system', () => ({
+  File: class MockFile extends Blob {
+    readonly uri: string;
+
+    constructor(uri: string) {
+      super([]);
+      this.uri = uri;
+    }
+  },
+}));
+
 jest.mock('expo-crypto', () => ({
   randomUUID: jest.fn(() => {
     mockRandomCounter += 1;

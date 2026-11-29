@@ -60,6 +60,12 @@ describe('getErrorMessage', () => {
     'collection_not_found',
     'collection_name_taken',
     'collection_limit_reached',
+    'file_too_large',
+    'unsupported_book_format',
+    'book_limit_reached',
+    'book_not_found',
+    'demo_book_read_only',
+    'book_not_ready',
   ])('has a dedicated text for the backend code %s', (code) => {
     const error = new ApiError(code, 'x', 400, null);
 
