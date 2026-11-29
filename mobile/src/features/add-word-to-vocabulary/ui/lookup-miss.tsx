@@ -4,7 +4,7 @@ type Props = {
   typoSuggestion: string | null;
   aiLimited: boolean;
   onSuggestion: (text: string) => void;
-  onEdit: () => void;
+  onEdit?: () => void;
 };
 
 export function LookupMiss({ typoSuggestion, aiLimited, onSuggestion, onEdit }: Props) {
@@ -28,7 +28,7 @@ export function LookupMiss({ typoSuggestion, aiLimited, onSuggestion, onEdit }: 
           Подсказки ИИ на сегодня закончились: показаны только словарные данные.
         </AppText>
       ) : null}
-      <Button label="Изменить запрос" variant="secondary" onPress={onEdit} />
+      {onEdit ? <Button label="Изменить запрос" variant="secondary" onPress={onEdit} /> : null}
     </>
   );
 }

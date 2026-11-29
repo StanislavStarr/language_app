@@ -36,6 +36,7 @@ async def test_known_word_is_answered_from_the_database_without_any_provider(
     assert body["user_meaning_ids"] == []
     assert body["typo_suggestion"] is None
     assert body["ai_limited"] is False
+    assert body["context_sentence"] is None
 
 
 async def test_inflected_form_is_found_through_lexeme_form(
@@ -164,3 +165,22 @@ async def test_meanings_already_in_the_vocabulary_are_marked(
 
     assert mine["user_meaning_ids"] == [saved.id]
     assert fresh["user_meaning_ids"] == []
+
+
+async def test_the_sentence_sent_with_a_manual_lookup_is_returned_with_the_answer(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    bank = await create_lexeme(db_session, "bank")
+    await create_meaning(db_session, bank, "An institution.", 1, translations={"ru": ["банк"]})
+
+    response = await lookup(client, "bank", "She went to the bank.")
+
+    assert response.json()["context_sentence"] == "She went to the bank."
+
+
+async def test_a_word_that_is_not_found_still_returns_its_sentence(
+    client: AsyncClient,
+) -> None:
+    response = await lookup(client, "zzzqx", "The zzzqx is here.")
+
+    assert response.json()["context_sentence"] == "The zzzqx is here."

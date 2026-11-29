@@ -1,0 +1,260 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+
+import type { BookTarget } from '@/features/add-word-to-vocabulary';
+import { installFakeBackend, renderScreen } from '@/shared/testing';
+
+import { WordLookupSheet } from './word-lookup-sheet';
+
+const mockPush = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+}));
+
+const TARGET: BookTarget = {
+  kind: 'book',
+  bookId: 'b1',
+  paragraphId: 7,
+  charStart: 4,
+  charEnd: 10,
+};
+const MONEY = {
+  id: 1,
+  part_of_speech: 'noun',
+  gloss: 'An institution for money.',
+  translations: ['банк'],
+};
+const RIVER = {
+  id: 2,
+  part_of_speech: 'noun',
+  gloss: 'The land beside a river.',
+  translations: ['берег'],
+};
+const LEXEME = { id: 5, text: 'bank', lemma: 'bank', ipa: '/bæŋk/', audio_url: null };
+const SENTENCE = 'They sat on the bank.';
+const LOOKUP = 'POST /api/v1/lexemes/lookup';
+const ADD = 'POST /api/v1/vocabulary';
+const COLLECTIONS = {
+  'GET /api/v1/collections': {
+    status: 200,
+    body: [{ id: 'c1', name: 'Путешествия', description: null, item_count: 0 }],
+  },
+};
+const cleanups: (() => void)[] = [];
+
+function lookupBody(overrides: Record<string, unknown> = {}) {
+  return {
+    lexeme: LEXEME,
+    recommended: { meaning_id: 2, contextual_translation: 'берег', confidence: 0.9 },
+    meanings: [MONEY, RIVER],
+    has_more: false,
+    user_meaning_ids: [],
+    typo_suggestion: null,
+    ai_limited: false,
+    context_sentence: SENTENCE,
+    ...overrides,
+  };
+}
+
+async function renderSheet(target: BookTarget | null = TARGET) {
+  const onClose = jest.fn();
+  const view = await renderScreen(<WordLookupSheet target={target} onClose={onClose} />);
+  cleanups.push(view.cleanup);
+  return { ...view, onClose };
+}
+
+describe('WordLookupSheet', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+    mockPush.mockReset();
+  });
+
+  it('shows nothing and sends no request while no word is chosen', async () => {
+    const backend = installFakeBackend({ ...COLLECTIONS });
+    await renderSheet(null);
+
+    expect(screen.queryByText('Закрыть')).not.toBeOnTheScreen();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it('looks the word up by its place in the book, not by its text', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+    });
+    await renderSheet();
+
+    expect(await screen.findByText('bank')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([
+      { source: 'book', book_id: 'b1', paragraph_id: 7, char_start: 4, char_end: 10 },
+    ]);
+  });
+
+  it('shows the transcription, the meaning in this sentence and the other meanings', async () => {
+    installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
+    await renderSheet();
+
+    expect(await screen.findByText('/bæŋk/')).toBeOnTheScreen();
+    expect(screen.getByText('В вашем контексте: берег')).toBeOnTheScreen();
+    expect(screen.getByText('An institution for money.')).toBeOnTheScreen();
+  });
+
+  it('adds the word with its place in the book and the chosen collection', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      [ADD]: { status: 201, body: { id: 'item-1' } },
+    });
+    await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Путешествия' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить в словарь' }));
+
+    expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
+    expect(backend.callsTo(ADD)).toEqual([
+      {
+        source: 'book',
+        meaning_id: 2,
+        collection_ids: ['c1'],
+        context_translation: 'берег',
+        book_id: 'b1',
+        paragraph_id: 7,
+        char_start: 4,
+        char_end: 10,
+      },
+    ]);
+  });
+
+  it('refreshes the vocabulary and the collections after adding', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      [ADD]: { status: 201, body: { id: 'item-1' } },
+    });
+    const { queryClient } = await renderSheet();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+    await screen.findByText('Слово добавлено');
+
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    expect(keys).toEqual(expect.arrayContaining([['vocabulary'], ['collections'], ['lookup']]));
+  });
+
+  it('opens the card and closes the sheet when the word is already in the vocabulary', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ user_meaning_ids: [2] }) },
+      [ADD]: {
+        status: 409,
+        body: {
+          error: {
+            code: 'already_in_vocabulary',
+            message: 'x',
+            details: { vocabulary_item_id: 'item-9' },
+          },
+        },
+      },
+    });
+    const { onClose } = await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Открыть карточку' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/word/item-9');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('offers a suggestion for a misspelled word and looks it up in the same sentence', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: ({ body }) =>
+        body.source === 'book'
+          ? {
+              status: 200,
+              body: lookupBody({ lexeme: null, meanings: [], typo_suggestion: 'clarify' }),
+            }
+          : { status: 200, body: lookupBody() },
+    });
+    await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Искать «clarify»' }));
+
+    expect(await screen.findByText('/bæŋk/')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)[1]).toEqual({
+      source: 'manual',
+      text: 'clarify',
+      context_sentence: SENTENCE,
+    });
+  });
+
+  it('asks the AI for other meanings with the sentence the server found in the book', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      'POST /api/v1/lexemes/5/ai-meanings': {
+        status: 200,
+        body: { meanings: [{ ...MONEY, id: 9, gloss: 'A bank of snow.' }], has_more: false },
+      },
+    });
+    await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
+
+    expect(await screen.findByText('A bank of snow.')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/5/ai-meanings')).toEqual([
+      { context_sentence: SENTENCE },
+    ]);
+  });
+
+  it('says the AI hints are over for today', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ ai_limited: true, recommended: null }) },
+    });
+    await renderSheet();
+
+    expect(await screen.findByText('Подсказки ИИ на сегодня закончились.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
+  });
+
+  it('shows an error with a retry when the lookup fails', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 409,
+        body: { error: { code: 'book_not_ready', message: 'x' } },
+      },
+    });
+    await renderSheet();
+
+    expect(await screen.findByText('Книга ещё обрабатывается.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+
+    expect(backend.callsTo(LOOKUP).length).toBeGreaterThan(1);
+  });
+
+  it('does not repeat a failed lookup by itself, because each one may cost an AI unit', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 503, body: { error: { code: 'database_unavailable', message: 'x' } } },
+    });
+    await renderSheet();
+
+    expect(
+      await screen.findByText('Сервер временно недоступен. Попробуйте через минуту.'),
+    ).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toHaveLength(1);
+  });
+
+  it('closes from the close button', async () => {
+    installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
+    const { onClose } = await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Закрыть' }));
+
+    expect(onClose).toHaveBeenCalled();
+  });
+});

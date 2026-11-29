@@ -7,17 +7,14 @@ export type Token = {
   charEnd: number;
 };
 
-const TOKEN_PATTERN =
-  /(?<space>\s+)|(?<number>\p{N}+(?:[.,]\p{N}+)*\p{L}*)|(?<word>[\p{L}\p{M}]+(?:['’‑-][\p{L}\p{M}]+)*)|(?<punct>.)/gsu;
+export const TOKEN_PATTERN =
+  /(\s+)|(\p{N}+(?:[.,]\p{N}+)*\p{L}*)|([\p{L}\p{M}]+(?:['’‑-][\p{L}\p{M}]+)*)|(.)/gsu;
 
-function kindOf(groups: Record<string, string | undefined>): TokenKind {
-  if (groups.space !== undefined) {
-    return 'space';
-  }
-  if (groups.number !== undefined) {
-    return 'number';
-  }
-  return groups.word !== undefined ? 'word' : 'punct';
+const KIND_BY_GROUP: readonly TokenKind[] = ['space', 'number', 'word', 'punct'];
+
+function kindOf(match: RegExpMatchArray): TokenKind {
+  const group = [1, 2, 3, 4].find((index) => match[index] !== undefined);
+  return KIND_BY_GROUP[(group ?? 4) - 1] ?? 'punct';
 }
 
 function codePointLength(text: string): number {
@@ -29,7 +26,7 @@ export function tokenizeParagraph(text: string): Token[] {
   let charStart = 0;
   for (const match of text.matchAll(TOKEN_PATTERN)) {
     const charEnd = charStart + codePointLength(match[0]);
-    tokens.push({ text: match[0], kind: kindOf(match.groups ?? {}), charStart, charEnd });
+    tokens.push({ text: match[0], kind: kindOf(match), charStart, charEnd });
     charStart = charEnd;
   }
   return tokens;

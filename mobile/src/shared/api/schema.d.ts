@@ -571,6 +571,8 @@ export interface components {
     LookupResponse: {
       /** Ai Limited */
       ai_limited: boolean;
+      /** Context Sentence */
+      context_sentence: string | null;
       /** Has More */
       has_more: boolean;
       lexeme: components['schemas']['LexemeResponse'] | null;

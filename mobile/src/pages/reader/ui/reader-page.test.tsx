@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import {
   DEFAULT_FONT_SIZE,
@@ -9,6 +10,10 @@ import { installFakeBackend, renderScreen } from '@/shared/testing';
 import { COLORS } from '@/shared/ui';
 
 import { ReaderPage } from './reader-page';
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
 
 const BOOK = {
   id: 'b1',
@@ -33,7 +38,7 @@ const FIRST = {
   title: 'Chapter One',
   paragraphs: [
     { id: 1, position: 0, text: 'Hello there, friend.' },
-    { id: 2, position: 1, text: 'She said it was well-known.' },
+    { id: 2, position: 1, text: 'She said it was well-known today.' },
   ],
 };
 const SECOND = {
@@ -51,6 +56,11 @@ const ROUTES = {
   'GET /api/v1/books/b1/chapters/1': { status: 200, body: SECOND },
 };
 const cleanups: (() => void)[] = [];
+
+async function renderReaderWithSelectableText() {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  await renderReader();
+}
 
 async function renderReader() {
   const view = await renderScreen(<ReaderPage bookId="b1" />);
@@ -70,16 +80,18 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    expect(await screen.findByText('Hello there, friend.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('Hello there, friend.')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Chapter One' })).toBeOnTheScreen();
-    expect(screen.getByText('She said it was well-known.')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('She said it was well-known today.')).toBeOnTheScreen();
   });
 
   it('does not highlight any words of the text', async () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    expect(await screen.findByText('Hello')).not.toHaveStyle({ color: COLORS.light.primary });
+    expect(await screen.findByDisplayValue('Hello there, friend.')).not.toHaveStyle({
+      color: COLORS.light.primary,
+    });
   });
 
   it('continues from the chapter of the saved position', async () => {
@@ -89,7 +101,7 @@ describe('ReaderPage', () => {
     });
     await renderReader();
 
-    expect(await screen.findByText('The end.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('The end.')).toBeOnTheScreen();
     expect(backend.callsTo('GET /api/v1/books/b1/chapters/0')).toHaveLength(0);
   });
 
@@ -98,11 +110,11 @@ describe('ReaderPage', () => {
     await renderReader();
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Следующая глава' }));
-    expect(await screen.findByText('A new day began.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('A new day began.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Следующая глава' })).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Предыдущая глава' }));
-    expect(await screen.findByText('Hello there, friend.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('Hello there, friend.')).toBeOnTheScreen();
   });
 
   it('jumps to a chapter from the contents', async () => {
@@ -112,13 +124,13 @@ describe('ReaderPage', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Оглавление' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Chapter Two' }));
 
-    expect(await screen.findByText('A new day began.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('A new day began.')).toBeOnTheScreen();
   });
 
   it('changes the text size and the theme from the toolbar', async () => {
     installFakeBackend(ROUTES);
     await renderReader();
-    expect(await screen.findByText('Hello there, friend.')).toHaveStyle({
+    expect(await screen.findByDisplayValue('Hello there, friend.')).toHaveStyle({
       fontSize: DEFAULT_FONT_SIZE,
       color: COLORS.light.text,
     });
@@ -127,10 +139,79 @@ describe('ReaderPage', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Текст больше' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Тёмная тема' }));
 
-    expect(screen.getByText('Hello there, friend.')).toHaveStyle({
+    expect(screen.getByDisplayValue('Hello there, friend.')).toHaveStyle({
       fontSize: DEFAULT_FONT_SIZE + FONT_SIZE_STEP,
       color: COLORS.dark.text,
     });
+  });
+
+  it('looks a selected word up by its place in the book, only after the button is pressed', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': {
+        status: 200,
+        body: {
+          lexeme: null,
+          recommended: null,
+          meanings: [],
+          has_more: false,
+          user_meaning_ids: [],
+          typo_suggestion: null,
+          ai_limited: false,
+          context_sentence: 'Hello there, friend.',
+        },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 6, end: 11 } },
+    });
+
+    expect(await screen.findByText('«there»')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Найти значение' }));
+
+    expect(await screen.findByText('Не нашли такое слово. Проверьте написание.')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
+      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 6, char_end: 11 },
+    ]);
+  });
+
+  it('offers a phrase of up to five words and refuses a longer one', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-2');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'She said it was well-known today'.length } },
+    });
+    expect(await screen.findByText('Выделите не больше 5 слов')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Найти значение' })).toBeDisabled();
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'She said it was well-known'.length } },
+    });
+    expect(await screen.findByText('«She said it was well-known»')).toBeOnTheScreen();
+  });
+
+  it('hides the button when the selection is cleared', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 6, end: 11 } },
+    });
+    await screen.findByText('«there»');
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 3, end: 3 } },
+    });
+
+    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
   });
 
   it('says so when the book has no chapters', async () => {

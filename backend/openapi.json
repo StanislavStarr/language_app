@@ -589,6 +589,17 @@
             "title": "Ai Limited",
             "type": "boolean"
           },
+          "context_sentence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Sentence"
+          },
           "has_more": {
             "title": "Has More",
             "type": "boolean"
@@ -646,7 +657,8 @@
           "has_more",
           "user_meaning_ids",
           "typo_suggestion",
-          "ai_limited"
+          "ai_limited",
+          "context_sentence"
         ],
         "title": "LookupResponse",
         "type": "object"

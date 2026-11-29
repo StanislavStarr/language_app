@@ -106,6 +106,7 @@ async def test_a_word_from_a_book_is_looked_up_in_the_context_of_its_sentence(
     assert response.status_code == 200
     assert body["lexeme"]["lemma"] == "summer"
     assert body["recommended"]["meaning_id"] == second.id
+    assert body["context_sentence"] == "The old man looked forward to the summer, and he smiled."
     assert [name for name, _ in ai.calls] == ["select_sense"]
 
 

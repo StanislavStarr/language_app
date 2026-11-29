@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import {
   AudioButton,
@@ -16,7 +16,7 @@ import { useAiMeanings } from '../api/use-ai-meanings';
 import { MORE_MEANINGS_PAGE_SIZE } from '../config/limits';
 import { mergeMeanings } from '../lib/merge-meanings';
 import { isUsageLimit, savedItemId } from '../lib/saved-item-id';
-import type { LookupQuery } from '../lib/validate-lookup-form';
+import type { LookupTarget } from '../model/lookup-target';
 
 type Props = {
   lexeme: LexemeSummary;
@@ -25,10 +25,13 @@ type Props = {
   recommended: { meaningId: number; contextualTranslation: string | null } | null;
   savedMeaningIds: readonly number[];
   aiLimited: boolean;
-  query: LookupQuery;
+  target: LookupTarget;
+  contextSentence: string | null;
   collectionIds: readonly string[];
-  onEdit: () => void;
+  collectionPicker?: ReactNode;
+  onEdit?: () => void;
   onAdded: () => void;
+  onCardOpened?: () => void;
 };
 
 export function LookupHit({
@@ -38,10 +41,13 @@ export function LookupHit({
   recommended,
   savedMeaningIds,
   aiLimited,
-  query,
+  target,
+  contextSentence,
   collectionIds,
+  collectionPicker,
   onEdit,
   onAdded,
+  onCardOpened,
 }: Props) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<number | null>(recommended?.meaningId ?? null);
@@ -70,9 +76,9 @@ export function LookupHit({
     }
     add.mutate(
       {
+        target,
         meaningId: selected.id,
         collectionIds,
-        context: query.context,
         contextTranslation:
           selected.id === recommended?.meaningId ? recommended.contextualTranslation : null,
       },
@@ -82,6 +88,7 @@ export function LookupHit({
           const itemId = savedItemId(error);
           if (itemId !== null) {
             router.push(`/word/${itemId}`);
+            onCardOpened?.();
           }
         },
       },
@@ -133,7 +140,7 @@ export function LookupHit({
           variant="secondary"
           loading={ai.isPending}
           onPress={() => {
-            ai.mutate({ lexemeId: lexeme.id, context: query.context });
+            ai.mutate({ lexemeId: lexeme.id, context: contextSentence });
           }}
         />
       ) : null}
@@ -141,13 +148,14 @@ export function LookupHit({
       {add.error && savedItemId(add.error) === null ? (
         <FormError message={getErrorMessage(add.error)} />
       ) : null}
+      {collectionPicker}
       <Button
         label={selectedSaved ? 'Открыть карточку' : 'Добавить в словарь'}
         disabled={selected === undefined}
         loading={add.isPending}
         onPress={addSelected}
       />
-      <Button label="Изменить запрос" variant="secondary" onPress={onEdit} />
+      {onEdit ? <Button label="Изменить запрос" variant="secondary" onPress={onEdit} /> : null}
     </>
   );
 }

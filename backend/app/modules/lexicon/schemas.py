@@ -73,6 +73,7 @@ class LookupResponse(BaseModel):
     user_meaning_ids: list[int]
     typo_suggestion: str | None
     ai_limited: bool
+    context_sentence: str | None
 
 
 class MeaningsPage(BaseModel):

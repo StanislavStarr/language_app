@@ -150,6 +150,7 @@ class LookupService:
                 user_meaning_ids=[],
                 typo_suggestion=typo,
                 ai_limited=ai.limit_exceeded,
+                context_sentence=target.sentence,
             )
         meanings = await self._repository.list_meanings(
             lexeme.id, russian.id, 0, MAX_LEXEME_MEANINGS
@@ -173,6 +174,7 @@ class LookupService:
             user_meaning_ids=[],
             typo_suggestion=None,
             ai_limited=ai.limit_exceeded,
+            context_sentence=target.sentence,
         )
 
     async def _with_saved(self, user_id: UUID, response: LookupResponse) -> LookupResponse:

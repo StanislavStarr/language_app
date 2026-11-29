@@ -1,30 +1,53 @@
-import { memo, useMemo } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { memo, useCallback } from 'react';
+import { Platform, StyleSheet, TextInput, type TextInputSelectionChangeEvent } from 'react-native';
 
-import { type Paragraph, tokenizeParagraph } from '@/entities/book';
+import type { Paragraph } from '@/entities/book';
 import type { Colors } from '@/shared/ui';
+
+import { type ParagraphSelection, selectionToSpan } from '../lib/selection-span';
 
 type Props = {
   paragraph: Paragraph;
   fontSize: number;
   lineHeight: number;
   colors: Colors;
+  onSelectionChange: (paragraphId: number, selection: ParagraphSelection | null) => void;
 };
 
-function ParagraphTextView({ paragraph, fontSize, lineHeight, colors }: Props) {
-  const tokens = useMemo(() => tokenizeParagraph(paragraph.text), [paragraph.text]);
+function noop(): void {}
+
+function ParagraphTextView({ paragraph, fontSize, lineHeight, colors, onSelectionChange }: Props) {
+  const handleSelectionChange = useCallback(
+    ({ nativeEvent }: TextInputSelectionChangeEvent) => {
+      const { start, end } = nativeEvent.selection;
+      onSelectionChange(paragraph.id, selectionToSpan(paragraph.id, paragraph.text, start, end));
+    },
+    [paragraph.id, paragraph.text, onSelectionChange],
+  );
 
   return (
-    <Text style={[styles.paragraph, { color: colors.text, fontSize, lineHeight }]}>
-      {tokens.map((token) =>
-        token.kind === 'word' ? <Text key={token.charStart}>{token.text}</Text> : token.text,
-      )}
-    </Text>
+    <TextInput
+      testID={`paragraph-${String(paragraph.id)}`}
+      multiline
+      scrollEnabled={false}
+      value={paragraph.text}
+      onChangeText={noop}
+      editable={Platform.OS === 'android'}
+      inputMode="none"
+      caretHidden
+      contextMenuHidden
+      autoCorrect={false}
+      spellCheck={false}
+      selectionColor={colors.primary}
+      accessibilityHint="Выделите слово или выражение, чтобы увидеть значение"
+      onSelectionChange={handleSelectionChange}
+      style={[styles.paragraph, { color: colors.text, fontSize, lineHeight }]}
+    />
   );
 }
 
 export const ParagraphText = memo(ParagraphTextView);
 
 const styles = StyleSheet.create({
-  paragraph: { includeFontPadding: false },
+  paragraph: { padding: 0, textAlignVertical: 'top' },
 });

@@ -1,25 +1,31 @@
+import type { ReactNode } from 'react';
+
 import type { components } from '@/shared/api';
 
-import type { LookupQuery } from '../lib/validate-lookup-form';
+import type { LookupTarget } from '../model/lookup-target';
 import { LookupHit } from './lookup-hit';
 import { LookupMiss } from './lookup-miss';
 
 type Props = {
   lookup: components['schemas']['LookupResponse'];
-  query: LookupQuery;
+  target: LookupTarget;
   collectionIds: readonly string[];
+  collectionPicker?: ReactNode;
   onSuggestion: (text: string) => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onAdded: () => void;
+  onCardOpened?: () => void;
 };
 
 export function LookupResult({
   lookup,
-  query,
+  target,
   collectionIds,
+  collectionPicker,
   onSuggestion,
   onEdit,
   onAdded,
+  onCardOpened,
 }: Props) {
   if (lookup.lexeme === null) {
     return (
@@ -48,10 +54,13 @@ export function LookupResult({
       }
       savedMeaningIds={lookup.user_meaning_ids}
       aiLimited={lookup.ai_limited}
-      query={query}
+      target={target}
+      contextSentence={lookup.context_sentence}
       collectionIds={collectionIds}
+      collectionPicker={collectionPicker}
       onEdit={onEdit}
       onAdded={onAdded}
+      onCardOpened={onCardOpened}
     />
   );
 }

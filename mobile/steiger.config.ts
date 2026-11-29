@@ -11,6 +11,7 @@ export default defineConfig([
       './src/features/reader-settings/**',
       './src/features/save-reading-progress/**',
       './src/widgets/reader-view/**',
+      './src/widgets/word-lookup-sheet/**',
     ],
     rules: { 'fsd/insignificant-slice': 'off' },
   },

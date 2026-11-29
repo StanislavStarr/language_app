@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
+import type { BookTarget } from '@/features/add-word-to-vocabulary';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
 import { getErrorMessage } from '@/shared/api';
 import { ErrorState, LoadingState } from '@/shared/ui';
-import { ReaderView } from '@/widgets/reader-view';
+import { ReaderView, type TextSpan } from '@/widgets/reader-view';
+import { WordLookupSheet } from '@/widgets/word-lookup-sheet';
 
 type Props = {
   book: Book;
@@ -20,6 +22,16 @@ export function ReaderScreen({ book, toc }: Props) {
   const chapter = useChapter(book.id, chapterIndex);
   const settingsReady = useReaderSettingsHydrated();
   const reportPosition = useReadingProgress(book.id, startPosition);
+  const [lookupTarget, setLookupTarget] = useState<BookTarget | null>(null);
+  const openLookup = useCallback(
+    (span: TextSpan) => {
+      setLookupTarget({ kind: 'book', bookId: book.id, ...span });
+    },
+    [book.id],
+  );
+  const closeLookup = useCallback(() => {
+    setLookupTarget(null);
+  }, []);
   const selectChapter = useCallback((index: number) => {
     setNavigated(true);
     setChapterIndex(index);
@@ -41,12 +53,16 @@ export function ReaderScreen({ book, toc }: Props) {
     );
   }
   return (
-    <ReaderView
-      chapter={chapter.data}
-      toc={toc}
-      initialPosition={navigated ? null : startPosition}
-      onFirstVisiblePosition={reportPosition}
-      onSelectChapter={selectChapter}
-    />
+    <>
+      <ReaderView
+        chapter={chapter.data}
+        toc={toc}
+        initialPosition={navigated ? null : startPosition}
+        onFirstVisiblePosition={reportPosition}
+        onSelectChapter={selectChapter}
+        onLookup={openLookup}
+      />
+      <WordLookupSheet target={lookupTarget} onClose={closeLookup} />
+    </>
   );
 }

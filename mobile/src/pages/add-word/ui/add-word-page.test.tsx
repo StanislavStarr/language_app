@@ -40,6 +40,7 @@ function lookupBody(overrides: Record<string, unknown> = {}) {
     user_meaning_ids: [],
     typo_suggestion: null,
     ai_limited: false,
+    context_sentence: null,
     ...overrides,
   };
 }
@@ -275,7 +276,7 @@ describe('AddWordPage', () => {
   it('asks the AI for other meanings once and shows them with the context', async () => {
     const backend = installFakeBackend({
       ...COLLECTIONS,
-      [LOOKUP]: { status: 200, body: lookupBody() },
+      [LOOKUP]: { status: 200, body: lookupBody({ context_sentence: 'A bank of snow.' }) },
       'POST /api/v1/lexemes/5/ai-meanings': {
         status: 200,
         body: {

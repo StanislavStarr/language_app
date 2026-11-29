@@ -1,4 +1,4 @@
-import { tokenizeParagraph } from './tokenize-paragraph';
+import { TOKEN_PATTERN, tokenizeParagraph } from './tokenize-paragraph';
 
 function words(text: string): string[] {
   return tokenizeParagraph(text)
@@ -139,5 +139,9 @@ describe('tokenizeParagraph', () => {
     expect(smile).toMatchObject({ kind: 'punct', charStart: 0, charEnd: 1 });
     expect(space).toMatchObject({ charStart: 1, charEnd: 2 });
     expect(word).toMatchObject({ text: 'end', charStart: 2, charEnd: 5 });
+  });
+
+  it('does not rely on named capture groups, which the phone JavaScript engine may not support', () => {
+    expect(TOKEN_PATTERN.source).not.toContain('(?<');
   });
 });

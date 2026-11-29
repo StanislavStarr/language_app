@@ -289,7 +289,8 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
 8. Есть значения без русского перевода → AI-перевод батчем, сохранить translation (source = ai)
 9. Есть контекст и значений > 1 → выбор значения (кэш sense_selection по lexeme + sha256(контекст) + версия промпта)
 10. Ответ: lexeme (text, lemma, ipa, audio_url), recommended {meaning_id, contextual_translation, confidence}?,
-    meanings[0:3], has_more, user_meaning_ids (уже в словаре), typo_suggestion?
+    meanings[0:3], has_more, user_meaning_ids (уже в словаре), typo_suggestion?,
+    context_sentence (предложение: для book — выбранное сервером, для manual — присланное клиентом)
 ```
 
 AI-шаги 7–9 одного запроса учитываются одной единицей суточного лимита `ai_lookup`, которая

@@ -12,8 +12,10 @@ import { Button, COLORS, SchemeOverrideProvider, SPACING, useTheme } from '@/sha
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
+import type { ParagraphSelection, TextSpan } from '../lib/selection-span';
 import { ChapterFooter } from './chapter-footer';
 import { ParagraphText } from './paragraph-text';
+import { SelectionBar } from './selection-bar';
 import { TocSheet } from './toc-sheet';
 
 type Props = {
@@ -22,9 +24,12 @@ type Props = {
   initialPosition: number | null;
   onFirstVisiblePosition: (position: number) => void;
   onSelectChapter: (chapterIndex: number) => void;
+  onLookup: (span: TextSpan) => void;
 };
 
 const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 1 };
+
+type ActiveSelection = ParagraphSelection & { chapterIndex: number };
 
 function paragraphKey(paragraph: Paragraph): string {
   return String(paragraph.id);
@@ -40,22 +45,42 @@ export function ReaderView({
   initialPosition,
   onFirstVisiblePosition,
   onSelectChapter,
+  onLookup,
 }: Props) {
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
   const theme = useReaderSettingsStore((state) => state.theme);
   const [tocOpen, setTocOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selection, setSelection] = useState<ActiveSelection | null>(null);
   const { typography } = useTheme();
   const colors = COLORS[theme];
   const lineHeight = lineHeightFor(fontSize);
   const initialIndex =
     initialPosition === null ? 0 : paragraphIndexAt(chapter.paragraphs, initialPosition);
 
+  const chapterIndex = chapter.chapter_index;
+  const changeSelection = useCallback(
+    (paragraphId: number, next: ParagraphSelection | null) => {
+      setSelection((current) => {
+        if (next !== null) {
+          return { ...next, chapterIndex };
+        }
+        return current?.span.paragraphId === paragraphId ? null : current;
+      });
+    },
+    [chapterIndex],
+  );
   const renderParagraph = useCallback(
     ({ item }: { item: Paragraph }) => (
-      <ParagraphText paragraph={item} fontSize={fontSize} lineHeight={lineHeight} colors={colors} />
+      <ParagraphText
+        paragraph={item}
+        fontSize={fontSize}
+        lineHeight={lineHeight}
+        colors={colors}
+        onSelectionChange={changeSelection}
+      />
     ),
-    [fontSize, lineHeight, colors],
+    [fontSize, lineHeight, colors, changeSelection],
   );
   const restoreGuard = useMemo(() => createRestoreGuard(initialPosition), [initialPosition]);
   const handleViewableChange = useCallback(
@@ -130,6 +155,14 @@ export function ReaderView({
           ListHeaderComponent={header}
           ListFooterComponent={footer}
         />
+        {selection !== null && selection.chapterIndex === chapterIndex ? (
+          <SelectionBar
+            selection={selection}
+            onLookup={() => {
+              onLookup(selection.span);
+            }}
+          />
+        ) : null}
         <TocSheet
           visible={tocOpen}
           toc={toc}

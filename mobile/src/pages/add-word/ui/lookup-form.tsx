@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
+import { CollectionChoice } from '@/features/add-word-to-vocabulary';
 import { Button, FormError, TextField } from '@/shared/ui';
 
 import { checkLookupForm, type LookupQuery } from '../lib/validate-lookup-form';
-import { CollectionChoice } from './collection-choice';
 
 export type LookupFormValues = {
   text: string;

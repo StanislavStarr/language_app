@@ -1,21 +1,20 @@
 import { useReducer, useState } from 'react';
 
+import { LookupResult, type LookupTarget, useLookupWord } from '@/features/add-word-to-vocabulary';
 import { getErrorMessage } from '@/shared/api';
 import { Button, FormError, LoadingState, Screen } from '@/shared/ui';
 
-import { useLookupWord } from '../api/use-lookup-word';
 import { addWordFlowReducer } from '../lib/add-word-flow';
 import type { LookupQuery } from '../lib/validate-lookup-form';
 import { AddedState } from './added-state';
 import { LookupForm, type LookupFormValues } from './lookup-form';
-import { LookupResult } from './lookup-result';
 
 const EMPTY_FORM: LookupFormValues = { text: '', context: '', collectionIds: [] };
 
 export function AddWordPage() {
   const [step, dispatch] = useReducer(addWordFlowReducer, 'form');
   const [values, setValues] = useState(EMPTY_FORM);
-  const [query, setQuery] = useState<LookupQuery | null>(null);
+  const [target, setTarget] = useState<LookupTarget | null>(null);
   const lookup = useLookupWord();
 
   const edit = () => {
@@ -24,8 +23,9 @@ export function AddWordPage() {
   };
 
   const search = (next: LookupQuery) => {
-    setQuery(next);
-    lookup.mutate(next, {
+    const manual: LookupTarget = { kind: 'manual', ...next };
+    setTarget(manual);
+    lookup.mutate(manual, {
       onSuccess: () => {
         dispatch({ type: 'searched' });
       },
@@ -50,14 +50,14 @@ export function AddWordPage() {
           <Button label="Изменить запрос" variant="secondary" onPress={edit} />
         </>
       ) : null}
-      {step === 'result' && lookup.data && query ? (
+      {step === 'result' && lookup.data && target?.kind === 'manual' ? (
         <LookupResult
           lookup={lookup.data}
-          query={query}
+          target={target}
           collectionIds={values.collectionIds}
           onSuggestion={(text) => {
             setValues({ ...values, text });
-            search({ ...query, text });
+            search({ text, context: target.context });
           }}
           onEdit={edit}
           onAdded={() => {
