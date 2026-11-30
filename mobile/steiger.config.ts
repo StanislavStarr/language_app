@@ -14,6 +14,7 @@ export default defineConfig([
       './src/widgets/study-answer/**',
       './src/widgets/study-introduction/**',
       './src/widgets/study-matching/**',
+      './src/widgets/study-verbs/**',
       './src/widgets/word-lookup-sheet/**',
     ],
     rules: { 'fsd/insignificant-slice': 'off' },

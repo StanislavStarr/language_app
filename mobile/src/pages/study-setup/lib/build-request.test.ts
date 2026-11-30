@@ -17,4 +17,11 @@ describe('buildRequest', () => {
       collection_id: undefined,
     });
   });
+
+  it('asks only for a size when studying irregular verbs', () => {
+    expect(buildRequest({ mode: 'random', size: 7, irregularVerbs: true })).toEqual({
+      kind: 'irregular_verbs',
+      size: 7,
+    });
+  });
 });

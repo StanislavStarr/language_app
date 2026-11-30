@@ -17,7 +17,7 @@ export function expectedAnswer(state: StudyState): string | null {
   return state.stage === 'definition' ? word.text : null;
 }
 
-export function attemptsLeft(state: StudyState): number {
+export function attemptsLeft(state: { attempts: number }): number {
   return Math.max(0, MAX_ATTEMPTS - state.attempts);
 }
 

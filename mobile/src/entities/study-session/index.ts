@@ -4,6 +4,7 @@ export { useStudySession } from './api/use-study-session';
 export { MAX_ATTEMPTS } from './config/stages';
 export { checkAnswer } from './lib/check-answer';
 export { createStudyState } from './lib/create-study-state';
+export { createVerbState } from './lib/create-verb-state';
 export {
   attemptsLeft,
   canAdvance,
@@ -13,6 +14,9 @@ export {
 } from './lib/study-selectors';
 export { studySessionReducer } from './lib/study-session-reducer';
 export { toProgress } from './lib/to-progress';
+export { toVerbProgress } from './lib/to-verb-progress';
+export { expectedForms } from './lib/verb-answers';
+export { verbSessionReducer } from './lib/verb-session-reducer';
 export type {
   AnswerStatus,
   MatchingSelection,
@@ -20,4 +24,5 @@ export type {
   StudyAction,
   StudyState,
 } from './model/study-state';
-export type { StudyItem, StudyProgress, StudySession, StudyStage } from './model/types';
+export type { StudyItem, StudyProgress, StudySession, StudyStage, StudyVerb } from './model/types';
+export type { VerbAction, VerbStage, VerbState } from './model/verb-state';

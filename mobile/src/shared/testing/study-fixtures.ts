@@ -46,3 +46,39 @@ export function studySession(overrides: Partial<StudySession> = {}): StudySessio
     ...overrides,
   };
 }
+
+type StudyVerb = components['schemas']['IrregularVerbResponse'];
+
+export function studyVerb(overrides: Partial<StudyVerb> = {}): StudyVerb {
+  return {
+    id: 1,
+    base: 'go',
+    base_ipa: '/ɡoʊ/',
+    base_audio_url: null,
+    past_simple: 'went',
+    past_simple_audio_url: null,
+    past_participle: 'gone',
+    past_participle_audio_url: null,
+    translation: 'идти',
+    ...overrides,
+  };
+}
+
+export function verbSession(overrides: Partial<StudySession> = {}): StudySession {
+  return studySession({
+    kind: 'irregular_verbs',
+    items: [],
+    matching_order: [],
+    verbs: [
+      studyVerb(),
+      studyVerb({
+        id: 2,
+        base: 'take',
+        past_simple: 'took',
+        past_participle: 'taken',
+        translation: 'брать',
+      }),
+    ],
+    ...overrides,
+  });
+}

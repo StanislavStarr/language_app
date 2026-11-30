@@ -42,7 +42,12 @@ export function VocabularyHomePage() {
           router.push('/collection/all');
         }}
       />
-      <NavigationRow title="Неправильные глаголы" subtitle="Скоро" disabled />
+      <NavigationRow
+        title="Неправильные глаголы"
+        onPress={() => {
+          router.push('/irregular-verbs');
+        }}
+      />
       <AppText variant="caption" tone="muted">
         Темы
       </AppText>

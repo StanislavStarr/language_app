@@ -27,6 +27,10 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Чтение', headerBackTitle: 'Библиотека' }}
         />
         <Stack.Screen
+          name="irregular-verbs"
+          options={{ headerShown: true, title: 'Неправильные глаголы', headerBackTitle: 'Словарь' }}
+        />
+        <Stack.Screen
           name="study/setup"
           options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
         />

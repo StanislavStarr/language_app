@@ -1,7 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { installFakeBackend, renderScreen, studyItem, studySession } from '@/shared/testing';
+import {
+  installFakeBackend,
+  renderScreen,
+  studyItem,
+  studySession,
+  verbSession,
+} from '@/shared/testing';
 
 import { StudySessionPage } from './study-session-page';
 
@@ -182,5 +188,79 @@ describe('StudySessionPage', () => {
         ])?.stage_state.item_index,
       ).toBe(1);
     });
+  });
+});
+
+describe('StudySessionPage with irregular verbs', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+  });
+
+  async function openVerbs(session = verbSession()) {
+    const backend = installFakeBackend({
+      [SESSION_URL]: { status: 200, body: session },
+      [PROGRESS_URL]: { status: 200, body: {} },
+      [COMPLETE_URL]: {
+        status: 200,
+        body: {
+          id: 'session-1',
+          status: 'completed',
+          completed_at: '2026-11-30T11:00:00Z',
+          studied_count: 2,
+        },
+      },
+    });
+    const view = await renderScreen(<StudySessionPage sessionId="session-1" />);
+    cleanups.push(view.cleanup);
+    return backend;
+  }
+
+  it('walks through the forms and the past simple and completes the session', async () => {
+    const backend = await openVerbs();
+
+    expect(await screen.findByText('Глагол 1 из 2')).toBeTruthy();
+    await press('Дальше');
+    await press('Дальше');
+
+    expect(await screen.findByText('go → ? → ?')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Past Simple'), 'went');
+    await fireEvent.changeText(screen.getByLabelText('Past Participle'), 'gone');
+    await press('Проверить');
+    expect(await screen.findByText('Верно')).toBeTruthy();
+    await press('Дальше');
+    await fireEvent.changeText(await screen.findByLabelText('Past Simple'), 'x');
+    await fireEvent.changeText(screen.getByLabelText('Past Participle'), 'y');
+    await press('Проверить');
+    await press('Проверить');
+    await press('Проверить');
+    expect(await screen.findByText('Правильный ответ: took — taken')).toBeTruthy();
+    await press('Дальше');
+
+    expect(await screen.findByText('Past Simple of go')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Past Simple'), 'went');
+    await press('Проверить');
+    await press('Дальше');
+    await fireEvent.changeText(await screen.findByLabelText('Past Simple'), 'took');
+    await press('Проверить');
+    await press('Дальше');
+
+    expect(await screen.findByText('Занятие завершено')).toBeTruthy();
+    expect(screen.getByText('Пройдено слов: 2')).toBeTruthy();
+    expect(backend.callsTo(COMPLETE_URL)).toHaveLength(1);
+  });
+
+  it('continues from the saved stage', async () => {
+    await openVerbs(
+      verbSession({
+        current_stage: 'past_simple',
+        stage_state: { item_index: 1, attempts: 1, matched_item_ids: [] },
+      }),
+    );
+
+    expect(await screen.findByText('Past Simple of take')).toBeTruthy();
+    expect(screen.getByText('Неверно. Осталось попыток: 2')).toBeTruthy();
   });
 });

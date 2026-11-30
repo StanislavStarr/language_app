@@ -26,6 +26,7 @@ const words = [
 async function open(
   collectionId?: string,
   startResponse: { status: number; body: unknown } = { status: 201, body: studySession() },
+  irregularVerbs = false,
 ) {
   const backend = installFakeBackend({
     [START_URL]: startResponse,
@@ -35,7 +36,9 @@ async function open(
       body: { id: 'col-1', name: 'Путешествия', description: null, item_count: 3 },
     },
   });
-  const view = await renderScreen(<StudySetupPage collectionId={collectionId} />);
+  const view = await renderScreen(
+    <StudySetupPage collectionId={collectionId} irregularVerbs={irregularVerbs} />,
+  );
   cleanups.push(view.cleanup);
   return backend;
 }
@@ -104,6 +107,20 @@ describe('StudySetupPage', () => {
 
     await screen.findByRole('button', { name: 'Начать' });
     expect(backend.callsTo(START_URL)).toEqual([{ mode: 'manual', size: 2, item_ids: ['a', 'b'] }]);
+  });
+
+  it('lets the learner choose how many verbs to study', async () => {
+    const backend = await open(undefined, undefined, true);
+
+    expect(screen.queryByRole('radio', { name: 'Выбрать самому' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Своё количество' }));
+    await fireEvent.changeText(screen.getByLabelText(/Количество слов/), '20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/study/session-1');
+    });
+    expect(backend.callsTo(START_URL)).toEqual([{ kind: 'irregular_verbs', size: 20 }]);
   });
 
   it('explains why a session could not be started', async () => {

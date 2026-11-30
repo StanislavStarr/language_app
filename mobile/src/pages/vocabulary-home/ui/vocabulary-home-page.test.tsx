@@ -47,13 +47,13 @@ describe('VocabularyHomePage', () => {
     expect(mockPush).toHaveBeenCalledWith('/add-word');
   });
 
-  it('shows the irregular verbs entry as not available yet', async () => {
+  it('opens the irregular verbs', async () => {
     installFakeBackend({ 'GET /api/v1/collections': { status: 200, body: [] } });
     await renderHome();
 
-    const entry = await screen.findByRole('button', { name: 'Неправильные глаголы, Скоро' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Неправильные глаголы' }));
 
-    expect(entry).toBeDisabled();
+    expect(mockPush).toHaveBeenCalledWith('/irregular-verbs');
   });
 
   it('explains that there are no collections yet', async () => {

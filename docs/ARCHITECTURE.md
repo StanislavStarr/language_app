@@ -418,7 +418,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   базовое слово не найдены. `GET /irregular-verbs` отдаёт все глаголы по алфавиту. `POST /study-sessions` с
   `kind = irregular_verbs` берёт случайные `size` глаголов (тема, `mode` и `item_ids` не допускаются), в ответе
   `verbs`, а `items` пуст; этапы `introduction → forms («go → ? → ?») → past_simple («Past Simple of go»)`;
-  личного прогресса по глаголам нет, `complete` только закрывает сессию.
+  личного прогресса по глаголам нет, `complete` только закрывает сессию. На мобильном этап `forms` — два поля (Past Simple, Past Participle), попытки считаются на пару; для форм с вариантами («was / were») подходит любой.
 - **Прогресс.** `PATCH /study-sessions/{id}/progress {current_stage, stage_state}`:
   `stage_state = {item_index (0..49), attempts (0..3), matched_item_ids[]}` (схема может расширяться
   необязательными полями); этап не идёт назад и должен относиться к виду сессии, `item_index` внутри сессии, пары

@@ -18,6 +18,7 @@ import { ManualWordPicker } from './manual-word-picker';
 
 type Props = {
   collectionId?: string;
+  irregularVerbs?: boolean;
 };
 
 type Mode = SetupChoice['mode'];
@@ -40,12 +41,13 @@ function CollectionCaption({ collectionId }: { collectionId: string }) {
   return <AppText tone="muted">{data ? `Тема: ${data.name}` : 'Тема'}</AppText>;
 }
 
-export function StudySetupPage({ collectionId }: Props) {
+export function StudySetupPage({ collectionId, irregularVerbs = false }: Props) {
   const router = useRouter();
   const start = useStartStudySession();
   const [sizeChoice, setSizeChoice] = useState(String(DEFAULT_SESSION_SIZE));
   const [customSize, setCustomSize] = useState('');
-  const [mode, setMode] = useState<Mode>('random');
+  const [chosenMode, setMode] = useState<Mode>('random');
+  const mode = irregularVerbs ? 'random' : chosenMode;
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
 
   const size = sizeChoice === 'custom' ? parseCustomSize(customSize) : Number(sizeChoice);
@@ -56,7 +58,7 @@ export function StudySetupPage({ collectionId }: Props) {
         : null
       : size === null
         ? null
-        : { mode, size, collectionId };
+        : { mode, size, collectionId, irregularVerbs };
 
   const toggle = (itemId: string) => {
     setSelectedIds((ids) =>
@@ -67,12 +69,16 @@ export function StudySetupPage({ collectionId }: Props) {
   return (
     <Screen scrollable>
       <AppText variant="title">Занятие</AppText>
-      {collectionId === undefined ? (
+      {irregularVerbs ? (
+        <AppText tone="muted">Неправильные глаголы</AppText>
+      ) : collectionId === undefined ? (
         <AppText tone="muted">Все слова вперемешку</AppText>
       ) : (
         <CollectionCaption collectionId={collectionId} />
       )}
-      <OptionList title="Режим" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+      {irregularVerbs ? null : (
+        <OptionList title="Режим" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+      )}
       {mode === 'random' ? (
         <>
           <OptionList

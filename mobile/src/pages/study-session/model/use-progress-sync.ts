@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { type StudyProgress, type StudyState, toProgress } from '@/entities/study-session';
+import type { StudyProgress } from '@/entities/study-session';
 
 import { useSaveStudyProgress } from '../api/use-save-study-progress';
 import { PROGRESS_SAVE_DEBOUNCE_MS } from '../config/sync';
 
-function progressKey(state: StudyState): string {
-  return `${state.stage}:${String(state.itemIndex)}`;
+function progressKey(progress: StudyProgress): string {
+  return `${progress.current_stage}:${String(progress.stage_state.item_index)}`;
 }
 
-export function useProgressSync(sessionId: string, state: StudyState): void {
+export function useProgressSync(
+  sessionId: string,
+  progress: StudyProgress,
+  finished: boolean,
+): void {
   const { mutate } = useSaveStudyProgress(sessionId);
-  const latest = useRef(state);
-  const syncedKey = useRef(progressKey(state));
+  const latest = useRef(progress);
+  const syncedKey = useRef(progressKey(progress));
   const pending = useRef<StudyProgress | null>(null);
-  const key = progressKey(state);
-  const { finished } = state;
+  const key = progressKey(progress);
 
   const flush = useCallback(() => {
     if (pending.current !== null) {
@@ -25,7 +28,7 @@ export function useProgressSync(sessionId: string, state: StudyState): void {
   }, [mutate]);
 
   useEffect(() => {
-    latest.current = state;
+    latest.current = progress;
   });
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function useProgressSync(sessionId: string, state: StudyState): void {
       return;
     }
     syncedKey.current = key;
-    pending.current = toProgress(latest.current);
+    pending.current = latest.current;
     const timer = setTimeout(flush, PROGRESS_SAVE_DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
