@@ -1,0 +1,48 @@
+import type { components } from '@/shared/api';
+
+type StudyItem = components['schemas']['StudyItemResponse'];
+type StudySession = components['schemas']['StudySessionResponse'];
+
+export function studyItem(overrides: Partial<StudyItem> = {}): StudyItem {
+  return {
+    id: 'w1',
+    position: 0,
+    text: 'bank',
+    is_phrase: false,
+    ipa: '/bæŋk/',
+    audio_url: null,
+    translation: 'банк',
+    definition: 'A place for money.',
+    example: 'She went to the bank.',
+    sentence: { text: 'She went to the _____.', answer: 'bank' },
+    ...overrides,
+  };
+}
+
+export function studySession(overrides: Partial<StudySession> = {}): StudySession {
+  return {
+    id: 'session-1',
+    kind: 'vocabulary',
+    status: 'active',
+    collection_id: null,
+    current_stage: 'introduction',
+    stage_state: { item_index: 0, attempts: 0, matched_item_ids: [] },
+    started_at: '2026-11-30T10:00:00Z',
+    completed_at: null,
+    items: [
+      studyItem(),
+      studyItem({ id: 'w2', position: 1, text: 'river', translation: 'река', sentence: null }),
+      studyItem({
+        id: 'w3',
+        position: 2,
+        text: 'look forward to',
+        is_phrase: true,
+        translation: 'ждать с нетерпением',
+        sentence: null,
+      }),
+    ],
+    matching_order: ['w3', 'w1', 'w2'],
+    verbs: [],
+    ...overrides,
+  };
+}
