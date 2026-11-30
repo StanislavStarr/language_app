@@ -531,6 +531,87 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IrregularVerbResponse": {
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "base_audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Audio Url"
+          },
+          "base_ipa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Ipa"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "past_participle": {
+            "title": "Past Participle",
+            "type": "string"
+          },
+          "past_participle_audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Past Participle Audio Url"
+          },
+          "past_simple": {
+            "title": "Past Simple",
+            "type": "string"
+          },
+          "past_simple_audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Past Simple Audio Url"
+          },
+          "translation": {
+            "title": "Translation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "base",
+          "base_ipa",
+          "base_audio_url",
+          "past_simple",
+          "past_simple_audio_url",
+          "past_participle",
+          "past_participle_audio_url",
+          "translation"
+        ],
+        "title": "IrregularVerbResponse",
+        "type": "object"
+      },
       "LanguageResponse": {
         "properties": {
           "code": {
@@ -1164,6 +1245,10 @@
             ],
             "title": "Item Ids"
           },
+          "kind": {
+            "$ref": "#/components/schemas/StudyKind",
+            "default": "vocabulary"
+          },
           "mode": {
             "$ref": "#/components/schemas/StudyMode",
             "default": "random"
@@ -1241,6 +1326,13 @@
           },
           "status": {
             "$ref": "#/components/schemas/StudyStatus"
+          },
+          "verbs": {
+            "items": {
+              "$ref": "#/components/schemas/IrregularVerbResponse"
+            },
+            "title": "Verbs",
+            "type": "array"
           }
         },
         "required": [
@@ -1253,7 +1345,8 @@
           "started_at",
           "completed_at",
           "items",
-          "matching_order"
+          "matching_order",
+          "verbs"
         ],
         "title": "StudySessionResponse",
         "type": "object"
@@ -1263,7 +1356,9 @@
           "introduction",
           "matching",
           "sentence",
-          "definition"
+          "definition",
+          "forms",
+          "past_simple"
         ],
         "title": "StudyStage",
         "type": "string"
@@ -2858,6 +2953,66 @@
         "summary": "Remove Collection Item",
         "tags": [
           "collections"
+        ]
+      }
+    },
+    "/api/v1/irregular-verbs": {
+      "get": {
+        "operationId": "list_irregular_verbs_api_v1_irregular_verbs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IrregularVerbResponse"
+                  },
+                  "title": "Response List Irregular Verbs Api V1 Irregular Verbs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Irregular Verbs",
+        "tags": [
+          "irregular-verbs"
         ]
       }
     },

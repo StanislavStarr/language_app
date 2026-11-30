@@ -34,6 +34,23 @@ class StudyRepository:
         )
         await self._session.flush()
 
+    async def add_verbs(self, study: StudySession, verb_ids: Sequence[int]) -> None:
+        self._session.add(study)
+        await self._session.flush()
+        self._session.add_all(
+            StudySessionItem(session_id=study.id, position=position, irregular_verb_id=verb)
+            for position, verb in enumerate(verb_ids)
+        )
+        await self._session.flush()
+
+    async def verb_slots(self, session_id: UUID) -> list[int | None]:
+        rows = await self._session.scalars(
+            select(StudySessionItem.irregular_verb_id)
+            .where(StudySessionItem.session_id == session_id)
+            .order_by(StudySessionItem.position)
+        )
+        return list(rows)
+
     async def get_active(self, user_id: UUID) -> StudySession | None:
         return await self._session.scalar(
             select(StudySession).where(

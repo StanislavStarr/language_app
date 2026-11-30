@@ -5,6 +5,7 @@ from fastapi import Depends
 
 from app.core.database import SessionDep
 from app.modules.collections.dependencies import CollectionServiceDep
+from app.modules.irregular_verbs.dependencies import IrregularVerbServiceDep
 from app.modules.lexicon.catalog import build_meaning_catalog
 from app.modules.study.repository import StudyRepository
 from app.modules.study.service import StudyCollaborators, StudyService
@@ -19,6 +20,7 @@ def get_study_service(
     session: SessionDep,
     vocabulary: VocabularyServiceDep,
     collections: CollectionServiceDep,
+    verbs: IrregularVerbServiceDep,
     rng: Annotated[Random, Depends(get_study_rng)],
 ) -> StudyService:
     return StudyService(
@@ -28,6 +30,7 @@ def get_study_service(
             vocabulary=vocabulary,
             forms=build_meaning_catalog(session),
             collections=collections,
+            verbs=verbs,
             rng=rng,
         ),
     )

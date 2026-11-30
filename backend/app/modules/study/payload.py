@@ -1,6 +1,7 @@
 from collections.abc import Mapping, Sequence
 from uuid import UUID
 
+from app.modules.irregular_verbs.schemas import IrregularVerbResponse
 from app.modules.study.exercises import matching_order, pick_gap_sentence
 from app.modules.study.models import StudySession
 from app.modules.study.schemas import (
@@ -51,6 +52,7 @@ def session_response(
     slots: Sequence[UUID | None],
     items: Sequence[VocabularyItemResponse],
     forms_by_meaning: Mapping[int, Sequence[str]],
+    verbs: Sequence[IrregularVerbResponse] = (),
 ) -> StudySessionResponse:
     by_id = {item.id: item for item in items}
     exercises = [
@@ -69,4 +71,5 @@ def session_response(
         completed_at=study.completed_at,
         items=exercises,
         matching_order=matching_order(study.id, [exercise.id for exercise in exercises]),
+        verbs=list(verbs),
     )

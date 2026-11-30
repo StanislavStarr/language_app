@@ -17,6 +17,8 @@ class StudyStage(StrEnum):
     MATCHING = "matching"
     SENTENCE = "sentence"
     DEFINITION = "definition"
+    FORMS = "forms"
+    PAST_SIMPLE = "past_simple"
 
 
 STAGE_ORDER = (
@@ -24,7 +26,23 @@ STAGE_ORDER = (
     StudyStage.MATCHING,
     StudyStage.SENTENCE,
     StudyStage.DEFINITION,
+    StudyStage.FORMS,
+    StudyStage.PAST_SIMPLE,
 )
+
+STAGES_BY_KIND = {
+    StudyKind.VOCABULARY: frozenset(
+        {
+            StudyStage.INTRODUCTION,
+            StudyStage.MATCHING,
+            StudyStage.SENTENCE,
+            StudyStage.DEFINITION,
+        }
+    ),
+    StudyKind.IRREGULAR_VERBS: frozenset(
+        {StudyStage.INTRODUCTION, StudyStage.FORMS, StudyStage.PAST_SIMPLE}
+    ),
+}
 
 
 class StudyMode(StrEnum):

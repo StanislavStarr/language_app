@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.irregular_verbs.schemas import IrregularVerbResponse
 from app.modules.study.constants import (
     DEFAULT_SESSION_SIZE,
     MAX_ATTEMPTS,
@@ -32,6 +33,7 @@ class StageState(BaseModel):
 class StudySessionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    kind: StudyKind = StudyKind.VOCABULARY
     collection_id: UUID | None = None
     size: int = Field(default=DEFAULT_SESSION_SIZE, ge=MIN_SESSION_SIZE, le=MAX_SESSION_SIZE)
     mode: StudyMode = StudyMode.RANDOM
@@ -39,6 +41,15 @@ class StudySessionCreate(BaseModel):
 
     @model_validator(mode="after")
     def item_ids_match_the_mode(self) -> Self:
+        if self.kind is StudyKind.IRREGULAR_VERBS:
+            if (
+                self.collection_id is not None
+                or self.item_ids is not None
+                or self.mode is not StudyMode.RANDOM
+            ):
+                message = "irregular verb sessions only take a size"
+                raise ValueError(message)
+            return self
         if self.mode is StudyMode.RANDOM:
             if self.item_ids is not None:
                 message = "item_ids are only for the manual mode"
@@ -86,6 +97,7 @@ class StudySessionResponse(BaseModel):
     completed_at: datetime | None
     items: list[StudyItemResponse]
     matching_order: list[UUID]
+    verbs: list[IrregularVerbResponse]
 
 
 class StudyProgressResponse(BaseModel):

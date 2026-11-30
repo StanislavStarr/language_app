@@ -179,6 +179,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/irregular-verbs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Irregular Verbs */
+    get: operations['list_irregular_verbs_api_v1_irregular_verbs_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/languages': {
     parameters: {
       query?: never;
@@ -637,6 +654,27 @@ export interface components {
        */
       status: 'ok';
     };
+    /** IrregularVerbResponse */
+    IrregularVerbResponse: {
+      /** Base */
+      base: string;
+      /** Base Audio Url */
+      base_audio_url: string | null;
+      /** Base Ipa */
+      base_ipa: string | null;
+      /** Id */
+      id: number;
+      /** Past Participle */
+      past_participle: string;
+      /** Past Participle Audio Url */
+      past_participle_audio_url: string | null;
+      /** Past Simple */
+      past_simple: string;
+      /** Past Simple Audio Url */
+      past_simple_audio_url: string | null;
+      /** Translation */
+      translation: string;
+    };
     /** LanguageResponse */
     LanguageResponse: {
       /** Code */
@@ -856,6 +894,8 @@ export interface components {
       collection_id?: string | null;
       /** Item Ids */
       item_ids?: string[] | null;
+      /** @default vocabulary */
+      kind?: components['schemas']['StudyKind'];
       /** @default random */
       mode?: components['schemas']['StudyMode'];
       /**
@@ -888,12 +928,14 @@ export interface components {
        */
       started_at: string;
       status: components['schemas']['StudyStatus'];
+      /** Verbs */
+      verbs: components['schemas']['IrregularVerbResponse'][];
     };
     /**
      * StudyStage
      * @enum {string}
      */
-    StudyStage: 'introduction' | 'matching' | 'sentence' | 'definition';
+    StudyStage: 'introduction' | 'matching' | 'sentence' | 'definition' | 'forms' | 'past_simple';
     /**
      * StudyStatus
      * @enum {string}
@@ -1901,6 +1943,53 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  list_irregular_verbs_api_v1_irregular_verbs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IrregularVerbResponse'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
         headers: {
           [name: string]: unknown;
         };

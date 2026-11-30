@@ -213,7 +213,7 @@ jobs (Procrastinate) → service
 
 | Таблица | Поля |
 | --- | --- |
-| `study_session` | `id uuid`, `user_id`, `collection_id?`, `kind` (`vocabulary`\|`irregular_verbs`), `status` (`active`\|`completed`\|`abandoned`), `current_stage`, `stage_state jsonb`, `started_at`, `completed_at?` |
+| `study_session` | `id uuid`, `user_id`, `collection_id?`, `kind` (`vocabulary`\|`irregular_verbs`), `status` (`active`\|`completed`\|`abandoned`), `current_stage` (`introduction`, `matching`, `sentence`, `definition` — для слов; `introduction`, `forms`, `past_simple` — для неправильных глаголов), `stage_state jsonb`, `started_at`, `completed_at?` |
 | `study_session_item` | `session_id`, `user_vocabulary_item_id?`, `irregular_verb_id?`, `position` |
 
 У пользователя не больше одной активной сессии (частичный unique-индекс по `user_id` при `status = 'active'`).
@@ -412,9 +412,17 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 - **Предложение с пропуском.** Для слова из книги — сохранённое предложение, если в нём не больше 25 слов и
   есть форма слова (лемма, `lexeme_form`, формы неправильных глаголов; регистр и апострофы не важны), иначе
   пример из `meaning_content` с той же проверкой, иначе `sentence = null`. Для фраз — всегда `null`.
+- **Неправильные глаголы.** Данные — `backend/scripts/data/irregular_verbs.json` (≈140 глаголов, формы через « / »),
+  загрузка `python -m scripts.import_irregular_verbs [--dry-run]`: сверка форм с `lexeme_form` базового слова,
+  аудио форм — из одноимённой лексемы (для вариантов вроде «burnt / burned» — первого; у части форм аудио нет — `null`), печать глаголов, у которых формы или
+  базовое слово не найдены. `GET /irregular-verbs` отдаёт все глаголы по алфавиту. `POST /study-sessions` с
+  `kind = irregular_verbs` берёт случайные `size` глаголов (тема, `mode` и `item_ids` не допускаются), в ответе
+  `verbs`, а `items` пуст; этапы `introduction → forms («go → ? → ?») → past_simple («Past Simple of go»)`;
+  личного прогресса по глаголам нет, `complete` только закрывает сессию.
 - **Прогресс.** `PATCH /study-sessions/{id}/progress {current_stage, stage_state}`:
   `stage_state = {item_index (0..49), attempts (0..3), matched_item_ids[]}` (схема может расширяться
-  необязательными полями); этап не идёт назад, `item_index` внутри сессии, пары из слов сессии, иначе 422
+  необязательными полями); этап не идёт назад и должен относиться к виду сессии, `item_index` внутри сессии, пары
+  из слов сессии (без повторов), иначе 422
   `invalid_study_progress`; для неактивной сессии 409 `study_session_not_active`.
 - **Завершение.** `POST /study-sessions/{id}/complete`: `study_count + 1` и `last_studied_at` слов сессии,
   статус `completed`; повторный вызов ничего не меняет. Удалённые слова выпадают из сессии (ссылка
