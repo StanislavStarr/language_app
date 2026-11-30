@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -93,30 +93,47 @@ class MeaningRepository:
         }
 
     async def forms(self, meaning_ids: Sequence[int], limit: int) -> list[str]:
+        by_meaning = await self.forms_by_meaning(meaning_ids)
+        return sorted({form for forms in by_meaning.values() for form in forms})[:limit]
+
+    async def forms_by_meaning(self, meaning_ids: Sequence[int]) -> dict[int, list[str]]:
         if not meaning_ids:
-            return []
-        lexeme_ids = select(Meaning.lexeme_id).where(Meaning.id.in_(meaning_ids)).distinct()
-        texts = await self._session.scalars(
-            select(Lexeme.normalized_text).where(Lexeme.id.in_(lexeme_ids))
+            return {}
+        rows = await self._session.execute(
+            select(Meaning.id, Meaning.lexeme_id).where(Meaning.id.in_(meaning_ids))
         )
-        derived = await self._session.scalars(
-            select(LexemeForm.form_normalized)
-            .where(LexemeForm.lexeme_id.in_(lexeme_ids))
-            .limit(limit)
+        lexeme_of = dict(rows.all())
+        by_lexeme = await self._forms_by_lexeme(set(lexeme_of.values()))
+        return {
+            meaning_id: sorted(by_lexeme.get(lexeme_id, set()))
+            for meaning_id, lexeme_id in lexeme_of.items()
+        }
+
+    async def _forms_by_lexeme(self, lexeme_ids: Collection[int]) -> dict[int, set[str]]:
+        forms: dict[int, set[str]] = {}
+        texts = await self._session.execute(
+            select(Lexeme.id, Lexeme.normalized_text).where(Lexeme.id.in_(lexeme_ids))
+        )
+        derived = await self._session.execute(
+            select(LexemeForm.lexeme_id, LexemeForm.form_normalized).where(
+                LexemeForm.lexeme_id.in_(lexeme_ids)
+            )
         )
         irregular = await self._session.execute(
-            select(IrregularVerb.past_simple, IrregularVerb.past_participle).where(
-                IrregularVerb.base_lexeme_id.in_(lexeme_ids)
-            )
+            select(
+                IrregularVerb.base_lexeme_id,
+                IrregularVerb.past_simple,
+                IrregularVerb.past_participle,
+            ).where(IrregularVerb.base_lexeme_id.in_(lexeme_ids))
         )
-        forms = [*texts, *derived]
-        for past_simple, past_participle in irregular:
-            forms.extend(
-                normalize_text(part)
-                for value in (past_simple, past_participle)
-                for part in value.split("/")
-            )
-        return sorted({form for form in forms if form})[:limit]
+        for lexeme_id, form in [*texts, *derived]:
+            forms.setdefault(lexeme_id, set()).add(form)
+        for lexeme_id, past_simple, past_participle in irregular:
+            for value in (past_simple, past_participle):
+                forms.setdefault(lexeme_id, set()).update(
+                    normalize_text(part) for part in value.split("/")
+                )
+        return {lexeme_id: {form for form in found if form} for lexeme_id, found in forms.items()}
 
     async def _translations(
         self, meaning_ids: Sequence[int], language_id: int

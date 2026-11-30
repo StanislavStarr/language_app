@@ -247,6 +247,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/study-sessions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start Study Session */
+    post: operations['start_study_session_api_v1_study_sessions_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/study-sessions/active': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Active Study Session */
+    get: operations['active_study_session_api_v1_study_sessions_active_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/study-sessions/{session_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Study Session */
+    get: operations['get_study_session_api_v1_study_sessions__session_id__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/study-sessions/{session_id}/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Complete Study Session */
+    post: operations['complete_study_session_api_v1_study_sessions__session_id__complete_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/study-sessions/{session_id}/progress': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Save Study Progress */
+    patch: operations['save_study_progress_api_v1_study_sessions__session_id__progress_patch'];
+    trace?: never;
+  };
   '/api/v1/users/me': {
     parameters: {
       query?: never;
@@ -537,6 +622,13 @@ export interface components {
     ErrorResponse: {
       error: components['schemas']['ErrorBody'];
     };
+    /** GapSentenceResponse */
+    GapSentenceResponse: {
+      /** Answer */
+      answer: string;
+      /** Text */
+      text: string;
+    };
     /** HealthResponse */
     HealthResponse: {
       /**
@@ -682,6 +774,131 @@ export interface components {
      * @enum {string}
      */
     SourceType: 'manual' | 'book';
+    /** StageState */
+    StageState: {
+      /**
+       * Attempts
+       * @default 0
+       */
+      attempts?: number;
+      /**
+       * Item Index
+       * @default 0
+       */
+      item_index?: number;
+      /** Matched Item Ids */
+      matched_item_ids?: string[];
+    };
+    /** StudyCompletionResponse */
+    StudyCompletionResponse: {
+      /**
+       * Completed At
+       * Format: date-time
+       */
+      completed_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      status: components['schemas']['StudyStatus'];
+      /** Studied Count */
+      studied_count: number;
+    };
+    /** StudyItemResponse */
+    StudyItemResponse: {
+      /** Audio Url */
+      audio_url: string | null;
+      /** Definition */
+      definition: string | null;
+      /** Example */
+      example: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Ipa */
+      ipa: string | null;
+      /** Is Phrase */
+      is_phrase: boolean;
+      /** Position */
+      position: number;
+      sentence: components['schemas']['GapSentenceResponse'] | null;
+      /** Text */
+      text: string;
+      /** Translation */
+      translation: string;
+    };
+    /**
+     * StudyKind
+     * @enum {string}
+     */
+    StudyKind: 'vocabulary' | 'irregular_verbs';
+    /**
+     * StudyMode
+     * @enum {string}
+     */
+    StudyMode: 'random' | 'manual';
+    /** StudyProgressResponse */
+    StudyProgressResponse: {
+      current_stage: components['schemas']['StudyStage'];
+      stage_state: components['schemas']['StageState'];
+    };
+    /** StudyProgressUpdate */
+    StudyProgressUpdate: {
+      current_stage: components['schemas']['StudyStage'];
+      stage_state: components['schemas']['StageState'];
+    };
+    /** StudySessionCreate */
+    StudySessionCreate: {
+      /** Collection Id */
+      collection_id?: string | null;
+      /** Item Ids */
+      item_ids?: string[] | null;
+      /** @default random */
+      mode?: components['schemas']['StudyMode'];
+      /**
+       * Size
+       * @default 10
+       */
+      size?: number;
+    };
+    /** StudySessionResponse */
+    StudySessionResponse: {
+      /** Collection Id */
+      collection_id: string | null;
+      /** Completed At */
+      completed_at: string | null;
+      current_stage: components['schemas']['StudyStage'];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Items */
+      items: components['schemas']['StudyItemResponse'][];
+      kind: components['schemas']['StudyKind'];
+      /** Matching Order */
+      matching_order: string[];
+      stage_state: components['schemas']['StageState'];
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      status: components['schemas']['StudyStatus'];
+    };
+    /**
+     * StudyStage
+     * @enum {string}
+     */
+    StudyStage: 'introduction' | 'matching' | 'sentence' | 'definition';
+    /**
+     * StudyStatus
+     * @enum {string}
+     */
+    StudyStatus: 'active' | 'completed' | 'abandoned';
     /** TocEntry */
     TocEntry: {
       /** Chapter Index */
@@ -1915,6 +2132,318 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  start_study_session_api_v1_study_sessions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StudySessionCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudySessionResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  active_study_session_api_v1_study_sessions_active_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudySessionResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_study_session_api_v1_study_sessions__session_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudySessionResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  complete_study_session_api_v1_study_sessions__session_id__complete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudyCompletionResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_study_progress_api_v1_study_sessions__session_id__progress_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StudyProgressUpdate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudyProgressResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

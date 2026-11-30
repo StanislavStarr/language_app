@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -32,6 +33,7 @@ from app.modules.vocabulary.schemas import (
     VocabularyPage,
     VocabularyUpdate,
 )
+from app.modules.vocabulary.study_candidate import StudyCandidate
 
 
 class EnrichmentScheduling(Protocol):
@@ -108,6 +110,29 @@ class VocabularyService:
             else None
         )
         return VocabularyPage(items=await self._responses(user, shown), next_cursor=next_cursor)
+
+    async def study_candidates(
+        self,
+        user: User,
+        collection_id: UUID | None,
+        item_ids: Sequence[UUID] | None,
+        limit: int,
+    ) -> list[StudyCandidate]:
+        return await self._repository.study_candidates(
+            user.id, user.native_language_id, collection_id, item_ids, limit
+        )
+
+    async def items_for_study(
+        self, user: User, item_ids: Sequence[UUID]
+    ) -> list[VocabularyItemResponse]:
+        owned = {item.id: item for item in await self._repository.list_owned(user.id, item_ids)}
+        ordered = [owned[item_id] for item_id in item_ids if item_id in owned]
+        return await self._responses(user, ordered)
+
+    async def record_study(
+        self, user: User, item_ids: Sequence[UUID], studied_at: datetime
+    ) -> None:
+        await self._repository.record_study(user.id, item_ids, studied_at)
 
     async def update_item(
         self, user: User, item_id: UUID, payload: VocabularyUpdate

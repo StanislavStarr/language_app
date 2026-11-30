@@ -398,13 +398,28 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 
 ### 6.7. Обучение
 
-Как в прежнем плане: отбор слов (`study_count`, `last_studied_at`, только `ready`/`partial`
-с определением), этапы `introduction → matching → sentence → definition` (у фраз без `sentence`),
-3 попытки, прогресс в `stage_state`, восстановление активной сессии, завершение увеличивает
-`study_count`. Проверка ответов — на клиенте (чистые функции в `entities/study-session/lib`),
-сервер хранит прогресс и итог. Для слова из книги предложение для этапа `sentence` — исходное
-предложение с пропуском, если оно не длиннее 25 слов и содержит словоформу; иначе пример из
-`meaning_content`.
+- **Отбор.** Слова пользователя (по желанию из одной темы): статус карточки `ready` или `partial`, есть
+  определение и перевод на родной язык (для сопоставления нужны обе стороны). `random`: сначала ещё не
+  изучавшиеся (`study_count = 0`), затем случайные изученные; `manual`: ровно слова из `item_ids` в заданном
+  порядке, неготовое слово — 422 `invalid_study_items`. Размер сессии 2–50; меньше двух подходящих слов —
+  422 `not_enough_words`. Выборка кандидатов ограничена 2000 записей.
+- **Сессия.** Этапы `introduction → matching → sentence → definition` общие для сессии (у фраз и слов без
+  подходящего предложения этап `sentence` пропускается на клиенте). У пользователя одна активная сессия:
+  новая `POST /study-sessions` под advisory-блокировкой помечает прежнюю `abandoned`.
+- **Данные упражнений** приходят одним ответом (`GET /study-sessions/{id}`, `/active` — 404, если
+  активной нет): слова с леммой, IPA, аудио, переводом, определением, примером и `sentence {text, answer}`;
+  `matching_order` — порядок правых карточек сопоставления, детерминированный по `id` сессии.
+- **Предложение с пропуском.** Для слова из книги — сохранённое предложение, если в нём не больше 25 слов и
+  есть форма слова (лемма, `lexeme_form`, формы неправильных глаголов; регистр и апострофы не важны), иначе
+  пример из `meaning_content` с той же проверкой, иначе `sentence = null`. Для фраз — всегда `null`.
+- **Прогресс.** `PATCH /study-sessions/{id}/progress {current_stage, stage_state}`:
+  `stage_state = {item_index (0..49), attempts (0..3), matched_item_ids[]}` (схема может расширяться
+  необязательными полями); этап не идёт назад, `item_index` внутри сессии, пары из слов сессии, иначе 422
+  `invalid_study_progress`; для неактивной сессии 409 `study_session_not_active`.
+- **Завершение.** `POST /study-sessions/{id}/complete`: `study_count + 1` и `last_studied_at` слов сессии,
+  статус `completed`; повторный вызов ничего не меняет. Удалённые слова выпадают из сессии (ссылка
+  обнуляется). Проверка ответов — на клиенте (чистые функции в `entities/study-session/lib`), сервер хранит
+  прогресс и итог.
 
 ## 7. API (`/api/v1`)
 
@@ -435,6 +450,8 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
   Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409).
+  Занятия: `study_session_not_found` (404), `study_session_not_active` (409), `not_enough_words`,
+  `invalid_study_items`, `invalid_study_progress` (422).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
   `book_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
   (404), `invalid_progress_position` (422), `paragraph_not_found` (404), `invalid_span`,

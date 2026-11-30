@@ -19,6 +19,9 @@ class MeaningCatalog:
     ) -> dict[int, MeaningDetails]:
         return await self._repository.details(meaning_ids, language_id, content_ids)
 
+    async def forms_by_meaning(self, meaning_ids: Sequence[int]) -> dict[int, list[str]]:
+        return await self._repository.forms_by_meaning(meaning_ids)
+
 
 def build_meaning_catalog(session: AsyncSession) -> MeaningCatalog:
     return MeaningCatalog(MeaningRepository(session))

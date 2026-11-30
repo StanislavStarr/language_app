@@ -1,15 +1,20 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Boolean, literal_column, select, tuple_
+from sqlalchemy import Boolean, literal_column, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.collections.membership import item_ids_in_collection
+from app.modules.lexicon.study_readiness import defined_content_ids, translated_meaning_ids
 from app.modules.vocabulary.cursor import VocabularyCursor
 from app.modules.vocabulary.enums import EnrichmentStatus, SourceType
 from app.modules.vocabulary.models import UserVocabularyItem
+from app.modules.vocabulary.study_candidate import StudyCandidate
+
+STUDYABLE_STATUSES = (EnrichmentStatus.READY, EnrichmentStatus.PARTIAL)
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,3 +106,53 @@ class VocabularyRepository:
             )
         )
         return set(rows)
+
+    async def study_candidates(
+        self,
+        user_id: UUID,
+        native_language_id: int,
+        collection_id: UUID | None,
+        item_ids: Sequence[UUID] | None,
+        limit: int,
+    ) -> list[StudyCandidate]:
+        statement = select(UserVocabularyItem.id, UserVocabularyItem.study_count).where(
+            UserVocabularyItem.user_id == user_id,
+            UserVocabularyItem.enrichment_status.in_(STUDYABLE_STATUSES),
+            UserVocabularyItem.meaning_content_id.in_(defined_content_ids()),
+            UserVocabularyItem.meaning_id.in_(translated_meaning_ids(native_language_id)),
+        )
+        if collection_id is not None:
+            statement = statement.where(
+                UserVocabularyItem.id.in_(item_ids_in_collection(collection_id))
+            )
+        if item_ids is not None:
+            statement = statement.where(UserVocabularyItem.id.in_(item_ids))
+        rows = await self._session.execute(
+            statement.order_by(
+                UserVocabularyItem.study_count,
+                UserVocabularyItem.last_studied_at.asc().nulls_first(),
+                UserVocabularyItem.id,
+            ).limit(limit)
+        )
+        return [StudyCandidate(item_id, count) for item_id, count in rows]
+
+    async def list_owned(self, user_id: UUID, item_ids: Sequence[UUID]) -> list[UserVocabularyItem]:
+        if not item_ids:
+            return []
+        rows = await self._session.scalars(
+            select(UserVocabularyItem).where(
+                UserVocabularyItem.user_id == user_id, UserVocabularyItem.id.in_(item_ids)
+            )
+        )
+        return list(rows)
+
+    async def record_study(
+        self, user_id: UUID, item_ids: Sequence[UUID], studied_at: datetime
+    ) -> None:
+        if not item_ids:
+            return
+        await self._session.execute(
+            update(UserVocabularyItem)
+            .where(UserVocabularyItem.user_id == user_id, UserVocabularyItem.id.in_(item_ids))
+            .values(study_count=UserVocabularyItem.study_count + 1, last_studied_at=studied_at)
+        )
