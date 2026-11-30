@@ -6,12 +6,14 @@ export default defineConfig([
   {
     files: [
       './src/entities/book/**',
-      './src/entities/study-session/**',
       './src/features/upload-book/**',
       './src/features/delete-book/**',
       './src/features/reader-settings/**',
       './src/features/save-reading-progress/**',
       './src/widgets/reader-view/**',
+      './src/widgets/study-answer/**',
+      './src/widgets/study-introduction/**',
+      './src/widgets/study-matching/**',
       './src/widgets/word-lookup-sheet/**',
     ],
     rules: { 'fsd/insignificant-slice': 'off' },

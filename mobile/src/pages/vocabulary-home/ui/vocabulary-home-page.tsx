@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { useCollections } from '@/entities/collection';
+import { StudyStartButton, UnfinishedStudyBanner } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
 import { AppText, Button, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
@@ -27,6 +28,8 @@ export function VocabularyHomePage() {
   return (
     <Screen scrollable>
       <AppText variant="title">Словарь</AppText>
+      <UnfinishedStudyBanner />
+      <StudyStartButton />
       <Button
         label="Добавить слово"
         onPress={() => {

@@ -13,6 +13,8 @@ type Props = {
   maxLength?: number;
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
+  plainInput?: boolean;
+  numeric?: boolean;
 };
 
 export function TextField({
@@ -25,6 +27,8 @@ export function TextField({
   maxLength,
   autoFocus,
   onSubmitEditing,
+  plainInput = false,
+  numeric = false,
 }: Props) {
   const { colors, radii, spacing, typography } = useTheme();
 
@@ -42,6 +46,10 @@ export function TextField({
         maxLength={maxLength}
         autoFocus={autoFocus}
         onSubmitEditing={onSubmitEditing}
+        autoCorrect={!plainInput}
+        spellCheck={!plainInput}
+        autoCapitalize={plainInput ? 'none' : undefined}
+        keyboardType={numeric ? 'number-pad' : 'default'}
         placeholderTextColor={colors.textMuted}
         style={[
           styles.input,

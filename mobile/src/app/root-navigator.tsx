@@ -27,6 +27,14 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Чтение', headerBackTitle: 'Библиотека' }}
         />
         <Stack.Screen
+          name="study/setup"
+          options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
+        />
+        <Stack.Screen
+          name="study/[sessionId]"
+          options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
+        />
+        <Stack.Screen
           name="word/[itemId]"
           options={{ headerShown: true, title: 'Карточка слова', headerBackTitle: 'Назад' }}
         />

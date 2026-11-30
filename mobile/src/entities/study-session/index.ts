@@ -1,3 +1,6 @@
+export { studyKeys } from './api/query-keys';
+export { useActiveStudySession } from './api/use-active-study-session';
+export { useStudySession } from './api/use-study-session';
 export { MAX_ATTEMPTS } from './config/stages';
 export { checkAnswer } from './lib/check-answer';
 export { createStudyState } from './lib/create-study-state';

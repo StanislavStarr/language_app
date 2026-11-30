@@ -34,6 +34,11 @@ const ERROR_MESSAGES = {
   invalid_span: 'Выделите от одного до пяти слов, не длиннее 80 символов.',
   phrase_crosses_sentence: 'Выражение не должно переходить в другое предложение.',
   paragraph_not_found: 'Этот абзац не найден в книге.',
+  not_enough_words: 'Для занятия нужно хотя бы два слова с готовой карточкой.',
+  invalid_study_items: 'Некоторые выбранные слова ещё не готовы к занятию.',
+  study_session_not_found: 'Занятие не найдено.',
+  study_session_not_active: 'Это занятие уже закончено или заменено новым.',
+  invalid_study_progress: 'Не удалось сохранить прогресс занятия.',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_MESSAGES;

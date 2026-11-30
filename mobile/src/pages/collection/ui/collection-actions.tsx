@@ -8,6 +8,7 @@ import {
   useDeleteCollection,
   useRenameCollection,
 } from '@/features/manage-collection';
+import { StudyStartButton } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
 import { AppText, Button, FormError } from '@/shared/ui';
 
@@ -30,6 +31,7 @@ export function CollectionActions({ collection }: Props) {
   return (
     <>
       <AppText variant="title">{collection.name}</AppText>
+      <StudyStartButton collectionId={collection.id} />
       <Button
         label="Переименовать"
         variant="secondary"
