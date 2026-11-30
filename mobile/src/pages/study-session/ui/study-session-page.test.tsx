@@ -126,6 +126,22 @@ describe('StudySessionPage', () => {
     expect(screen.getByText('Слово 2 из 2')).toBeTruthy();
   });
 
+  it('continues at the same word on the sentence stage after the app was reopened', async () => {
+    await open(
+      studySession({
+        items: [
+          studyItem({ id: 'w1', position: 0 }),
+          studyItem({ id: 'w2', position: 1, text: 'river', translation: 'река' }),
+        ],
+        matching_order: ['w2', 'w1'],
+        current_stage: 'sentence',
+        stage_state: { item_index: 1, attempts: 0, matched_item_ids: [] },
+      }),
+    );
+
+    expect(await screen.findByText('Слово 2 из 2')).toBeTruthy();
+  });
+
   it('shows the summary of an already completed session without completing it again', async () => {
     const backend = await open(studySession({ ...twoWords, status: 'completed' }));
 
