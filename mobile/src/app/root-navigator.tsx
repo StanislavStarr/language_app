@@ -2,6 +2,8 @@ import { Stack } from 'expo-router';
 
 import { isOnboardingCompleted, useCurrentUser } from '@/entities/user';
 
+import { readerScreenOptions } from './reader-screen-options';
+
 export function RootNavigator() {
   const { data: user } = useCurrentUser();
   const onboardingCompleted = user !== undefined && isOnboardingCompleted(user);
@@ -24,7 +26,11 @@ export function RootNavigator() {
         />
         <Stack.Screen
           name="books/[bookId]/read"
-          options={{ headerShown: true, title: 'Чтение', headerBackTitle: 'Библиотека' }}
+          options={({ route }) => readerScreenOptions(route.params)}
+        />
+        <Stack.Screen
+          name="books/[bookId]/questions"
+          options={{ headerShown: true, title: 'Вопросы к книге', headerBackTitle: 'Чтение' }}
         />
         <Stack.Screen
           name="irregular-verbs"

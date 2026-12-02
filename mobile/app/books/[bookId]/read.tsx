@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ReaderPage } from '@/pages/reader';
+import { parsePeekPosition, ReaderPage } from '@/pages/reader';
 
 export default function ReadRoute() {
-  const { bookId } = useLocalSearchParams<{ bookId: string }>();
+  const { bookId, position } = useLocalSearchParams<{ bookId: string; position?: string }>();
 
-  return <ReaderPage bookId={bookId} />;
+  return <ReaderPage bookId={bookId} peekPosition={parsePeekPosition(position)} />;
 }

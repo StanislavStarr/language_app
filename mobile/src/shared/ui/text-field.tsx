@@ -15,6 +15,7 @@ type Props = {
   onSubmitEditing?: () => void;
   plainInput?: boolean;
   numeric?: boolean;
+  inputAccessoryViewID?: string;
 };
 
 export function TextField({
@@ -29,6 +30,7 @@ export function TextField({
   onSubmitEditing,
   plainInput = false,
   numeric = false,
+  inputAccessoryViewID,
 }: Props) {
   const { colors, radii, spacing, typography } = useTheme();
 
@@ -50,6 +52,7 @@ export function TextField({
         spellCheck={!plainInput}
         autoCapitalize={plainInput ? 'none' : undefined}
         keyboardType={numeric ? 'number-pad' : 'default'}
+        inputAccessoryViewID={inputAccessoryViewID}
         placeholderTextColor={colors.textMuted}
         style={[
           styles.input,

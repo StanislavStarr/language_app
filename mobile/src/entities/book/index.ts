@@ -1,9 +1,10 @@
 export { bookKeys } from './api/query-keys';
+export { useBook } from './api/use-book';
 export { useBooks } from './api/use-books';
 export { useChapter } from './api/use-chapter';
 export { useFreshBook } from './api/use-fresh-book';
 export { useToc } from './api/use-toc';
-export { isBookReadable } from './lib/book-status';
+export { isBookProcessing, isBookReadable } from './lib/book-status';
 export { chapterIndexAt, paragraphIndexAt } from './lib/reading-position';
 export type { Token } from './lib/tokenize-paragraph';
 export { tokenizeParagraph } from './lib/tokenize-paragraph';

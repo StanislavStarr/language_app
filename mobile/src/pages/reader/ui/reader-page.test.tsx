@@ -12,8 +12,10 @@ import { COLORS } from '@/shared/ui';
 import { ReaderPage } from './reader-page';
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
 }));
+
+const mockPush = jest.fn();
 
 const BOOK = {
   id: 'b1',
@@ -62,8 +64,8 @@ async function renderReaderWithSelectableText() {
   await renderReader();
 }
 
-async function renderReader() {
-  const view = await renderScreen(<ReaderPage bookId="b1" />);
+async function renderReader(peekPosition?: number) {
+  const view = await renderScreen(<ReaderPage bookId="b1" peekPosition={peekPosition} />);
   cleanups.push(view.cleanup);
 }
 
@@ -103,6 +105,35 @@ describe('ReaderPage', () => {
 
     expect(await screen.findByDisplayValue('The end.')).toBeOnTheScreen();
     expect(backend.callsTo('GET /api/v1/books/b1/chapters/0')).toHaveLength(0);
+  });
+
+  it('opens a cited paragraph instead of the saved position and keeps the saved place', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/books/b1': { status: 200, body: { ...BOOK, paragraph_position: 0 } },
+    });
+    await renderReader(3);
+
+    expect(await screen.findByDisplayValue('The end.')).toBeOnTheScreen();
+    expect(backend.callsTo('GET /api/v1/books/b1/chapters/0')).toHaveLength(0);
+    expect(backend.callsTo('PUT /api/v1/books/b1/progress')).toHaveLength(0);
+  });
+
+  it('puts the question button next to the contents and the settings', async () => {
+    installFakeBackend(ROUTES);
+    await renderReader();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Спросить' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/books/b1/questions');
+  });
+
+  it('shows no question button when a cited source is opened', async () => {
+    installFakeBackend(ROUTES);
+    await renderReader(3);
+
+    await screen.findByDisplayValue('The end.');
+    expect(screen.queryByRole('button', { name: 'Спросить' })).toBeNull();
   });
 
   it('moves to the next and the previous chapter', async () => {

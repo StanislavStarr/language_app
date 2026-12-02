@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
+import { AskBookButton } from '@/features/ask-book';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
 import { getErrorMessage } from '@/shared/api';
@@ -12,10 +13,15 @@ import { WordLookupSheet } from '@/widgets/word-lookup-sheet';
 type Props = {
   book: Book;
   toc: readonly TocEntry[];
+  peekPosition?: number;
 };
 
-export function ReaderScreen({ book, toc }: Props) {
-  const [startPosition] = useState(book.paragraph_position);
+function ignorePosition() {
+  return undefined;
+}
+
+export function ReaderScreen({ book, toc, peekPosition }: Props) {
+  const [startPosition] = useState(peekPosition ?? book.paragraph_position);
   const [startChapter] = useState(() => chapterIndexAt(toc, startPosition));
   const [chapterIndex, setChapterIndex] = useState(startChapter);
   const [navigated, setNavigated] = useState(false);
@@ -58,9 +64,10 @@ export function ReaderScreen({ book, toc }: Props) {
         chapter={chapter.data}
         toc={toc}
         initialPosition={navigated ? null : startPosition}
-        onFirstVisiblePosition={reportPosition}
+        onFirstVisiblePosition={peekPosition === undefined ? reportPosition : ignorePosition}
         onSelectChapter={selectChapter}
         onLookup={openLookup}
+        toolbarAction={peekPosition === undefined ? <AskBookButton bookId={book.id} /> : undefined}
       />
       <WordLookupSheet target={lookupTarget} onClose={closeLookup} />
     </>

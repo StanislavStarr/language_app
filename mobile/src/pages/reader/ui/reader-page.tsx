@@ -6,9 +6,10 @@ import { ReaderScreen } from './reader-screen';
 
 type Props = {
   bookId: string;
+  peekPosition?: number;
 };
 
-export function ReaderPage({ bookId }: Props) {
+export function ReaderPage({ bookId, peekPosition }: Props) {
   const book = useFreshBook(bookId);
   const toc = useToc(bookId);
 
@@ -31,5 +32,5 @@ export function ReaderPage({ bookId }: Props) {
       <EmptyState title="В книге нет глав" description="Попробуйте загрузить книгу ещё раз." />
     );
   }
-  return <ReaderScreen book={book.data} toc={toc.data} />;
+  return <ReaderScreen book={book.data} toc={toc.data} peekPosition={peekPosition} />;
 }

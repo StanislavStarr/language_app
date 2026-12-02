@@ -1,5 +1,5 @@
 import { FlashList, type ViewToken } from '@shopify/flash-list';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@/entities/book';
@@ -25,6 +25,7 @@ type Props = {
   onFirstVisiblePosition: (position: number) => void;
   onSelectChapter: (chapterIndex: number) => void;
   onLookup: (span: TextSpan) => void;
+  toolbarAction?: ReactNode;
 };
 
 const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 1 };
@@ -46,6 +47,7 @@ export function ReaderView({
   onFirstVisiblePosition,
   onSelectChapter,
   onLookup,
+  toolbarAction,
 }: Props) {
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
   const theme = useReaderSettingsStore((state) => state.theme);
@@ -139,6 +141,7 @@ export function ReaderView({
                 setSettingsOpen((open) => !open);
               }}
             />
+            {toolbarAction}
           </View>
           {settingsOpen ? <ReaderSettingsBar /> : null}
         </View>
