@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, TypedDict
+from typing import Annotated, NotRequired, TypedDict
 from uuid import UUID
 
 from pydantic import BaseModel, StringConstraints
@@ -13,6 +13,8 @@ class CitationData(TypedDict):
     chapter_title: str
     paragraph_position: int
     snippet: str
+    book_id: NotRequired[str]
+    book_title: NotRequired[str]
 
 
 class QuestionCreate(BaseModel):
@@ -27,6 +29,8 @@ class Citation(BaseModel):
     chapter_title: str
     paragraph_position: int
     snippet: str
+    book_id: UUID | None = None
+    book_title: str | None = None
 
 
 class QuestionResponse(BaseModel):

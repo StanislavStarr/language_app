@@ -4,6 +4,8 @@ from app.integrations.ai.provider import (
     AnswerBookQuestionRequest,
 )
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput
+from app.modules.book_qa.models import BookQuestion
+from app.modules.users.enums import AnswerLanguage
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.fake_ai_provider import FakeAIProvider
@@ -46,6 +48,8 @@ async def test_the_answer_comes_with_the_passages_it_is_based_on(
             "chapter_title": "Down",
             "paragraph_position": 9,
             "snippet": EARLY,
+            "book_id": str(reader.book_id),
+            "book_title": "b",
         }
     ]
 
@@ -202,3 +206,32 @@ async def test_history_is_listed_newest_first_and_only_for_its_owner(
     ]
     assert len(limited.json()) == 2
     assert theirs.status_code == 404
+
+
+async def test_a_question_stored_before_series_existed_has_citations_without_a_book(
+    client: AsyncClient, db_session: AsyncSession, reader: Reader
+) -> None:
+    db_session.add(
+        BookQuestion(
+            user_id=reader.user_id,
+            book_id=reader.book_id,
+            question="Old question?",
+            answer="Old answer.",
+            answer_language=AnswerLanguage.EN_SIMPLE,
+            reading_position=5,
+            citations=[
+                {"chunk_id": 1, "chapter_title": "Down", "paragraph_position": 2, "snippet": "x"}
+            ],
+            found_in_text=True,
+            model="m",
+            prompt_version="answer_book_question-v1",
+            input_tokens=1,
+            output_tokens=1,
+        )
+    )
+    await db_session.flush()
+
+    [item] = (await client.get(questions_url(reader.book_id), headers=reader.headers)).json()
+
+    assert item["citations"][0]["book_id"] is None
+    assert item["citations"][0]["book_title"] is None

@@ -8,17 +8,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.embeddings import fake_vector
 
 
-async def new_book(
+async def new_book(  # noqa: PLR0913
     session: AsyncSession,
     chunks: Sequence[tuple[int, str]],
     *,
     owner: UUID | None = None,
     status: BookStatus = BookStatus.READY,
     chapter_title: str = "One",
+    title: str = "b",
 ) -> UUID:
     book = Book(
         owner_user_id=owner,
-        title="b",
+        title=title,
         format=BookFormat.TXT,
         status=status,
         file_sha256=uuid4().hex.ljust(64, "0"),

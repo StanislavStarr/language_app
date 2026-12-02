@@ -1,7 +1,7 @@
 from app.integrations.ai.prompts.text import prompt_text
 from app.integrations.ai.provider import AnswerBookQuestionRequest
 
-PROMPT_VERSION = "answer_book_question-v1"
+PROMPT_VERSION = "answer_book_question-v2"
 MAX_QUESTION_CHARS = 300
 MAX_PASSAGE_CHARS = 3000
 MAX_CHAPTER_TITLE_CHARS = 100
@@ -9,7 +9,9 @@ MAX_HISTORY_ANSWER_CHARS = 400
 
 SYSTEM_PROMPT = """You answer a reader's question about a book they are reading.
 You receive numbered passages from the part of the book the reader has already read, the question,
-and sometimes the reader's previous questions with your earlier answers.
+and sometimes the reader's previous questions with your earlier answers. When the book belongs to a
+series, some passages come from earlier volumes the reader has finished; such a passage has the
+title of its volume at the start of its chapter label.
 
 Rules:
 - Answer ONLY from the passages. Do not use outside knowledge about the book, its author, its

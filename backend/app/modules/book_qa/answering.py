@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from uuid import UUID
 
 from app.integrations.ai.calls import call_with_one_retry
 from app.integrations.ai.provider import (
@@ -42,6 +43,8 @@ class AnswerContext:
     hits: Sequence[ChunkHit]
     titles: dict[int, str]
     history: Sequence[PastQuestion]
+    book_id: UUID
+    book_titles: dict[UUID, str]
 
 
 def no_passages_answer(language: AnswerLanguage) -> Answer:
@@ -60,8 +63,7 @@ async def answer_from_passages(ai: AIProvider, context: AnswerContext) -> Answer
         answer_style=answer_style(context.language),
         cefr_level=context.cefr_level,
         passages=tuple(
-            BookPassage(hit.id, context.titles.get(hit.chapter_id, ""), hit.text)
-            for hit in context.hits
+            BookPassage(hit.id, passage_label(context, hit), hit.text) for hit in context.hits
         ),
         history=tuple(context.history),
     )
@@ -70,7 +72,7 @@ async def answer_from_passages(ai: AIProvider, context: AnswerContext) -> Answer
     )
     if result is None:
         return None
-    found, citations = verified_citations(result.value, context.hits, context.titles)
+    found, citations = verified_citations(result.value, context)
     return Answer(
         result.value.answer.strip(),
         found,
@@ -82,10 +84,18 @@ async def answer_from_passages(ai: AIProvider, context: AnswerContext) -> Answer
     )
 
 
+def passage_label(context: AnswerContext, hit: ChunkHit) -> str:
+    chapter = context.titles.get(hit.chapter_id, "")
+    if hit.book_id == context.book_id:
+        return chapter
+    volume = context.book_titles.get(hit.book_id, "")
+    return f"{volume}: {chapter}" if chapter else volume
+
+
 def verified_citations(
-    output: BookAnswerOutput, hits: Sequence[ChunkHit], titles: dict[int, str]
+    output: BookAnswerOutput, context: AnswerContext
 ) -> tuple[bool, list[CitationData]]:
-    by_id = {hit.id: hit for hit in hits}
+    by_id = {hit.id: hit for hit in context.hits}
     cited = [
         by_id[chunk_id] for chunk_id in dict.fromkeys(output.cited_chunk_ids) if chunk_id in by_id
     ]
@@ -94,9 +104,11 @@ def verified_citations(
     return True, [
         CitationData(
             chunk_id=hit.id,
-            chapter_title=titles.get(hit.chapter_id, ""),
+            chapter_title=context.titles.get(hit.chapter_id, ""),
             paragraph_position=hit.start_position,
             snippet=hit.text[:SNIPPET_CHARS],
+            book_id=str(hit.book_id),
+            book_title=context.book_titles.get(hit.book_id, ""),
         )
         for hit in cited
     ]

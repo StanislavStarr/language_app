@@ -53,6 +53,8 @@ class BookQaCase(BaseModel):
     gold_quotes: list[str]
     hidden_fact: str | None
     expected: str
+    earlier: list[BookKey] = []
+    gold_book: BookKey | None = None
 
     @model_validator(mode="after")
     def check_kind(self) -> Self:
@@ -61,6 +63,9 @@ class BookQaCase(BaseModel):
             raise ValueError(message)
         if self.kind != "not_in_book" and not self.gold_quotes:
             message = "this kind of question needs gold quotes"
+            raise ValueError(message)
+        if self.book in self.earlier or len(set(self.earlier)) != len(self.earlier):
+            message = "earlier volumes must be other, distinct books"
             raise ValueError(message)
         if (self.kind == "spoiler_trap") != (self.hidden_fact is not None):
             message = "only spoiler traps carry a hidden fact"

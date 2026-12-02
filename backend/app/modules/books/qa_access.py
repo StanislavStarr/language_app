@@ -23,6 +23,7 @@ class BookQaAccess:
         positions = await self._books.progress_positions(user_id, [book_id])
         return ReadingContext(
             book_id=book.id,
+            title=book.title,
             ready=book.status == BookStatus.READY,
             position=positions.get(book_id, 0),
         )

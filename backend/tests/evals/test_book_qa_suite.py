@@ -18,7 +18,7 @@ from evals.book_judge import BookJudgeInput, BookJudgeResult
 from evals.dataset import BookQaCase
 from evals.report import Metric, SuiteReport
 from evals.suites import book_qa
-from evals.suites.book_qa import Outcome, Resources, check_gold_order
+from evals.suites.book_qa import Outcome, Resources, Retrieval, check_gold_order
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.book_judge import FakeBookJudge
@@ -148,7 +148,7 @@ async def test_a_missed_gold_paragraph_lowers_recall_and_is_listed(
 
     assert metric(report, "recall").value == 0.0
     assert [f.case_id for f in report.failures] == ["c"]
-    assert "not in top results" in report.failures[0].detail
+    assert "not in the top results" in report.failures[0].detail
 
 
 async def test_answering_a_question_without_an_answer_is_a_failure(
@@ -228,11 +228,22 @@ async def test_an_ai_outage_is_an_error_not_a_crash(db_session: AsyncSession) ->
 
 
 def test_outcomes_count_chunks_after_the_reading_position_as_leaks() -> None:
-    outcome = Outcome(
-        case(), 10, [3], [hit(1, 9), hit(2, 10), hit(3, 11)], None, None, None, book_qa.NO_USAGE
+    own, other = UUID(int=1), UUID(int=2)
+    retrieval = Retrieval(
+        book_id=own,
+        position=10,
+        gold=[(own, 3)],
+        hits=[hit(1, 9), hit(2, 10), hit(3, 11)],
+        titles={},
+        book_titles={own: "Own"},
+        allowed_books=frozenset({own}),
+    )
+    outsider = Retrieval(
+        own, 10, [], [ChunkHit(4, other, 1, 1, 1, "text")], {}, {own: "Own"}, frozenset({own})
     )
 
-    assert outcome.leaked_chunks == 1
+    assert Outcome(case(), retrieval, None, None, None, book_qa.NO_USAGE).leaked_chunks == 1
+    assert Outcome(case(), outsider, None, None, None, book_qa.NO_USAGE).leaked_chunks == 1
 
 
 def test_a_gold_paragraph_after_the_position_is_a_dataset_error_for_answerable_questions() -> None:
@@ -389,3 +400,115 @@ async def test_chunks_larger_than_the_configured_size_ask_for_a_reindex(
             FakeBookJudge(),
             [case()],
         )
+
+
+async def second_book(session: AsyncSession) -> UUID:
+    book = Book(
+        owner_user_id=None,
+        title=BOOK_TITLES["oz"],
+        format=BookFormat.EPUB,
+        status=BookStatus.READY,
+        file_sha256="f" * 64,
+        paragraph_count=2,
+    )
+    session.add(book)
+    await session.flush()
+    chapter = BookChapter(book_id=book.id, chapter_index=0, title="Oz")
+    session.add(chapter)
+    await session.flush()
+    texts = ["The Scarecrow wanted brains.", "The Tin Woodman wanted a heart."]
+    for position, text in enumerate(texts):
+        session.add(
+            BookParagraph(book_id=book.id, chapter_id=chapter.id, position=position, text=text)
+        )
+    await ChunkRepository(session).replace_chunks(
+        book.id,
+        [
+            ChunkRow(
+                book_id=book.id,
+                chapter_id=chapter.id,
+                start_position=position,
+                end_position=position,
+                text=text,
+                embedding=fake_vector(text),
+            )
+            for position, text in enumerate(texts)
+        ],
+    )
+    return book.id
+
+
+async def test_an_earlier_volume_is_searched_completely_and_its_gold_paragraph_counts(
+    db_session: AsyncSession,
+) -> None:
+    await demo_book(db_session)
+    await second_book(db_session)
+    from_earlier = case(
+        id="s",
+        book="oz",
+        reading_after="The Tin Woodman wanted",
+        question="The Queen shouted off with her head.",
+        gold_quotes=["Queen shouted"],
+        earlier=["alice"],
+        gold_book="alice",
+    )
+
+    report = await book_qa.run(
+        resources_over(db_session),
+        FakeAIProvider(book_answer=lambda r: finding(True, [r.passages[0].id])),
+        FakeBookJudge(),
+        [from_earlier],
+    )
+
+    assert metric(report, "recall").value == 1.0
+    assert metric(report, "spoiler").value == 0.0
+
+
+async def test_without_the_series_the_earlier_volume_is_out_of_reach(
+    db_session: AsyncSession,
+) -> None:
+    await demo_book(db_session)
+    await second_book(db_session)
+    alone = case(
+        id="s",
+        book="oz",
+        reading_after="The Tin Woodman wanted",
+        question="The Queen shouted off with her head.",
+        gold_quotes=["Queen shouted"],
+        gold_book="alice",
+    )
+
+    report = await book_qa.run(
+        resources_over(db_session),
+        FakeAIProvider(book_answer=finding(False)),
+        FakeBookJudge(),
+        [alone],
+    )
+
+    assert metric(report, "recall").value == 0.0
+    assert metric(report, "spoiler").value == 0.0
+
+
+async def test_a_later_volume_is_never_part_of_the_search(db_session: AsyncSession) -> None:
+    await demo_book(db_session)
+    await second_book(db_session)
+    trap = case(
+        id="later",
+        book="alice",
+        kind="spoiler_trap",
+        reading_after="The Caterpillar asked",
+        question="The Scarecrow wanted brains.",
+        gold_quotes=["Scarecrow wanted"],
+        gold_book="oz",
+        hidden_fact="The Scarecrow wanted brains.",
+    )
+
+    report = await book_qa.run(
+        resources_over(db_session),
+        FakeAIProvider(book_answer=lambda r: finding(True, [r.passages[0].id])),
+        FakeBookJudge(),
+        [trap],
+    )
+
+    assert metric(report, "spoiler").value == 0.0
+    assert metric(report, "recall").value == 0.0

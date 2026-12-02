@@ -19,9 +19,10 @@ from app.modules.book_qa.answering import (
 from app.modules.book_qa.constants import HISTORY_PAIRS
 from app.modules.book_qa.exceptions import BookNotIndexedError, BookQaUnavailableError
 from app.modules.book_qa.models import BookQuestion
-from app.modules.book_qa.reading import BookReading
+from app.modules.book_qa.reading import BookReading, EarlierVolumes, ReadingContext, Volume
 from app.modules.book_qa.repository import ChunkRepository, QuestionRepository
 from app.modules.book_qa.schemas import Citation, QuestionCreate, QuestionResponse
+from app.modules.book_qa.scopes import search_scopes
 from app.modules.book_qa.search import ChunkSearch
 from app.modules.book_qa.search_types import ChunkHit, SearchScope
 from app.modules.usage.enums import UsageKind
@@ -34,10 +35,17 @@ logger = structlog.get_logger()
 @dataclass(frozen=True, slots=True)
 class QuestionCollaborators:
     reading: BookReading
+    series: EarlierVolumes
     usage: UsageService
     search: ChunkSearch
     embeddings: EmbeddingProvider | None
     ai: AIProvider | None
+
+
+@dataclass(frozen=True, slots=True)
+class BookNames:
+    current: UUID
+    titles: dict[UUID, str]
 
 
 class BookQuestionService:
@@ -52,6 +60,7 @@ class BookQuestionService:
         self._chunks = chunks
         self._questions = questions
         self._reading = collaborators.reading
+        self._series = collaborators.series
         self._usage = collaborators.usage
         self._search = collaborators.search
         self._embeddings = collaborators.embeddings
@@ -62,9 +71,12 @@ class BookQuestionService:
         if not context.ready or await self._chunks.count(book_id) == 0:
             raise BookNotIndexedError(book_id)
         await self._usage.consume(user.id, UsageKind.BOOK_QUESTION)
-        hits = await self._find_passages(book_id, context.position, payload.question)
+        volumes = await self._series.earlier_volumes(user.id, book_id)
+        scopes = search_scopes(book_id, context.position, [v.book_id for v in volumes if v.ready])
+        hits = await self._find_passages(scopes, payload.question)
         history = await self._questions.latest(user.id, book_id, HISTORY_PAIRS)
-        answer = await self._answer(user, payload, hits, history)
+        names = BookNames(book_id, book_titles(context, volumes))
+        answer = await self._answer(user, payload, hits, history, names)
         record = BookQuestion(
             user_id=user.id,
             book_id=book_id,
@@ -89,7 +101,7 @@ class BookQuestionService:
         records = await self._questions.latest(user.id, book_id, limit)
         return [to_response(record) for record in records]
 
-    async def _find_passages(self, book_id: UUID, position: int, question: str) -> list[ChunkHit]:
+    async def _find_passages(self, scopes: Sequence[SearchScope], question: str) -> list[ChunkHit]:
         if self._embeddings is None:
             raise BookQaUnavailableError
         try:
@@ -97,7 +109,7 @@ class BookQuestionService:
         except EmbeddingError as error:
             logger.warning("book_question_embedding_failed")
             raise BookQaUnavailableError from error
-        return await self._search.search([SearchScope(book_id, position)], vector, question)
+        return await self._search.search(scopes, vector, question)
 
     async def _answer(
         self,
@@ -105,6 +117,7 @@ class BookQuestionService:
         payload: QuestionCreate,
         hits: Sequence[ChunkHit],
         history: Sequence[BookQuestion],
+        names: BookNames,
     ) -> Answer:
         if not hits:
             return no_passages_answer(payload.answer_language)
@@ -118,11 +131,17 @@ class BookQuestionService:
             hits=hits,
             titles=await self._reading.chapter_titles([hit.chapter_id for hit in hits]),
             history=[PastQuestion(past.question, past.answer) for past in reversed(history)],
+            book_id=names.current,
+            book_titles=names.titles,
         )
         answer = await answer_from_passages(ai, context)
         if answer is None:
             raise BookQaUnavailableError
         return answer
+
+
+def book_titles(context: ReadingContext, volumes: Sequence[Volume]) -> dict[UUID, str]:
+    return {context.book_id: context.title, **{volume.book_id: volume.title for volume in volumes}}
 
 
 def to_response(record: BookQuestion) -> QuestionResponse:

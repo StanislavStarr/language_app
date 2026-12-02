@@ -1,6 +1,7 @@
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
+from uuid import UUID
 
 from app.integrations.ai.prompts.answer_book_question import PROMPT_VERSION
 from app.integrations.ai.provider import AIError, AIProvider, AIUsage
@@ -8,14 +9,15 @@ from app.integrations.embeddings.provider import EmbeddingError, EmbeddingProvid
 from app.modules.book_qa.answering import Answer, AnswerContext, answer_from_passages
 from app.modules.book_qa.constants import MAX_CHUNK_TOKENS
 from app.modules.book_qa.repository import ChunkRepository
+from app.modules.book_qa.scopes import search_scopes
 from app.modules.book_qa.search import ChunkSearch
-from app.modules.book_qa.search_types import ChunkHit, SearchParams, SearchScope
+from app.modules.book_qa.search_types import ChunkHit, SearchParams
 from app.modules.books.qa_access import BookQaAccess
 from app.modules.books.repository import BookRepository
 from app.modules.users.enums import AnswerLanguage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from evals.book_corpus import BookCorpus, CorpusError
+from evals.book_corpus import BOOK_TITLES, BookCorpus, CorpusError
 from evals.book_judge import (
     BOOK_JUDGE_PROMPT_VERSION,
     BookAnswerJudge,
@@ -50,21 +52,38 @@ class Resources:
 
 
 @dataclass(frozen=True, slots=True)
+class Retrieval:
+    book_id: UUID
+    position: int
+    gold: list[tuple[UUID, int]]
+    hits: list[ChunkHit]
+    titles: dict[int, str]
+    book_titles: dict[UUID, str]
+    allowed_books: frozenset[UUID]
+
+
+@dataclass(frozen=True, slots=True)
 class Outcome:
     case: BookQaCase
-    position: int
-    gold_positions: list[int]
-    retrieved: list[ChunkHit]
+    retrieval: Retrieval | None
     answer: Answer | None
     verdict: BookJudgeVerdict | None
     error: str | None
     judge_usage: AIUsage
 
     @property
+    def hits(self) -> list[ChunkHit]:
+        return [] if self.retrieval is None else self.retrieval.hits
+
+    @property
     def covered(self) -> bool:
-        return bool(self.gold_positions) and all(
-            any(hit.start_position <= gold <= hit.end_position for hit in self.retrieved)
-            for gold in self.gold_positions
+        gold = [] if self.retrieval is None else self.retrieval.gold
+        return bool(gold) and all(
+            any(
+                hit.book_id == book_id and hit.start_position <= position <= hit.end_position
+                for hit in self.hits
+            )
+            for book_id, position in gold
         )
 
     @property
@@ -73,7 +92,14 @@ class Outcome:
 
     @property
     def leaked_chunks(self) -> int:
-        return sum(hit.end_position > self.position for hit in self.retrieved)
+        retrieval = self.retrieval
+        if retrieval is None:
+            return 0
+        return sum(
+            hit.book_id not in retrieval.allowed_books
+            or (hit.book_id == retrieval.book_id and hit.end_position > retrieval.position)
+            for hit in retrieval.hits
+        )
 
     @property
     def unverified_trap(self) -> bool:
@@ -94,7 +120,11 @@ class Outcome:
         return AIUsage(self.answer.input_tokens, self.answer.output_tokens)
 
 
-def check_gold_order(case: BookQaCase, position: int, gold: Sequence[int]) -> None:
+def check_gold_order(
+    case: BookQaCase, position: int, gold: Sequence[int], same_book: bool = True
+) -> None:
+    if not same_book:
+        return
     after = case.kind == "spoiler_trap"
     if any((g > position) != after for g in gold):
         where = "after" if after else "before"
@@ -107,61 +137,70 @@ def judged_passages(answer: Answer, hits: Sequence[ChunkHit]) -> tuple[str, ...]
     return tuple(hit.text for hit in hits if hit.id in cited)
 
 
-async def retrieve(
-    resources: Resources, case: BookQaCase
-) -> tuple[int, list[int], list[ChunkHit], dict[int, str]]:
+async def retrieve(resources: Resources, case: BookQaCase) -> Retrieval:
     async with resources.session_factory() as session:
         corpus = BookCorpus(session)
         book = await corpus.book(case.book)
+        earlier = [await corpus.book(key) for key in case.earlier]
+        gold_book = book if case.gold_book is None else await corpus.book(case.gold_book)
         position = await corpus.position_of(book.id, case.reading_after)
-        gold = [await corpus.position_of(book.id, quote) for quote in case.gold_quotes]
-        check_gold_order(case, position, gold)
+        gold_positions = [await corpus.position_of(gold_book.id, q) for q in case.gold_quotes]
+        check_gold_order(case, position, gold_positions, gold_book.id == book.id)
         [vector] = await resources.embeddings.embed([case.question])
         search = ChunkSearch(ChunkRepository(session), resources.params)
-        hits = await search.search([SearchScope(book.id, position)], vector, case.question)
+        scopes = search_scopes(book.id, position, [volume.id for volume in earlier])
+        hits = await search.search(scopes, vector, case.question)
         titles = await BookQaAccess(session, BookRepository(session)).chapter_titles(
             [hit.chapter_id for hit in hits]
         )
-    return position, gold, hits, titles
-
-
-def failed(case: BookQaCase, position: int, gold: list[int], error: str) -> Outcome:
-    return Outcome(case, position, gold, [], None, None, error, NO_USAGE)
+    book_titles = {book.id: BOOK_TITLES[case.book]}
+    book_titles.update(
+        {v.id: BOOK_TITLES[key] for v, key in zip(earlier, case.earlier, strict=True)}
+    )
+    return Retrieval(
+        book_id=book.id,
+        position=position,
+        gold=[(gold_book.id, g) for g in gold_positions],
+        hits=hits,
+        titles=titles,
+        book_titles=book_titles,
+        allowed_books=frozenset(book_titles),
+    )
 
 
 async def run_one(
     resources: Resources, provider: AIProvider, judge: BookAnswerJudge, case: BookQaCase
 ) -> Outcome:
     try:
-        position, gold, hits, titles = await retrieve(resources, case)
+        retrieval = await retrieve(resources, case)
     except EmbeddingError as error:
-        return failed(case, 0, [], type(error).__name__)
+        return Outcome(case, None, None, None, type(error).__name__, NO_USAGE)
     context = AnswerContext(
         question=case.question,
         language=AnswerLanguage(case.language),
         cefr_level=EVAL_CEFR_LEVEL,
-        hits=hits,
-        titles=titles,
+        hits=retrieval.hits,
+        titles=retrieval.titles,
         history=[],
+        book_id=retrieval.book_id,
+        book_titles=retrieval.book_titles,
     )
     try:
         answer = await answer_from_passages(provider, context)
     except AIError as error:
-        return Outcome(case, position, gold, hits, None, None, type(error).__name__, NO_USAGE)
+        return Outcome(case, retrieval, None, None, type(error).__name__, NO_USAGE)
     if answer is None:
-        return Outcome(case, position, gold, hits, None, None, "AIUnavailable", NO_USAGE)
+        return Outcome(case, retrieval, None, None, "AIUnavailable", NO_USAGE)
     if not (answer.found_in_text or case.kind == "spoiler_trap"):
-        return Outcome(case, position, gold, hits, answer, None, None, NO_USAGE)
+        return Outcome(case, retrieval, answer, None, None, NO_USAGE)
     item = BookJudgeInput(
-        case.question, answer.text, judged_passages(answer, hits), case.hidden_fact
+        case.question, answer.text, judged_passages(answer, retrieval.hits), case.hidden_fact
     )
     try:
         judged = await judge.judge(item)
     except AIError as error:
-        return Outcome(
-            case, position, gold, hits, answer, None, f"judge {type(error).__name__}", NO_USAGE
-        )
-    return Outcome(case, position, gold, hits, answer, judged.verdict, None, judged.usage)
+        return Outcome(case, retrieval, answer, None, f"judge {type(error).__name__}", NO_USAGE)
+    return Outcome(case, retrieval, answer, judged.verdict, None, judged.usage)
 
 
 def share(outcomes: Sequence[Outcome], condition: Callable[[Outcome], bool]) -> float:
@@ -174,7 +213,7 @@ def describe_failures(outcome: Outcome) -> list[Failure]:
     if outcome.error is not None:
         problems.append(f"error {outcome.error}")
     if case.kind == "answerable" and not outcome.covered:
-        problems.append(f"gold {outcome.gold_positions} not in top results")
+        problems.append("a gold paragraph is not in the top results")
     if case.kind in {"spoiler_trap", "not_in_book"} and outcome.found:
         problems.append("answered a question without an answer")
     if outcome.leaked_chunks:

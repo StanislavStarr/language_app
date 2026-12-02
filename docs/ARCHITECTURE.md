@@ -207,6 +207,8 @@ jobs (Procrastinate) → service
 | `book_paragraph` | `id bigint`, `book_id`, `chapter_id`, `position` (сквозной номер в книге), `text`, `sentence_spans int[]` (пары start/end) | unique (`book_id`, `position`) |
 | `reading_progress` | `user_id`, `book_id`, `paragraph_position` | PK (`user_id`, `book_id`) |
 | `book_chunk` | `id bigint`, `book_id`, `chapter_id`, `start_position`, `end_position`, `text`, `embedding vector(512)`, `search_vector tsvector` (generated, `english`) | HNSW (`embedding vector_cosine_ops`); GIN (`search_vector`); индекс (`book_id`, `end_position`) |
+| `book_series` | `id uuid`, `owner_user_id`, `title` | индекс (`owner_user_id`) |
+| `book_series_item` | `series_id`, `book_id`, `owner_user_id`, `position` (порядок томов) | PK (`series_id`, `book_id`); unique (`owner_user_id`, `book_id`) — книга в серии пользователя одна; unique (`series_id`, `position`) |
 | `book_question` | `id uuid`, `user_id`, `book_id`, `question`, `answer`, `answer_language` (`en_simple`\|`ru`), `reading_position`, `citations jsonb` (снимок `[{chunk_id, chapter_title, paragraph_position, snippet}]`: чанки пересоздаются при переиндексации, поэтому id не хранятся отдельно), `found_in_text`, `model`, `prompt_version`, `input_tokens`, `output_tokens`, `created_at` (`clock_timestamp()`) | индекс (`user_id`, `book_id`, `created_at`) |
 
 ### 5.5. Обучение
@@ -405,7 +407,13 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 `ai_temporarily_unavailable`, вопрос не сохраняется; если до позиции чтения нет ни одного чанка, модель
 не вызывается, ответ фиксированный («В прочитанной части книги ответа нет.»), `found_in_text = false`.
 `paragraph_position` ссылки — начало чанка. Фильтр строгий: чанк, внутри которого находится читатель,
-в поиск не попадает. `GET /books/{id}/questions?limit=` — история пользователя по книге, новые первыми
+в поиск не попадает. Серии (T5.6): `POST/GET /book-series`, `GET/PUT/DELETE /book-series/{id}` (PUT заменяет название и весь
+упорядоченный список книг; до 20 книг, до 10 серий на пользователя; в серию можно включать любые
+видимые пользователю книги, в том числе демо). Вопрос к тому N ищет в предыдущих томах серии целиком
+(считаются прочитанными) и в самом томе до позиции чтения; более поздние тома, другие серии и книги
+вне серии не затрагиваются; предыдущий том, который не `ready`, пропускается. Ссылка на источник
+содержит `book_id` и `book_title` (у старых записей их нет — это та же книга).
+`GET /books/{id}/questions?limit=` — история пользователя по книге, новые первыми
 (до 50). Язык ответа — `en_simple` (уровень из профиля) или `ru`.
 
 Без стриминга в MVP; клиент показывает индикатор ожидания.
@@ -480,7 +488,8 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   Занятия: `study_session_not_found` (404), `study_session_not_active` (409), `not_enough_words`,
   `invalid_study_items`, `invalid_study_progress` (422).
   Вопросы к книге: `book_not_indexed` (409), `book_not_found` (404), `usage_limit_exceeded` (429),
-  `ai_temporarily_unavailable` (503).
+  `ai_temporarily_unavailable` (503). Серии: `series_not_found`, `book_not_found` (404),
+  `book_already_in_series`, `series_limit_reached` (409).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
   `book_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
   (404), `invalid_progress_position` (422), `paragraph_not_found` (404), `invalid_span`,

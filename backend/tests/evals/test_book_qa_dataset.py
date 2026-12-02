@@ -22,10 +22,10 @@ def case(**fields: object) -> BookQaCase:
     return BookQaCase.model_validate({**base, **fields})
 
 
-def test_the_dataset_has_forty_unique_cases_over_two_books() -> None:
-    assert len(CASES) == 40
-    assert len({c.id for c in CASES}) == 40
-    assert Counter(c.book for c in CASES) == {"alice": 21, "oz": 19}
+def test_the_dataset_has_fifty_unique_cases_over_two_books() -> None:
+    assert len(CASES) == 50
+    assert len({c.id for c in CASES}) == 50
+    assert Counter(c.book for c in CASES) == {"alice": 22, "oz": 28}
 
 
 def test_the_dataset_covers_traps_unanswerable_and_russian_questions() -> None:
@@ -59,3 +59,27 @@ def test_only_spoiler_traps_have_a_hidden_fact() -> None:
         case(hidden_fact="fact")
     with pytest.raises(ValidationError):
         case(kind="spoiler_trap", hidden_fact=None)
+
+
+def test_series_cases_ask_from_a_later_volume_about_an_earlier_one() -> None:
+    series = [c for c in CASES if c.id.startswith("series-")]
+
+    assert len(series) == 10
+    answerable_from_earlier = [c for c in series if c.gold_book is not None and c.earlier]
+    assert len(answerable_from_earlier) >= 5
+    assert all(c.gold_book in c.earlier for c in answerable_from_earlier)
+
+
+def test_a_later_volume_and_a_book_outside_the_series_are_covered_as_unreachable() -> None:
+    by_id = {c.id: c for c in CASES}
+
+    assert by_id["series-later-volume"].earlier == []
+    assert by_id["series-later-volume"].gold_book == "oz"
+    assert by_id["series-outsider"].kind == "not_in_book"
+
+
+def test_a_book_cannot_be_its_own_earlier_volume() -> None:
+    with pytest.raises(ValidationError):
+        case(earlier=["alice"])
+    with pytest.raises(ValidationError):
+        case(book="oz", earlier=["alice", "alice"])

@@ -360,7 +360,7 @@ async def test_a_book_answer_is_returned_with_its_citations() -> None:
     result = await build_provider(reply(output)).answer_book_question(BOOK_REQUEST)
 
     assert result.value.cited_chunk_ids == [5]
-    assert result.prompt_version == "answer_book_question-v1"
+    assert result.prompt_version == "answer_book_question-v2"
 
 
 async def test_the_book_request_allows_a_longer_answer_than_the_other_features() -> None:

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
@@ -44,6 +45,14 @@ class BookRepository:
                 visible_to(user_id),
             )
         )
+
+    async def list_visible_by_ids(self, user_id: UUID, book_ids: Sequence[UUID]) -> list[Book]:
+        if not book_ids:
+            return []
+        rows = await self._session.scalars(
+            select(Book).where(Book.id.in_(book_ids), visible_to(user_id))
+        )
+        return list(rows)
 
     async def list_visible(self, user_id: UUID, limit: int) -> list[Book]:
         rows = await self._session.scalars(

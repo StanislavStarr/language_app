@@ -8,6 +8,7 @@ from app.integrations.embeddings.provider import EmbeddingProvider
 from app.modules.book_qa.repository import ChunkRepository, QuestionRepository
 from app.modules.book_qa.search import ChunkSearch, params_from_settings
 from app.modules.book_qa.service import BookQuestionService, QuestionCollaborators
+from app.modules.book_series.dependencies import SeriesServiceDep
 from app.modules.books.qa_access import BookQaAccess
 from app.modules.books.repository import BookRepository
 from app.modules.lexicon.dependencies import LexiconProvidersDep
@@ -25,6 +26,7 @@ type EmbeddingProviderDep = Annotated[EmbeddingProvider | None, Depends(get_embe
 def get_book_question_service(
     session: SessionDep,
     usage: UsageServiceDep,
+    series: SeriesServiceDep,
     providers: LexiconProvidersDep,
     embeddings: EmbeddingProviderDep,
 ) -> BookQuestionService:
@@ -35,6 +37,7 @@ def get_book_question_service(
         QuestionRepository(session),
         QuestionCollaborators(
             reading=BookQaAccess(session, BookRepository(session)),
+            series=series,
             usage=usage,
             search=ChunkSearch(chunks, params_from_settings(get_settings())),
             embeddings=embeddings,
