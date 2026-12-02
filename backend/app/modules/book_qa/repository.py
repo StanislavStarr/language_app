@@ -2,11 +2,12 @@ from collections.abc import Sequence
 from typing import TypedDict
 from uuid import UUID
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.book_qa.constants import INSERT_BATCH_SIZE
 from app.modules.book_qa.models import BookChunk
+from app.modules.book_qa.search_types import ChunkHit, SearchScope
 
 
 class ChunkRow(TypedDict):
@@ -36,3 +37,51 @@ class ChunkRepository:
             )
             or 0
         )
+
+    async def vector_ids(
+        self, scopes: Sequence[SearchScope], embedding: Sequence[float], limit: int
+    ) -> list[int]:
+        if not scopes:
+            return []
+        rows = await self._session.scalars(
+            select(BookChunk.id)
+            .where(_within(scopes))
+            .order_by(BookChunk.embedding.cosine_distance(list(embedding)), BookChunk.id)
+            .limit(limit)
+        )
+        return list(rows)
+
+    async def text_ids(self, scopes: Sequence[SearchScope], query: str, limit: int) -> list[int]:
+        if not scopes:
+            return []
+        tsquery = func.websearch_to_tsquery("english", query)
+        rows = await self._session.scalars(
+            select(BookChunk.id)
+            .where(_within(scopes), BookChunk.search_vector.op("@@")(tsquery))
+            .order_by(func.ts_rank_cd(BookChunk.search_vector, tsquery).desc(), BookChunk.id)
+            .limit(limit)
+        )
+        return list(rows)
+
+    async def hits(self, chunk_ids: Sequence[int]) -> dict[int, ChunkHit]:
+        rows = await self._session.scalars(select(BookChunk).where(BookChunk.id.in_(chunk_ids)))
+        return {
+            chunk.id: ChunkHit(
+                id=chunk.id,
+                book_id=chunk.book_id,
+                chapter_id=chunk.chapter_id,
+                start_position=chunk.start_position,
+                end_position=chunk.end_position,
+                text=chunk.text,
+            )
+            for chunk in rows
+        }
+
+
+def _within(scopes: Sequence[SearchScope]) -> ColumnElement[bool]:
+    return or_(
+        *(
+            and_(BookChunk.book_id == scope.book_id, BookChunk.end_position <= scope.max_position)
+            for scope in scopes
+        )
+    )

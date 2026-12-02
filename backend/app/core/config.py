@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
+    rag_vector_candidates: int = Field(default=20, ge=1)
+    rag_fts_candidates: int = Field(default=20, ge=1)
+    rag_rrf_k: int = Field(default=60, ge=1)
+    rag_top_k: int = Field(default=6, ge=1)
     jobs_run_in_process: bool = True
     jobs_worker_concurrency: int = Field(default=2, ge=1)
 
