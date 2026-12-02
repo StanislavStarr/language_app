@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=60, ge=1)
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None
+    openai_embedding_model: str = "text-embedding-3-small"
     jobs_run_in_process: bool = True
     jobs_worker_concurrency: int = Field(default=2, ge=1)
 

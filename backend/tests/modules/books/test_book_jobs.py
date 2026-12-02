@@ -12,6 +12,7 @@ from procrastinate import App
 from procrastinate.testing import InMemoryConnector
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import create_user
+from tests.fakes.embeddings import UnavailableEmbeddings
 from tests.fakes.job_runtime import runtime_over
 from tests.fakes.scheduler import RecordingBookScheduler
 from tests.modules.books.book_samples import TXT, new_headers, upload
@@ -111,3 +112,29 @@ async def test_a_deleted_book_leaves_no_job_side_effects(
     connector = in_memory_jobs.connector
     assert isinstance(connector, InMemoryConnector)
     assert {job["status"] for job in connector.jobs.values()} == {"succeeded"}
+
+
+async def test_a_failing_embedding_provider_fails_the_book_after_the_last_attempt(
+    db_session: AsyncSession, in_memory_jobs: App
+) -> None:
+    owner = (await create_user(db_session)).id
+    book_id = await stored_book(db_session, build_epub(CHAPTERS), BookFormat.EPUB, owner)
+    connector = in_memory_jobs.connector
+    assert isinstance(connector, InMemoryConnector)
+    runtime = runtime_over(db_session, embeddings=UnavailableEmbeddings())
+
+    with installed_runtime(runtime):
+        await BookScheduler().schedule_parse(book_id)
+        await in_memory_jobs.run_worker_async(wait=False)
+        [index_job] = [job for job in connector.jobs.values() if job["task_name"] == "index_book"]
+        status_between_attempts = (
+            await db_session.get_one(Book, book_id, populate_existing=True)
+        ).status
+        index_job["attempts"] = BOOK_MAX_RETRIES
+        index_job["scheduled_at"] = None
+        index_job["status"] = "todo"
+        await in_memory_jobs.run_worker_async(wait=False)
+
+    book = await db_session.get_one(Book, book_id, populate_existing=True)
+    assert status_between_attempts == BookStatus.INDEXING
+    assert (book.status, book.error_code) == (BookStatus.FAILED, BookErrorCode.PROCESSING_FAILED)

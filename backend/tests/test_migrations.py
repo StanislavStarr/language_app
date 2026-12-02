@@ -47,6 +47,10 @@ def test_upgrade_seeds_languages_and_downgrade_removes_schema(scratch_database_u
         scratch_database_url,
         "SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_lexeme_normalized_text_trgm'",
     )
+    chunk_indexes = fetch_all(
+        scratch_database_url,
+        "SELECT indexdef FROM pg_indexes WHERE tablename = 'book_chunk' ORDER BY indexname",
+    )
     seeded = fetch_all(scratch_database_url, "SELECT code FROM language ORDER BY id")
     extensions = fetch_all(scratch_database_url, "SELECT extname FROM pg_extension")
     command.downgrade(config, "base")
@@ -71,6 +75,10 @@ def test_upgrade_seeds_languages_and_downgrade_removes_schema(scratch_database_u
     assert lexicon_tables_after_downgrade == [(0,)]
     assert len(trigram_index) == 1
     assert "gin_trgm_ops" in str(trigram_index[0][0])
+    chunk_index_definitions = " ".join(str(row[0]) for row in chunk_indexes)
+    assert "USING hnsw (embedding vector_cosine_ops)" in chunk_index_definitions
+    assert "USING gin (search_vector)" in chunk_index_definitions
+    assert "(book_id, end_position)" in chunk_index_definitions
     assert usage_table == [("daily_usage",)]
     assert usage_table_after_downgrade == [(None,)]
     assert user_tables == [('"user"', "auth_identity")]

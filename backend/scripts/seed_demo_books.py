@@ -5,6 +5,7 @@ import httpx
 from app.core.config import get_settings
 from app.core.database import create_engine, create_session_factory
 from app.core.models import load_all_models
+from app.integrations.embeddings.factory import build_embedding_provider
 from app.integrations.nlp.spacy_analyzer import SpacyTextAnalyzer
 from app.modules.books.book_file import is_epub
 from app.modules.books.constants import MAX_BOOK_FILE_BYTES
@@ -60,7 +61,9 @@ async def run() -> SeedResult:
         ) as client:
             epubs = await download_all(client, GUTENBERG_IDS)
         async with create_session_factory(engine)() as session:
-            return await DemoBookSeeder(session, SpacyTextAnalyzer()).seed(epubs)
+            return await DemoBookSeeder(
+                session, SpacyTextAnalyzer(), build_embedding_provider(settings)
+            ).seed(epubs)
     finally:
         await engine.dispose()
 

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.ai.provider import AIProvider
+from app.integrations.embeddings.provider import EmbeddingProvider
 from app.integrations.nlp.provider import TextAnalyzer
 
 
@@ -14,6 +15,7 @@ class JobRuntime:
     session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]]
     ai: AIProvider | None
     analyzer: TextAnalyzer
+    embeddings: EmbeddingProvider | None = None
 
 
 _installed: ContextVar[JobRuntime | None] = ContextVar("job_runtime", default=None)

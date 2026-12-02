@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
@@ -7,6 +8,8 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.nlp.provider import TextAnalyzer
+from app.modules.book_qa.chunker import Chunk
+from app.modules.book_qa.repository import ChunkRow
 from app.modules.books.constants import MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH
 from app.modules.books.enums import PROCESSED_STATUSES, BookErrorCode, BookFormat, BookStatus
 from app.modules.books.models import Book
@@ -22,6 +25,14 @@ class IndexScheduling(Protocol):
     async def schedule_index(self, book_id: UUID) -> None: ...
 
 
+class BookIndexing(Protocol):
+    async def chunk(self, book_id: UUID) -> list[Chunk]: ...
+
+    async def embed(self, book_id: UUID, chunks: Sequence[Chunk]) -> list[ChunkRow]: ...
+
+    async def store(self, book_id: UUID, rows: Sequence[ChunkRow]) -> None: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Source:
     content: bytes
@@ -35,11 +46,13 @@ class BookProcessing:
         repository: BookProcessingRepository,
         analyzer: TextAnalyzer,
         scheduler: IndexScheduling,
+        indexer: BookIndexing | None = None,
     ) -> None:
         self._session = session
         self._repository = repository
         self._analyzer = analyzer
         self._scheduler = scheduler
+        self._indexer = indexer
 
     async def parse(self, book_id: UUID) -> None:
         source = await self._begin(book_id)
@@ -55,12 +68,40 @@ class BookProcessing:
             await self._scheduler.schedule_index(book_id)
 
     async def index(self, book_id: UUID) -> None:
+        rows = await self._prepare_chunks(book_id)
+        if rows is None:
+            return
         book = await self._repository.get_locked(book_id)
         if book is None or book.status != BookStatus.INDEXING:
             await self._session.rollback()
             return
+        if self._indexer is not None:
+            await self._indexer.store(book_id, rows)
         book.status = BookStatus.READY
         await self._session.commit()
+
+    async def _prepare_chunks(self, book_id: UUID) -> list[ChunkRow] | None:
+        book = await self._repository.get(book_id)
+        if book is None or book.status != BookStatus.INDEXING:
+            await self._session.rollback()
+            return None
+        if self._indexer is None:
+            logger.warning("book_not_indexed", book_id=str(book_id))
+            await self._session.rollback()
+            return []
+        chunks = await self._indexer.chunk(book_id)
+        await self._session.rollback()
+        return await self._indexer.embed(book_id, chunks)
+
+    async def fail_indexing(self, book_id: UUID) -> None:
+        book = await self._repository.get_locked(book_id)
+        if book is None or book.status != BookStatus.INDEXING:
+            await self._session.rollback()
+            return
+        book.status = BookStatus.FAILED
+        book.error_code = BookErrorCode.PROCESSING_FAILED
+        await self._session.commit()
+        logger.warning("book_indexing_failed", book_id=str(book_id))
 
     async def fail_unexpectedly(self, book_id: UUID) -> None:
         await self._fail(book_id, BookErrorCode.PROCESSING_FAILED)
