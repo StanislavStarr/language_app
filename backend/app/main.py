@@ -26,12 +26,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         async with httpx.AsyncClient() as http_client:
             providers = build_lexicon_providers(settings, http_client)
+            app.state.embeddings = build_embedding_provider(settings)
             app.state.lexicon_providers = providers
             runtime = JobRuntime(
                 app.state.session_factory,
                 providers.ai,
                 providers.analyzer,
-                build_embedding_provider(settings),
+                app.state.embeddings,
             )
             with installed_runtime(runtime):
                 async with run_jobs(jobs_app, settings):
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         responses={422: {"model": ErrorResponse}},
     )
+    app.state.embeddings = None
     app.state.rate_limiter = SlidingWindowRateLimiter(
         settings.rate_limit_per_minute, timedelta(minutes=1)
     )

@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from app.integrations.ai.prompts import (
+    answer_book_question,
     fallback_meanings,
     meaning_content,
     select_sense,
@@ -10,11 +11,13 @@ from app.integrations.ai.provider import (
     AIError,
     AIResult,
     AIUsage,
+    AnswerBookQuestionRequest,
     GenerateFallbackMeaningsRequest,
     GenerateMeaningContentRequest,
     SelectSenseRequest,
     TranslateMeaningsRequest,
 )
+from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.ai.schemas.fallback_meanings import FallbackMeaningsOutput
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
@@ -31,19 +34,21 @@ def ai_result[Output](value: Output, prompt_version: str) -> AIResult[Output]:
 
 
 class FakeAIProvider:
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         *,
         sense: Answer[SelectSenseRequest, SenseSelectionOutput] | None = None,
         content: Answer[GenerateMeaningContentRequest, MeaningContentOutput] | None = None,
         translations: Answer[TranslateMeaningsRequest, TranslationsOutput] | None = None,
         fallback: Answer[GenerateFallbackMeaningsRequest, FallbackMeaningsOutput] | None = None,
+        book_answer: Answer[AnswerBookQuestionRequest, BookAnswerOutput] | None = None,
         error: AIError | None = None,
     ) -> None:
         self._sense = sense
         self._content = content
         self._translations = translations
         self._fallback = fallback
+        self._book_answer = book_answer
         self._error = error
         self.calls: list[tuple[str, object]] = []
 
@@ -84,4 +89,14 @@ class FakeAIProvider:
     ) -> AIResult[FallbackMeaningsOutput]:
         return self._answer(
             "generate_fallback_meanings", fallback_meanings.PROMPT_VERSION, request, self._fallback
+        )
+
+    async def answer_book_question(
+        self, request: AnswerBookQuestionRequest
+    ) -> AIResult[BookAnswerOutput]:
+        return self._answer(
+            "answer_book_question",
+            answer_book_question.PROMPT_VERSION,
+            request,
+            self._book_answer,
         )

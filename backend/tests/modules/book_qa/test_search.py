@@ -1,45 +1,19 @@
 from collections.abc import Sequence
-from uuid import UUID, uuid4
 
 import pytest
 from app.core.config import Settings
-from app.modules.book_qa.repository import ChunkRepository, ChunkRow
+from app.modules.book_qa.repository import ChunkRepository
 from app.modules.book_qa.search import (
     ChunkSearch,
     params_from_settings,
     reciprocal_rank_fusion,
 )
 from app.modules.book_qa.search_types import ChunkHit, SearchParams, SearchScope
-from app.modules.books.enums import BookFormat
-from app.modules.books.models import Book, BookChapter
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.embeddings import fake_vector
+from tests.modules.book_qa.chunk_setup import new_book
 
 PARAMS = SearchParams(vector_candidates=20, fts_candidates=20, rrf_k=60, top_k=6)
-
-
-async def new_book(session: AsyncSession, chunks: Sequence[tuple[int, str]]) -> UUID:
-    book = Book(title="b", format=BookFormat.TXT, file_sha256=uuid4().hex.ljust(64, "0"))
-    session.add(book)
-    await session.flush()
-    chapter = BookChapter(book_id=book.id, chapter_index=0, title="One")
-    session.add(chapter)
-    await session.flush()
-    await ChunkRepository(session).replace_chunks(
-        book.id,
-        [
-            ChunkRow(
-                book_id=book.id,
-                chapter_id=chapter.id,
-                start_position=end,
-                end_position=end,
-                text=text,
-                embedding=fake_vector(text),
-            )
-            for end, text in chunks
-        ],
-    )
-    return book.id
 
 
 def search_for(session: AsyncSession, params: SearchParams = PARAMS) -> ChunkSearch:

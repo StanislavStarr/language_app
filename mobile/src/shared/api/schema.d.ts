@@ -91,6 +91,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/books/{book_id}/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Book Questions */
+    get: operations['list_book_questions_api_v1_books__book_id__questions_get'];
+    put?: never;
+    /** Ask Book */
+    post: operations['ask_book_api_v1_books__book_id__questions_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/books/{book_id}/toc': {
     parameters: {
       query?: never;
@@ -563,6 +581,17 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** Citation */
+    Citation: {
+      /** Chapter Title */
+      chapter_title: string;
+      /** Chunk Id */
+      chunk_id: number;
+      /** Paragraph Position */
+      paragraph_position: number;
+      /** Snippet */
+      snippet: string;
+    };
     /** CollectionCreate */
     CollectionCreate: {
       /** Description */
@@ -797,6 +826,34 @@ export interface components {
     ProgressUpdate: {
       /** Paragraph Position */
       paragraph_position: number;
+    };
+    /** QuestionCreate */
+    QuestionCreate: {
+      answer_language: components['schemas']['AnswerLanguage'];
+      /** Question */
+      question: string;
+    };
+    /** QuestionResponse */
+    QuestionResponse: {
+      /** Answer */
+      answer: string;
+      answer_language: components['schemas']['AnswerLanguage'];
+      /** Citations */
+      citations: components['schemas']['Citation'][];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Found In Text */
+      found_in_text: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question */
+      question: string;
     };
     /** RecommendedMeaning */
     RecommendedMeaning: {
@@ -1485,6 +1542,137 @@ export interface operations {
       };
       /** @description Too Many Requests */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  list_book_questions_api_v1_books__book_id__questions_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        book_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['QuestionResponse'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  ask_book_api_v1_books__book_id__questions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuestionCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['QuestionResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

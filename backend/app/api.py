@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.modules.auth.router import router as auth_router
+from app.modules.book_qa.router import router as book_qa_router
 from app.modules.books.router import router as books_router
 from app.modules.collections.router import router as collections_router
 from app.modules.irregular_verbs.router import router as irregular_verbs_router
@@ -18,5 +19,6 @@ api_router.include_router(lexicon_router)
 api_router.include_router(vocabulary_router)
 api_router.include_router(collections_router)
 api_router.include_router(books_router)
+api_router.include_router(book_qa_router)
 api_router.include_router(study_router)
 api_router.include_router(irregular_verbs_router)

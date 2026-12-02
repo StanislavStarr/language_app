@@ -1,11 +1,11 @@
 import hashlib
 from collections.abc import Sequence
 
+from app.integrations.ai.calls import call_with_one_retry
 from app.integrations.ai.prompts.select_sense import PROMPT_VERSION
 from app.integrations.ai.provider import SelectSenseRequest, SenseCandidate
 from app.integrations.nlp.normalization import normalize_text
 from app.modules.lexicon.ai_access import AiAccess
-from app.modules.lexicon.ai_calls import call_with_one_retry
 from app.modules.lexicon.lookup_target import LookupTarget
 from app.modules.lexicon.models import Lexeme, Meaning, SenseSelection
 from app.modules.lexicon.repository import LexemeRepository

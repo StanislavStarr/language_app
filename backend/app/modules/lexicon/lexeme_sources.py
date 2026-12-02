@@ -2,9 +2,9 @@ from collections.abc import Sequence
 
 import structlog
 
+from app.integrations.ai.calls import call_with_one_retry
 from app.integrations.ai.provider import AIProvider, GenerateFallbackMeaningsRequest
 from app.integrations.dictionary.provider import DictionaryError, DictionaryProvider
-from app.modules.lexicon.ai_calls import call_with_one_retry
 from app.modules.lexicon.enums import LexemeType, LexiconSource, PartOfSpeech
 from app.modules.lexicon.lookup_target import LookupTarget
 from app.modules.lexicon.models import Lexeme

@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.integrations.ai.calls import call_unless_unavailable
 from app.integrations.ai.prompts.meaning_content import PROMPT_VERSION
 from app.integrations.ai.provider import (
     AIProvider,
@@ -9,7 +10,6 @@ from app.integrations.ai.provider import (
     GenerateMeaningContentRequest,
 )
 from app.modules.languages.enums import CefrLevel
-from app.modules.lexicon.ai_calls import call_unless_unavailable
 from app.modules.lexicon.enums import MeaningContentStatus
 from app.modules.lexicon.exceptions import MeaningNotFoundError
 from app.modules.lexicon.meaning_repository import MeaningRepository

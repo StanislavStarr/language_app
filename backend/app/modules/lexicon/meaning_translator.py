@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
+from app.integrations.ai.calls import call_unless_unavailable, call_with_one_retry
 from app.integrations.ai.provider import AIProvider, SenseCandidate, TranslateMeaningsRequest
-from app.modules.lexicon.ai_calls import call_unless_unavailable, call_with_one_retry
 from app.modules.lexicon.enums import TranslationSource
 from app.modules.lexicon.models import Lexeme, Meaning
 from app.modules.lexicon.repository import LexemeRepository, NewTranslation

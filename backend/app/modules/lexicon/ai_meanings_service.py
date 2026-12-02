@@ -2,9 +2,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.integrations.ai.calls import call_with_one_retry
 from app.integrations.ai.provider import GenerateFallbackMeaningsRequest
 from app.modules.languages.service import LanguageService
-from app.modules.lexicon.ai_calls import call_with_one_retry
 from app.modules.lexicon.enums import LexiconSource
 from app.modules.lexicon.exceptions import AiTemporarilyUnavailableError
 from app.modules.lexicon.lexeme_guard import require_lexeme

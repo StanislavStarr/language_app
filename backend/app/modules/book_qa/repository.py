@@ -6,7 +6,7 @@ from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.book_qa.constants import INSERT_BATCH_SIZE
-from app.modules.book_qa.models import BookChunk
+from app.modules.book_qa.models import BookChunk, BookQuestion
 from app.modules.book_qa.search_types import ChunkHit, SearchScope
 
 
@@ -85,3 +85,20 @@ def _within(scopes: Sequence[SearchScope]) -> ColumnElement[bool]:
             for scope in scopes
         )
     )
+
+
+class QuestionRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    def add(self, question: BookQuestion) -> None:
+        self._session.add(question)
+
+    async def latest(self, user_id: UUID, book_id: UUID, limit: int) -> list[BookQuestion]:
+        rows = await self._session.scalars(
+            select(BookQuestion)
+            .where(BookQuestion.user_id == user_id, BookQuestion.book_id == book_id)
+            .order_by(BookQuestion.created_at.desc(), BookQuestion.id)
+            .limit(limit)
+        )
+        return list(rows)

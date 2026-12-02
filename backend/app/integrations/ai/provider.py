@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
+from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.ai.schemas.fallback_meanings import FallbackMeaningsOutput
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
@@ -77,6 +78,31 @@ class GenerateFallbackMeaningsRequest:
     sentence: str | None
 
 
+type AnswerStyle = Literal["en_simple", "ru"]
+
+
+@dataclass(frozen=True, slots=True)
+class BookPassage:
+    id: int
+    chapter_title: str
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class PastQuestion:
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerBookQuestionRequest:
+    question: str
+    answer_style: AnswerStyle
+    cefr_level: str
+    passages: tuple[BookPassage, ...]
+    history: tuple[PastQuestion, ...]
+
+
 class AIProvider(Protocol):
     async def select_sense(self, request: SelectSenseRequest) -> AIResult[SenseSelectionOutput]: ...
 
@@ -91,3 +117,7 @@ class AIProvider(Protocol):
     async def generate_fallback_meanings(
         self, request: GenerateFallbackMeaningsRequest
     ) -> AIResult[FallbackMeaningsOutput]: ...
+
+    async def answer_book_question(
+        self, request: AnswerBookQuestionRequest
+    ) -> AIResult[BookAnswerOutput]: ...

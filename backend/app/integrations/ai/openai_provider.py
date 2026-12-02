@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.core.config import Settings
 from app.integrations.ai.prompts import (
+    answer_book_question,
     fallback_meanings,
     meaning_content,
     select_sense,
@@ -20,11 +21,13 @@ from app.integrations.ai.provider import (
     AIResult,
     AIUnavailableError,
     AIUsage,
+    AnswerBookQuestionRequest,
     GenerateFallbackMeaningsRequest,
     GenerateMeaningContentRequest,
     SelectSenseRequest,
     TranslateMeaningsRequest,
 )
+from app.integrations.ai.schemas.book_answer import BookAnswerOutput, check_book_answer
 from app.integrations.ai.schemas.fallback_meanings import (
     FallbackMeaningsOutput,
     check_fallback_meanings,
@@ -36,6 +39,7 @@ from app.integrations.ai.schemas.translations import TranslationsOutput, check_t
 REQUEST_TIMEOUT_SECONDS = 30.0
 MAX_RETRIES = 2
 MAX_OUTPUT_TOKENS = 600
+MAX_ANSWER_OUTPUT_TOKENS = 900
 
 logger = structlog.get_logger()
 
@@ -46,6 +50,7 @@ class Prompt:
     version: str
     system: str
     user: str
+    max_output_tokens: int = MAX_OUTPUT_TOKENS
 
 
 class OpenAIProvider:
@@ -122,6 +127,18 @@ class OpenAIProvider:
             lambda output: check_fallback_meanings(output, request.word),
         )
 
+    async def answer_book_question(
+        self, request: AnswerBookQuestionRequest
+    ) -> AIResult[BookAnswerOutput]:
+        prompt = Prompt(
+            feature="answer_book_question",
+            version=answer_book_question.PROMPT_VERSION,
+            system=answer_book_question.SYSTEM_PROMPT,
+            user=answer_book_question.build_user_prompt(request),
+            max_output_tokens=MAX_ANSWER_OUTPUT_TOKENS,
+        )
+        return await self._run(prompt, BookAnswerOutput, check_book_answer)
+
     async def _run[Output: BaseModel](
         self, prompt: Prompt, schema: type[Output], check: Callable[[Output], None]
     ) -> AIResult[Output]:
@@ -134,7 +151,7 @@ class OpenAIProvider:
                 instructions=prompt.system,
                 input=prompt.user,
                 text_format=schema,
-                max_output_tokens=MAX_OUTPUT_TOKENS,
+                max_output_tokens=prompt.max_output_tokens,
                 store=False,
             )
             if response.usage is not None:

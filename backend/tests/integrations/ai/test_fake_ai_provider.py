@@ -1,9 +1,11 @@
 import pytest
 from app.integrations.ai.provider import (
     AIUnavailableError,
+    AnswerBookQuestionRequest,
     GenerateFallbackMeaningsRequest,
     SelectSenseRequest,
 )
+from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.ai.schemas.fallback_meanings import FallbackMeaningsOutput
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
 
@@ -38,3 +40,14 @@ async def test_fake_refuses_calls_it_was_not_configured_for() -> None:
 
     with pytest.raises(AssertionError, match="select_sense"):
         await fake.select_sense(REQUEST)
+
+
+async def test_fake_answers_a_book_question_with_the_configured_output() -> None:
+    output = BookAnswerOutput(answer="Yes.", found_in_text=False, cited_chunk_ids=[])
+    request = AnswerBookQuestionRequest("Q?", "ru", "B1", (), ())
+    fake = FakeAIProvider(book_answer=output)
+
+    result = await fake.answer_book_question(request)
+
+    assert result.value == output
+    assert fake.calls == [("answer_book_question", request)]

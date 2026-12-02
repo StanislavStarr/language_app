@@ -1,6 +1,12 @@
 from typing import get_args
 
 import pytest
+from app.integrations.ai.schemas.book_answer import (
+    MAX_ANSWER_LENGTH,
+    MAX_CITED_PASSAGES,
+    BookAnswerOutput,
+    check_book_answer,
+)
 from app.integrations.ai.schemas.fallback_meanings import (
     MAX_FALLBACK_MEANINGS,
     FallbackMeaning,
@@ -64,7 +70,13 @@ def schema_keywords(node: object) -> set[str]:
 
 @pytest.mark.parametrize(
     "model",
-    [SenseSelectionOutput, MeaningContentOutput, TranslationsOutput, FallbackMeaningsOutput],
+    [
+        SenseSelectionOutput,
+        MeaningContentOutput,
+        TranslationsOutput,
+        FallbackMeaningsOutput,
+        BookAnswerOutput,
+    ],
 )
 def test_schemas_sent_to_the_model_use_only_basic_keywords(model: type) -> None:
     schema = to_strict_json_schema(model)
@@ -281,3 +293,32 @@ def test_word_matching_uses_whole_words(text: str, words: list[str], expected: b
 )
 def test_short_russian_text_rule(text: str, expected: bool) -> None:
     assert is_short_russian_text(text, 60) is expected
+
+
+class TestBookAnswer:
+    def test_a_short_answer_with_citations_is_valid(self) -> None:
+        check_book_answer(
+            BookAnswerOutput(answer="She followed him.", found_in_text=True, cited_chunk_ids=[1])
+        )
+
+    def test_an_answer_without_citations_is_valid(self) -> None:
+        check_book_answer(
+            BookAnswerOutput(answer="Not in the text.", found_in_text=False, cited_chunk_ids=[])
+        )
+
+    @pytest.mark.parametrize("answer", ["", "   ", "x" * (MAX_ANSWER_LENGTH + 1)])
+    def test_an_empty_or_too_long_answer_is_refused(self, answer: str) -> None:
+        with pytest.raises(ValueError, match="answer"):
+            check_book_answer(
+                BookAnswerOutput(answer=answer, found_in_text=False, cited_chunk_ids=[])
+            )
+
+    def test_too_many_citations_are_refused(self) -> None:
+        with pytest.raises(ValueError, match="cited"):
+            check_book_answer(
+                BookAnswerOutput(
+                    answer="Yes.",
+                    found_in_text=True,
+                    cited_chunk_ids=list(range(MAX_CITED_PASSAGES + 1)),
+                )
+            )

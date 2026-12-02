@@ -30,7 +30,7 @@ vector top-20 и FTS top-20 с фильтром `end_position <= max_position`, 
 совпадении); RRF-слияние; запрос без FTS-совпадений.
 > Итог: `ChunkSearch.search(scopes, query_embedding, query_text)` в `book_qa/search.py`: vector top-20 и FTS top-20 (`websearch_to_tsquery('english')`, `ts_rank_cd`) в репозитории, слияние RRF (k = 60) и top-6 — чистая функция; параметры в настройках `RAG_*`. Область поиска — список `SearchScope(book_id, max_position)`, фильтр `end_position <= max_position` применяется в обоих запросах (задел под серии T5.6). Отклонение от плана: вместо одного метода репозитория `search_chunks` — три метода репозитория и сервис поиска. Для T5.4: HNSW фильтрует после выборки, поэтому при ранней позиции чтения векторный список может быть короче 20 (FTS и RRF это смягчают); если на evals это заметно, включить `hnsw.iterative_scan`.
 
-### T5.3 — Ответы на вопросы                                      ~4 ч   [ ]
+### T5.3 — Ответы на вопросы                                      ~4 ч   [x]
 
 **Контекст:** ARCHITECTURE.md §6.6; PRODUCT.md §6.8; skill `llm-feature`.
 **Сделать:** AI-фича `answer_book_question` (промпт с версией, схема `{answer, found_in_text,
@@ -39,6 +39,7 @@ cited_chunk_ids}`, язык и CEFR, последние 3 пары вопрос�
 `GET /books/{id}/questions`; книга не `ready` → `book_not_indexed` (в том числе когда у `ready`-книги нет чанков).
 **Тесты:** ссылки вне переданных чанков отбрасываются; `found_in_text = true` без ссылок →
 `false`; лимит; история.
+> Итог: AI-фича `answer_book_question` (промпт `answer_book_question-v1`, схема `{answer, found_in_text, cited_chunk_ids}`, лимит ответа 900 токенов, «Simple English» с CEFR из профиля или русский, последние 3 пары вопрос–ответ), `BookQuestionService` и эндпоинты `POST`/`GET /books/{id}/questions`, миграция 0012 `book_question`. Позиция чтения берётся только с сервера, поиск строгий (`end_position ≤ позиция`); ссылки сверяются с переданными чанками, лишние отбрасываются, без ссылок `found_in_text = false`; без чанков до позиции модель не вызывается. Отклонения: ссылки хранятся снимком `citations jsonb` вместо `cited_chunk_ids` (чанки пересоздаются при переиндексации; ARCHITECTURE §5.4 обновлён); `call_with_one_retry` переехал из `modules/lexicon` в `integrations/ai/calls.py`; эмбеддинг-провайдер добавлен в `app.state`; `created_at` — `clock_timestamp()`, чтобы порядок истории не зависел от транзакции. Проверено на реальной модели на демо-книге «Оз»; типы мобильного API перегенерированы. Для T5.4: ответы за пределами позиции («ловушки спойлера») и вопросы в начале книги (строгий фильтр).
 
 ### T5.4 — Eval «Спроси книгу»                                    ~4 ч   [ ]
 

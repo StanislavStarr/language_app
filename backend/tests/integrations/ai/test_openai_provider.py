@@ -15,6 +15,8 @@ from app.integrations.ai.provider import (
     AIInvalidOutputError,
     AIProviderError,
     AIUnavailableError,
+    AnswerBookQuestionRequest,
+    BookPassage,
     GenerateFallbackMeaningsRequest,
     GenerateMeaningContentRequest,
     SelectSenseRequest,
@@ -341,3 +343,44 @@ def test_a_translation_request_is_bounded() -> None:
         TranslateMeaningsRequest("bank", ())
     with pytest.raises(ValueError, match="meanings"):
         TranslateMeaningsRequest("bank", CANDIDATES * 11)
+
+
+BOOK_REQUEST = AnswerBookQuestionRequest(
+    question="Who did Alice follow?",
+    answer_style="en_simple",
+    cefr_level="A2",
+    passages=(BookPassage(5, "Down the hole", "Alice followed the White Rabbit."),),
+    history=(),
+)
+
+
+async def test_a_book_answer_is_returned_with_its_citations() -> None:
+    output = {"answer": "The White Rabbit.", "found_in_text": True, "cited_chunk_ids": [5]}
+
+    result = await build_provider(reply(output)).answer_book_question(BOOK_REQUEST)
+
+    assert result.value.cited_chunk_ids == [5]
+    assert result.prompt_version == "answer_book_question-v1"
+
+
+async def test_the_book_request_allows_a_longer_answer_than_the_other_features() -> None:
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        output = {"answer": "No.", "found_in_text": False, "cited_chunk_ids": []}
+        return httpx2.Response(200, json=responses_body(output))
+
+    await build_provider(handler).answer_book_question(BOOK_REQUEST)
+
+    body = json.loads(seen[0].content)
+    assert body["max_output_tokens"] == 900
+    assert body["store"] is False
+    assert '<passage id="5" chapter="Down the hole">' in body["input"]
+
+
+async def test_an_empty_book_answer_is_invalid_output() -> None:
+    output = {"answer": " ", "found_in_text": False, "cited_chunk_ids": []}
+
+    with pytest.raises(AIInvalidOutputError):
+        await build_provider(reply(output)).answer_book_question(BOOK_REQUEST)
