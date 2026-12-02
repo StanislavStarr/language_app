@@ -5,37 +5,30 @@ from uuid import UUID
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.integrations.ai.calls import call_with_one_retry
 from app.integrations.ai.provider import (
     AIProvider,
-    AnswerBookQuestionRequest,
-    AnswerStyle,
-    BookPassage,
     PastQuestion,
 )
-from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.embeddings.provider import EmbeddingError, EmbeddingProvider
-from app.modules.book_qa.constants import HISTORY_PAIRS, SNIPPET_CHARS
+from app.modules.book_qa.answering import (
+    Answer,
+    AnswerContext,
+    answer_from_passages,
+    no_passages_answer,
+)
+from app.modules.book_qa.constants import HISTORY_PAIRS
 from app.modules.book_qa.exceptions import BookNotIndexedError, BookQaUnavailableError
 from app.modules.book_qa.models import BookQuestion
 from app.modules.book_qa.reading import BookReading
 from app.modules.book_qa.repository import ChunkRepository, QuestionRepository
-from app.modules.book_qa.schemas import Citation, CitationData, QuestionCreate, QuestionResponse
+from app.modules.book_qa.schemas import Citation, QuestionCreate, QuestionResponse
 from app.modules.book_qa.search import ChunkSearch
 from app.modules.book_qa.search_types import ChunkHit, SearchScope
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
-from app.modules.users.enums import AnswerLanguage
 from app.modules.users.models import User
 
 logger = structlog.get_logger()
-
-NOT_FOUND_ANSWERS = {
-    AnswerLanguage.EN_SIMPLE: "I could not find the answer in the part of the book you have read.",
-    AnswerLanguage.RU: "В прочитанной части книги ответа нет.",  # noqa: RUF001
-}
-NO_MODEL = "none"
-NO_PROMPT = "none"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,17 +38,6 @@ class QuestionCollaborators:
     search: ChunkSearch
     embeddings: EmbeddingProvider | None
     ai: AIProvider | None
-
-
-@dataclass(frozen=True, slots=True)
-class Answer:
-    text: str
-    found_in_text: bool
-    citations: list[CitationData]
-    model: str
-    prompt_version: str
-    input_tokens: int
-    output_tokens: int
 
 
 class BookQuestionService:
@@ -125,61 +107,22 @@ class BookQuestionService:
         history: Sequence[BookQuestion],
     ) -> Answer:
         if not hits:
-            return Answer(
-                NOT_FOUND_ANSWERS[payload.answer_language], False, [], NO_MODEL, NO_PROMPT, 0, 0
-            )
+            return no_passages_answer(payload.answer_language)
         ai = self._ai
         if ai is None:
             raise BookQaUnavailableError
-        titles = await self._reading.chapter_titles([hit.chapter_id for hit in hits])
-        request = AnswerBookQuestionRequest(
+        context = AnswerContext(
             question=payload.question,
-            answer_style=answer_style(payload.answer_language),
+            language=payload.answer_language,
             cefr_level=user.cefr_level.value,
-            passages=tuple(
-                BookPassage(hit.id, titles.get(hit.chapter_id, ""), hit.text) for hit in hits
-            ),
-            history=tuple(PastQuestion(past.question, past.answer) for past in reversed(history)),
+            hits=hits,
+            titles=await self._reading.chapter_titles([hit.chapter_id for hit in hits]),
+            history=[PastQuestion(past.question, past.answer) for past in reversed(history)],
         )
-        result = await call_with_one_retry(
-            "answer_book_question", lambda: ai.answer_book_question(request)
-        )
-        if result is None:
+        answer = await answer_from_passages(ai, context)
+        if answer is None:
             raise BookQaUnavailableError
-        found, citations = verified_citations(result.value, hits, titles)
-        return Answer(
-            result.value.answer.strip(),
-            found,
-            citations,
-            result.model,
-            result.prompt_version,
-            result.usage.input_tokens,
-            result.usage.output_tokens,
-        )
-
-
-def answer_style(language: AnswerLanguage) -> AnswerStyle:
-    return "ru" if language == AnswerLanguage.RU else "en_simple"
-
-
-def verified_citations(
-    output: BookAnswerOutput, hits: Sequence[ChunkHit], titles: dict[int, str]
-) -> tuple[bool, list[CitationData]]:
-    by_id = {hit.id: hit for hit in hits}
-    cited = [
-        by_id[chunk_id] for chunk_id in dict.fromkeys(output.cited_chunk_ids) if chunk_id in by_id
-    ]
-    if not output.found_in_text or not cited:
-        return False, []
-    return True, [
-        CitationData(
-            chunk_id=hit.id,
-            chapter_title=titles.get(hit.chapter_id, ""),
-            paragraph_position=hit.start_position,
-            snippet=hit.text[:SNIPPET_CHARS],
-        )
-        for hit in cited
-    ]
+        return answer
 
 
 def to_response(record: BookQuestion) -> QuestionResponse:

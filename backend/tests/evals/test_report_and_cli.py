@@ -119,3 +119,30 @@ def test_a_prompt_version_becomes_a_safe_file_name_part() -> None:
         == "meaning_content-v1-judge-content-judge-v1"
     )
     assert slug("  Weird/Name?! ") == "weird-name"
+
+
+def test_a_metric_with_a_ceiling_passes_only_at_or_below_it() -> None:
+    assert Metric("leaks", 0.0, ceiling=0).passed is True
+    assert Metric("leaks", 1.0, ceiling=0).passed is False
+    assert Metric("leaks", 1.0).passed is None
+
+
+def test_the_markdown_shows_a_ceiling_and_the_variant() -> None:
+    report = replace(
+        sample_report(), metrics=[Metric("leaks", 1.0, ceiling=0)], variant="top_k=6, chunk<=400"
+    )
+
+    markdown = render_markdown(report, DAY, None)
+
+    assert "| leaks | 1.000 | <= 0 | BELOW TARGET |" in markdown
+    assert "- Variant: `top_k=6, chunk<=400`" in markdown
+
+
+def test_variants_of_one_prompt_get_separate_report_files(tmp_path: Path) -> None:
+    base = sample_report()
+
+    first = write_report(replace(base, variant="top_k=6"), DAY, None, tmp_path)
+    second = write_report(replace(base, variant="top_k=8"), DAY, None, tmp_path)
+
+    assert first != second
+    assert {path.name for path in tmp_path.iterdir()} == {first.name, second.name}

@@ -4,6 +4,7 @@ from app.modules.book_qa.chunker import (
     PARAGRAPH_SEPARATOR,
     SourceParagraph,
     chunk_book,
+    chunk_tokens,
     estimate_tokens,
 )
 from app.modules.book_qa.constants import MAX_CHUNK_TOKENS
@@ -94,3 +95,9 @@ def test_paragraphs_are_chunked_in_reading_order() -> None:
     chunks = chunk_book([paragraph(1, 20), paragraph(0, 20)])
 
     assert chunks[0].text.startswith("w0")
+
+
+def test_chunk_tokens_add_up_the_paragraphs_the_way_the_chunker_counts_them() -> None:
+    chunks = chunk_book([paragraph(position, 90) for position in range(12)])
+
+    assert all(chunk_tokens(chunk.text) <= MAX_CHUNK_TOKENS for chunk in chunks)

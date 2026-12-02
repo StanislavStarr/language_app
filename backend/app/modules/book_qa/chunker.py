@@ -26,6 +26,10 @@ def estimate_tokens(text: str) -> int:
     return round(len(text.split()) * TOKENS_PER_WORD)
 
 
+def chunk_tokens(chunk_text: str) -> int:
+    return sum(estimate_tokens(paragraph) for paragraph in chunk_text.split(PARAGRAPH_SEPARATOR))
+
+
 def chunk_book(paragraphs: Iterable[SourceParagraph]) -> list[Chunk]:
     ordered = sorted(paragraphs, key=lambda paragraph: paragraph.position)
     chunks: list[Chunk] = []

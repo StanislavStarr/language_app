@@ -80,6 +80,44 @@ def build_user_prompt(item: JudgeInput) -> str:
     return "\n".join(f"<{tag}>{prompt_text(value, limit)}</{tag}>" for tag, value, limit in fields)
 
 
+async def parse_verdict[Verdict: BaseModel](
+    client: AsyncOpenAI, model: str, system: str, user: str, schema: type[Verdict]
+) -> tuple[Verdict, AIUsage]:
+    try:
+        response = await client.responses.parse(
+            model=model,
+            instructions=system,
+            input=user,
+            text_format=schema,
+            max_output_tokens=JUDGE_MAX_OUTPUT_TOKENS,
+            store=False,
+        )
+    except ValidationError as error:
+        message = "the judge verdict did not pass validation"
+        raise AIInvalidOutputError(message) from error
+    except openai.OpenAIError as error:
+        message = "the judge request failed"
+        raise AIProviderError(message) from error
+    if response.output_parsed is None:
+        message = "the judge returned no parsable verdict"
+        raise AIInvalidOutputError(message)
+    usage = response.usage
+    return response.output_parsed, (
+        AIUsage(usage.input_tokens, usage.output_tokens) if usage else AIUsage(0, 0)
+    )
+
+
+def build_judge_client(settings: EvalSettings) -> tuple[AsyncOpenAI, str]:
+    model = settings.eval_judge_model or settings.openai_model
+    if settings.openai_api_key is None or not model:
+        message = "OPENAI_API_KEY and OPENAI_MODEL must be set"
+        raise AIProviderError(message)
+    client = AsyncOpenAI(
+        api_key=settings.openai_api_key.get_secret_value(), timeout=JUDGE_TIMEOUT_SECONDS
+    )
+    return client, model
+
+
 class OpenAIJudge:
     def __init__(self, client: AsyncOpenAI, model: str) -> None:
         self._client = client
@@ -91,36 +129,10 @@ class OpenAIJudge:
 
     @classmethod
     def from_settings(cls, settings: EvalSettings) -> "OpenAIJudge":
-        model = settings.eval_judge_model or settings.openai_model
-        if settings.openai_api_key is None or not model:
-            message = "OPENAI_API_KEY and OPENAI_MODEL must be set"
-            raise AIProviderError(message)
-        client = AsyncOpenAI(
-            api_key=settings.openai_api_key.get_secret_value(), timeout=JUDGE_TIMEOUT_SECONDS
-        )
-        return cls(client, model)
+        return cls(*build_judge_client(settings))
 
     async def judge(self, item: JudgeInput) -> JudgeResult:
-        try:
-            response = await self._client.responses.parse(
-                model=self._model,
-                instructions=SYSTEM_PROMPT,
-                input=build_user_prompt(item),
-                text_format=JudgeVerdict,
-                max_output_tokens=JUDGE_MAX_OUTPUT_TOKENS,
-                store=False,
-            )
-        except ValidationError as error:
-            message = "the judge verdict did not pass validation"
-            raise AIInvalidOutputError(message) from error
-        except openai.OpenAIError as error:
-            message = "the judge request failed"
-            raise AIProviderError(message) from error
-        if response.output_parsed is None:
-            message = "the judge returned no parsable verdict"
-            raise AIInvalidOutputError(message)
-        usage = response.usage
-        return JudgeResult(
-            response.output_parsed,
-            AIUsage(usage.input_tokens, usage.output_tokens) if usage else AIUsage(0, 0),
+        verdict, usage = await parse_verdict(
+            self._client, self._model, SYSTEM_PROMPT, build_user_prompt(item), JudgeVerdict
         )
+        return JudgeResult(verdict, usage)

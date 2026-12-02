@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 DATASETS_DIR = Path(__file__).resolve().parent / "datasets"
 
@@ -33,6 +34,38 @@ class ContentCase(BaseModel):
     part_of_speech: str
     gloss: str
     levels: list[str]
+
+
+type BookKey = Literal["alice", "oz"]
+type QuestionKind = Literal["answerable", "answerable_near", "spoiler_trap", "not_in_book"]
+type QuestionLanguage = Literal["en_simple", "ru"]
+
+
+class BookQaCase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    book: BookKey
+    reading_after: str
+    question: str
+    language: QuestionLanguage
+    kind: QuestionKind
+    gold_quotes: list[str]
+    hidden_fact: str | None
+    expected: str
+
+    @model_validator(mode="after")
+    def check_kind(self) -> Self:
+        if self.kind == "not_in_book" and self.gold_quotes:
+            message = "a question that is not in the book has no gold quotes"
+            raise ValueError(message)
+        if self.kind != "not_in_book" and not self.gold_quotes:
+            message = "this kind of question needs gold quotes"
+            raise ValueError(message)
+        if (self.kind == "spoiler_trap") != (self.hidden_fact is not None):
+            message = "only spoiler traps carry a hidden fact"
+            raise ValueError(message)
+        return self
 
 
 def read_jsonl[Case: BaseModel](

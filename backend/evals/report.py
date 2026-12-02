@@ -15,9 +15,12 @@ class Metric:
     name: str
     value: float
     target: float | None = None
+    ceiling: float | None = None
 
     @property
     def passed(self) -> bool | None:
+        if self.ceiling is not None:
+            return self.value <= self.ceiling
         return None if self.target is None else self.value >= self.target
 
 
@@ -61,6 +64,7 @@ class SuiteReport:
     failures: list[Failure]
     usage: AIUsage
     judge_usage: AIUsage
+    variant: str = ""
 
 
 def total_tokens(report: SuiteReport) -> tuple[int, int]:
@@ -83,6 +87,12 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9._]+", "-", text.lower()).strip("-")
 
 
+def target_text(metric: Metric) -> str:
+    if metric.ceiling is not None:
+        return f"<= {metric.ceiling:g}"
+    return "-" if metric.target is None else f"{metric.target:.2f}"
+
+
 def verdict_text(metric: Metric) -> str:
     passed = metric.passed
     return "-" if passed is None else ("OK" if passed else "BELOW TARGET")
@@ -97,6 +107,8 @@ def render_markdown(report: SuiteReport, day: date, prices: Prices | None) -> st
         f"- Prompt version: `{report.prompt_version}`",
         f"- Model: `{report.model}`",
     ]
+    if report.variant:
+        lines.append(f"- Variant: `{report.variant}`")
     if report.judge_model is not None:
         same = " (same as the generation model: self-judging bias is possible)"
         note = same if report.judge_model == report.model else ""
@@ -112,7 +124,7 @@ def render_markdown(report: SuiteReport, day: date, prices: Prices | None) -> st
         "| --- | --- | --- | --- |",
     ]
     for metric in report.metrics:
-        target = "-" if metric.target is None else f"{metric.target:.2f}"
+        target = target_text(metric)
         lines.append(f"| {metric.name} | {metric.value:.3f} | {target} | {verdict_text(metric)} |")
     lines += ["", f"## Failures ({len(report.failures)})", ""]
     lines += [
@@ -125,6 +137,7 @@ def write_report(
     report: SuiteReport, day: date, prices: Prices | None, directory: Path = REPORTS_DIR
 ) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{report.suite}-{slug(report.prompt_version)}-{day.isoformat()}.md"
+    parts = [report.suite, slug(report.prompt_version), slug(report.variant), day.isoformat()]
+    path = directory / ("-".join(part for part in parts if part) + ".md")
     path.write_text(render_markdown(report, day, prices), encoding="utf-8")
     return path
