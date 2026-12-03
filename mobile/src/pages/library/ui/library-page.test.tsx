@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Alert } from 'react-native';
 
@@ -241,5 +241,54 @@ describe('LibraryPage', () => {
     );
 
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('opens the series from the library', async () => {
+    installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [EMMA] },
+      'GET /api/v1/book-series': { status: 200, body: [] },
+    });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Серии' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/series');
+  });
+
+  it('marks the books that belong to a series', async () => {
+    installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [EMMA] },
+      'GET /api/v1/book-series': {
+        status: 200,
+        body: [
+          {
+            id: 's1',
+            title: 'Austen',
+            books: [{ id: 'b1', title: 'Emma', status: 'ready', volume: 2 }],
+          },
+        ],
+      },
+    });
+    await renderLibrary();
+
+    expect(await screen.findByText(/Серия «Austen», том 2/)).toBeOnTheScreen();
+  });
+
+  it('reloads the series after a book is deleted', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+    const backend = installFakeBackend({
+      'GET /api/v1/books': { status: 200, body: [EMMA] },
+      'GET /api/v1/book-series': { status: 200, body: [] },
+      'DELETE /api/v1/books/b1': { status: 204 },
+    });
+    await renderLibrary();
+
+    await fireEvent(await screen.findByRole('button', { name: /Emma/ }), 'longPress');
+
+    await waitFor(() => {
+      expect(backend.callsTo('GET /api/v1/book-series').length).toBeGreaterThan(1);
+    });
   });
 });

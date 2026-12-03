@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { isBookProcessing, useBook } from '@/entities/book';
+import { describeSearchScope, seriesOfBook, useSeriesList } from '@/entities/book-line';
 import { type AnswerLanguage, useCurrentUser } from '@/entities/user';
 import {
   type BookQuestion,
@@ -35,6 +36,7 @@ export function BookQaPage({ bookId }: Props) {
   const user = useCurrentUser();
   const ready = book.data?.status === 'ready';
   const history = useBookQuestions(bookId, ready);
+  const series = useSeriesList();
   const ask = useAskBook(bookId);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 
@@ -92,11 +94,11 @@ export function BookQaPage({ bookId }: Props) {
       setPendingQuestion(null);
     }
   };
-  const openCitation = (paragraphPosition: number) => {
-    router.push(`/books/${bookId}/read?position=${paragraphPosition}`);
+  const openCitation = (citedBookId: string, paragraphPosition: number) => {
+    router.push(`/books/${citedBookId}/read?position=${paragraphPosition}`);
   };
   const renderItem = ({ item }: { item: BookQuestion }) => (
-    <QuestionCard item={item} onOpenCitation={openCitation} />
+    <QuestionCard item={item} bookId={bookId} onOpenCitation={openCitation} />
   );
 
   return (
@@ -106,6 +108,11 @@ export function BookQaPage({ bookId }: Props) {
         keyboardVerticalOffset={KEYBOARD_OFFSET}
         style={styles.content}
       >
+        {series.data === undefined ? null : (
+          <AppText variant="caption" tone="muted">
+            {describeSearchScope(seriesOfBook(series.data, bookId))}
+          </AppText>
+        )}
         {history.data.length === 0 && pendingQuestion === null ? (
           <View style={styles.list}>
             <AppText tone="muted">

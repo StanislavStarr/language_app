@@ -7,23 +7,25 @@ import type { Citation } from '../model/types';
 
 type Props = {
   citation: Citation;
-  onOpen: (paragraphPosition: number) => void;
+  bookId: string;
+  onOpen: (bookId: string, paragraphPosition: number) => void;
 };
 
-export function CitationChip({ citation, onOpen }: Props) {
+export function CitationChip({ citation, bookId, onOpen }: Props) {
+  const label = citationLabel(citation, bookId);
   const { colors, radii } = useTheme();
 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Открыть фрагмент: ${citationLabel(citation)}`}
+      accessibilityLabel={`Открыть фрагмент: ${label}`}
       onPress={() => {
-        onOpen(citation.paragraph_position);
+        onOpen(citation.book_id ?? bookId, citation.paragraph_position);
       }}
       style={[styles.chip, { borderColor: colors.border, borderRadius: radii.md }]}
     >
       <AppText variant="caption" tone="muted">
-        {citationLabel(citation)}
+        {label}
       </AppText>
     </Pressable>
   );

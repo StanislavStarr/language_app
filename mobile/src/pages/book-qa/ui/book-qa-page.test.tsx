@@ -12,6 +12,7 @@ jest.mock('expo-router', () => ({
 
 const BOOK_URL = 'GET /api/v1/books/b1';
 const ME_URL = 'GET /api/v1/users/me';
+const SERIES_URL = 'GET /api/v1/book-series';
 const HISTORY_URL = 'GET /api/v1/books/b1/questions';
 const ASK_URL = 'POST /api/v1/books/b1/questions';
 const READY_BOOK = {
@@ -69,6 +70,7 @@ async function open(overrides: Routes = {}) {
   const backend = installFakeBackend({
     [BOOK_URL]: { status: 200, body: READY_BOOK },
     [ME_URL]: { status: 200, body: ME },
+    [SERIES_URL]: { status: 200, body: [] },
     [HISTORY_URL]: { status: 200, body: [OLD_QUESTION] },
     [ASK_URL]: { status: 201, body: NEW_ANSWER },
     ...overrides,
@@ -233,5 +235,60 @@ describe('BookQaPage', () => {
 
     expect(await screen.findByText('Ошибка на сервере. Попробуйте позже.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeOnTheScreen();
+  });
+
+  it('says where the answer is searched when the book is outside a series', async () => {
+    await open();
+
+    expect(await screen.findByText('Ищу только в прочитанной части этой книги.')).toBeOnTheScreen();
+  });
+
+  it('says that earlier volumes of the series are searched completely', async () => {
+    await open({
+      [SERIES_URL]: {
+        status: 200,
+        body: [
+          {
+            id: 's1',
+            title: 'Saga',
+            books: [
+              { id: 'b0', title: 'One', status: 'ready', volume: 1 },
+              { id: 'b1', title: 'Alice', status: 'ready', volume: 2 },
+            ],
+          },
+        ],
+      },
+    });
+
+    expect(
+      await screen.findByText(
+        'Серия «Saga»: ищу в том 1 «One» целиком и в прочитанной части этой книги.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens the earlier volume when a source comes from it', async () => {
+    await open({
+      [HISTORY_URL]: {
+        status: 200,
+        body: [
+          {
+            ...NEW_ANSWER,
+            citations: [
+              {
+                ...NEW_ANSWER.citations[0],
+                book_id: 'b0',
+                book_title: 'One',
+                paragraph_position: 4,
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    await fireEvent.press(await screen.findByRole('link'));
+
+    expect(mockPush).toHaveBeenCalledWith('/books/b0/read?position=4');
   });
 });

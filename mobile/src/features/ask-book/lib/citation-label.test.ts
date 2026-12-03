@@ -9,19 +9,34 @@ const citation = {
 
 describe('citationLabel', () => {
   it('joins the chapter and the start of the passage and flattens line breaks', () => {
-    expect(citationLabel({ ...citation, snippet: 'Alice was\n tired.' })).toBe(
+    expect(citationLabel({ ...citation, snippet: 'Alice was\n tired.' }, 'b1')).toBe(
       'Down the Rabbit-Hole: Alice was tired.',
     );
   });
 
   it('shortens long labels with an ellipsis', () => {
-    const label = citationLabel(citation);
+    const label = citationLabel(citation, 'b1');
 
     expect(label.length).toBeLessThanOrEqual(70);
     expect(label.endsWith('…')).toBe(true);
   });
 
   it('works without a chapter title', () => {
-    expect(citationLabel({ ...citation, chapter_title: '', snippet: 'Short.' })).toBe('Short.');
+    expect(citationLabel({ ...citation, chapter_title: '', snippet: 'Short.' }, 'b1')).toBe(
+      'Short.',
+    );
+  });
+
+  it('names the book when the source comes from another volume', () => {
+    const other = {
+      ...citation,
+      snippet: 'Short.',
+      chapter_title: 'One',
+      book_id: 'b2',
+      book_title: 'First',
+    };
+
+    expect(citationLabel(other, 'b1')).toBe('«First» · One: Short.');
+    expect(citationLabel(other, 'b2')).toBe('One: Short.');
   });
 });

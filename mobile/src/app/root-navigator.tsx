@@ -33,6 +33,14 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Вопросы к книге', headerBackTitle: 'Чтение' }}
         />
         <Stack.Screen
+          name="series/index"
+          options={{ headerShown: true, title: 'Серии', headerBackTitle: 'Библиотека' }}
+        />
+        <Stack.Screen
+          name="series/[seriesId]"
+          options={{ headerShown: true, title: 'Серия', headerBackTitle: 'Серии' }}
+        />
+        <Stack.Screen
           name="irregular-verbs"
           options={{ headerShown: true, title: 'Неправильные глаголы', headerBackTitle: 'Словарь' }}
         />

@@ -1,12 +1,19 @@
+import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
+
 import { useBooks } from '@/entities/book';
+import { seriesLabels, useSeriesList } from '@/entities/book-line';
 import { UploadBookButton } from '@/features/upload-book';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { BookList } from './book-list';
 
 export function LibraryPage() {
+  const router = useRouter();
   const { data: books, isPending, error, refetch, isRefetching } = useBooks();
+  const series = useSeriesList();
+  const labels = useMemo(() => seriesLabels(series.data ?? []), [series.data]);
 
   if (isPending && !error) {
     return <LoadingState />;
@@ -25,6 +32,13 @@ export function LibraryPage() {
     <Screen>
       <AppText variant="title">Библиотека</AppText>
       <UploadBookButton />
+      <Button
+        label="Серии"
+        variant="secondary"
+        onPress={() => {
+          router.push('/series');
+        }}
+      />
       {books.length === 0 ? (
         <EmptyState
           title="Библиотека пуста"
@@ -33,6 +47,7 @@ export function LibraryPage() {
       ) : (
         <BookList
           books={books}
+          seriesLabels={labels}
           refreshing={isRefetching}
           onRefresh={() => {
             void refetch();

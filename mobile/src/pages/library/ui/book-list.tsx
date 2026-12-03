@@ -11,13 +11,14 @@ type Props = {
   books: readonly Book[];
   refreshing: boolean;
   onRefresh: () => void;
+  seriesLabels: Readonly<Record<string, string>>;
 };
 
 function bookKey(book: Book): string {
   return book.id;
 }
 
-export function BookList({ books, refreshing, onRefresh }: Props) {
+export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) {
   const router = useRouter();
   const { mutate: deleteBook, error, isPending, reset } = useDeleteBook();
   const askToDelete = useCallback(
@@ -41,9 +42,14 @@ export function BookList({ books, refreshing, onRefresh }: Props) {
   );
   const renderBook = useCallback(
     ({ item }: { item: Book }) => (
-      <BookCard book={item} onPress={openBook} onLongPress={askToDelete} />
+      <BookCard
+        book={item}
+        onPress={openBook}
+        onLongPress={askToDelete}
+        seriesLabel={seriesLabels[item.id]}
+      />
     ),
-    [openBook, askToDelete],
+    [openBook, askToDelete, seriesLabels],
   );
 
   return (
@@ -55,6 +61,7 @@ export function BookList({ books, refreshing, onRefresh }: Props) {
         renderItem={renderBook}
         refreshing={refreshing}
         onRefresh={onRefresh}
+        extraData={seriesLabels}
       />
     </>
   );

@@ -7,10 +7,11 @@ import { CitationChip } from './citation-chip';
 
 type Props = {
   item: BookQuestion;
-  onOpenCitation: (paragraphPosition: number) => void;
+  bookId: string;
+  onOpenCitation: (bookId: string, paragraphPosition: number) => void;
 };
 
-export function QuestionCard({ item, onOpenCitation }: Props) {
+export function QuestionCard({ item, bookId, onOpenCitation }: Props) {
   const { colors, radii } = useTheme();
 
   return (
@@ -26,7 +27,12 @@ export function QuestionCard({ item, onOpenCitation }: Props) {
         )}
         <AppText tone={item.found_in_text ? 'default' : 'muted'}>{item.answer}</AppText>
         {item.citations.map((citation) => (
-          <CitationChip key={citation.chunk_id} citation={citation} onOpen={onOpenCitation} />
+          <CitationChip
+            key={citation.chunk_id}
+            citation={citation}
+            bookId={bookId}
+            onOpen={onOpenCitation}
+          />
         ))}
       </View>
     </View>

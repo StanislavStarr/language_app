@@ -12,12 +12,18 @@ type Props = {
   book: Book;
   onPress: (book: Book) => void;
   onLongPress: (book: Book) => void;
+  seriesLabel?: string;
 };
 
-export function BookCard({ book, onPress, onLongPress }: Props) {
+export function BookCard({ book, onPress, onLongPress, seriesLabel }: Props) {
   const { colors, radii, spacing } = useTheme();
   const summary = bookSummary(book);
-  const details = [book.author, book.format.toUpperCase(), book.is_demo ? 'Демо' : null]
+  const details = [
+    book.author,
+    book.format.toUpperCase(),
+    book.is_demo ? 'Демо' : null,
+    seriesLabel,
+  ]
     .filter(Boolean)
     .join(' · ');
 

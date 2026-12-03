@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { bookKeys } from '@/entities/book';
+import { seriesKeys } from '@/entities/book-line';
 import { apiClient, unwrap } from '@/shared/api';
 
 export function useDeleteBook() {
@@ -13,6 +14,11 @@ export function useDeleteBook() {
           params: { path: { book_id: bookId } },
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all() }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: bookKeys.all() }),
+        queryClient.invalidateQueries({ queryKey: seriesKeys.all() }),
+      ]);
+    },
   });
 }

@@ -10,6 +10,7 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   selected?: boolean;
+  accessibilityLabel?: string;
 };
 
 export function Button({
@@ -19,6 +20,7 @@ export function Button({
   disabled = false,
   loading = false,
   selected,
+  accessibilityLabel,
 }: Props) {
   const { colors, radii, spacing } = useTheme();
   const isPrimary = variant === 'primary';
@@ -27,7 +29,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading, selected }}
       disabled={inactive}
       onPress={onPress}

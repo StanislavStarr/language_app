@@ -28,7 +28,7 @@ const FOUND: BookQuestion = {
 
 describe('QuestionCard', () => {
   it('shows the question, the answer and a chip for every source', async () => {
-    await render(<QuestionCard item={FOUND} onOpenCitation={jest.fn()} />);
+    await render(<QuestionCard item={FOUND} bookId="b1" onOpenCitation={jest.fn()} />);
 
     expect(screen.getByText('Who did Alice follow?')).toBeOnTheScreen();
     expect(screen.getByText('She followed the White Rabbit.')).toBeOnTheScreen();
@@ -38,7 +38,7 @@ describe('QuestionCard', () => {
 
   it('opens the book at the paragraph of the pressed source', async () => {
     const onOpen = jest.fn();
-    await render(<QuestionCard item={FOUND} onOpenCitation={onOpen} />);
+    await render(<QuestionCard item={FOUND} bookId="b1" onOpenCitation={onOpen} />);
 
     const [, second] = screen.getAllByRole('link');
     if (second === undefined) {
@@ -46,7 +46,7 @@ describe('QuestionCard', () => {
     }
     await fireEvent.press(second);
 
-    expect(onOpen).toHaveBeenCalledWith(30);
+    expect(onOpen).toHaveBeenCalledWith('b1', 30);
   });
 
   it('says so when the read part of the book has no answer', async () => {
@@ -56,9 +56,32 @@ describe('QuestionCard', () => {
       found_in_text: false,
       citations: [],
     };
-    await render(<QuestionCard item={missing} onOpenCitation={jest.fn()} />);
+    await render(<QuestionCard item={missing} bookId="b1" onOpenCitation={jest.fn()} />);
 
     expect(screen.getByText('В прочитанной части ответа нет')).toBeOnTheScreen();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('opens the book of a source that comes from an earlier volume', async () => {
+    const onOpen = jest.fn();
+    const fromEarlier: BookQuestion = {
+      ...FOUND,
+      citations: [
+        {
+          chunk_id: 3,
+          chapter_title: 'The Stone',
+          paragraph_position: 8,
+          snippet: 'He found the stone.',
+          book_id: 'b0',
+          book_title: 'Volume One',
+        },
+      ],
+    };
+    await render(<QuestionCard item={fromEarlier} bookId="b1" onOpenCitation={onOpen} />);
+
+    expect(screen.getByText(/Volume One/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link'));
+
+    expect(onOpen).toHaveBeenCalledWith('b0', 8);
   });
 });
