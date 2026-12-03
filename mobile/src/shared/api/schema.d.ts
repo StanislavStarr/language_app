@@ -507,6 +507,11 @@ export interface components {
      * @enum {string}
      */
     AnswerLanguage: 'en_simple' | 'ru';
+    /**
+     * AnswerLanguageChoice
+     * @enum {string}
+     */
+    AnswerLanguageChoice: 'auto' | 'en_simple' | 'ru';
     /** Body_upload_book_api_v1_books_post */
     Body_upload_book_api_v1_books_post: {
       /** File */
@@ -870,7 +875,8 @@ export interface components {
     };
     /** QuestionCreate */
     QuestionCreate: {
-      answer_language: components['schemas']['AnswerLanguage'];
+      /** @default auto */
+      answer_language?: components['schemas']['AnswerLanguageChoice'];
       /** Question */
       question: string;
     };

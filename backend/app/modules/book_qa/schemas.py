@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, StringConstraints
 
 from app.modules.book_qa.constants import QUESTION_MAX_LENGTH
+from app.modules.book_qa.language import AnswerLanguageChoice
 from app.modules.users.enums import AnswerLanguage
 
 
@@ -21,7 +22,7 @@ class QuestionCreate(BaseModel):
     question: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=QUESTION_MAX_LENGTH)
     ]
-    answer_language: AnswerLanguage
+    answer_language: AnswerLanguageChoice = AnswerLanguageChoice.AUTO
 
 
 class Citation(BaseModel):

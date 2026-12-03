@@ -4,7 +4,6 @@ import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'reac
 
 import { isBookProcessing, useBook } from '@/entities/book';
 import { describeSearchScope, seriesOfBook, useSeriesList } from '@/entities/book-line';
-import { type AnswerLanguage, useCurrentUser } from '@/entities/user';
 import {
   type BookQuestion,
   PendingQuestion,
@@ -33,21 +32,19 @@ type Props = {
 export function BookQaPage({ bookId }: Props) {
   const router = useRouter();
   const book = useBook(bookId);
-  const user = useCurrentUser();
   const ready = book.data?.status === 'ready';
   const history = useBookQuestions(bookId, ready);
   const series = useSeriesList();
   const ask = useAskBook(bookId);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 
-  if (book.data === undefined || user.data === undefined) {
-    const error = book.error ?? user.error;
+  if (book.data === undefined) {
+    const error = book.error;
     return error ? (
       <ErrorState
         message={getErrorMessage(error)}
         onRetry={() => {
           void book.refetch();
-          void user.refetch();
         }}
       />
     ) : (
@@ -83,10 +80,10 @@ export function BookQaPage({ bookId }: Props) {
     );
   }
 
-  const submit = async (question: string, answerLanguage: AnswerLanguage) => {
+  const submit = async (question: string) => {
     setPendingQuestion(question);
     try {
-      await ask.mutateAsync({ question, answerLanguage });
+      await ask.mutateAsync(question);
       return true;
     } catch {
       return false;
@@ -136,11 +133,7 @@ export function BookQaPage({ bookId }: Props) {
           />
         )}
         {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
-        <QuestionComposer
-          defaultLanguage={user.data.answer_language}
-          busy={pendingQuestion !== null}
-          onSubmit={submit}
-        />
+        <QuestionComposer busy={pendingQuestion !== null} onSubmit={submit} />
       </KeyboardAvoidingView>
     </Screen>
   );

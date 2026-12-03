@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
@@ -11,7 +11,6 @@ jest.mock('expo-router', () => ({
 }));
 
 const BOOK_URL = 'GET /api/v1/books/b1';
-const ME_URL = 'GET /api/v1/users/me';
 const SERIES_URL = 'GET /api/v1/book-series';
 const HISTORY_URL = 'GET /api/v1/books/b1/questions';
 const ASK_URL = 'POST /api/v1/books/b1/questions';
@@ -28,14 +27,6 @@ const READY_BOOK = {
   is_demo: false,
   paragraph_position: 40,
   progress_percent: 40,
-};
-const ME = {
-  id: 'u1',
-  native_language_id: 2,
-  learning_language_id: 1,
-  cefr_level: 'B1',
-  answer_language: 'ru',
-  onboarding_completed_at: '2026-12-01T10:00:00Z',
 };
 const OLD_QUESTION = {
   id: 'q0',
@@ -69,7 +60,6 @@ type Routes = Record<string, { status: number; body?: unknown }>;
 async function open(overrides: Routes = {}) {
   const backend = installFakeBackend({
     [BOOK_URL]: { status: 200, body: READY_BOOK },
-    [ME_URL]: { status: 200, body: ME },
     [SERIES_URL]: { status: 200, body: [] },
     [HISTORY_URL]: { status: 200, body: [OLD_QUESTION] },
     [ASK_URL]: { status: 201, body: NEW_ANSWER },
@@ -107,15 +97,13 @@ describe('BookQaPage', () => {
     expect(await screen.findByText(/Спросите про сюжет/)).toBeOnTheScreen();
   });
 
-  it('asks in the language of the profile and shows the answer with its sources', async () => {
+  it('asks without choosing a language and shows the answer with its sources', async () => {
     const backend = await open();
 
     await ask('Who did Alice follow?');
 
     expect(await screen.findByText('She followed the White Rabbit.')).toBeOnTheScreen();
-    expect(backend.callsTo(ASK_URL)).toEqual([
-      { question: 'Who did Alice follow?', answer_language: 'ru' },
-    ]);
+    expect(backend.callsTo(ASK_URL)).toEqual([{ question: 'Who did Alice follow?' }]);
     expect(screen.getByLabelText('Вопрос по прочитанной части').props.value).toBe('');
     expect(screen.getByText('Who is Dinah?')).toBeOnTheScreen();
   });
@@ -131,19 +119,6 @@ describe('BookQaPage', () => {
       'She followed the White Rabbit.',
       'Dinah is the cat.',
     ]);
-  });
-
-  it('sends the language chosen with the switch', async () => {
-    const backend = await open();
-
-    await fireEvent.press(await screen.findByRole('button', { name: 'Simple English' }));
-    await ask('Who is she?');
-
-    await waitFor(() => {
-      expect(backend.callsTo(ASK_URL)).toEqual([
-        { question: 'Who is she?', answer_language: 'en_simple' },
-      ]);
-    });
   });
 
   it('shows a waiting indicator until the answer arrives', async () => {

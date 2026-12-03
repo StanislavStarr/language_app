@@ -18,6 +18,7 @@ from app.modules.book_qa.answering import (
 )
 from app.modules.book_qa.constants import HISTORY_PAIRS
 from app.modules.book_qa.exceptions import BookNotIndexedError, BookQaUnavailableError
+from app.modules.book_qa.language import resolve_answer_language
 from app.modules.book_qa.models import BookQuestion
 from app.modules.book_qa.reading import BookReading, EarlierVolumes, ReadingContext, Volume
 from app.modules.book_qa.repository import ChunkRepository, QuestionRepository
@@ -27,6 +28,7 @@ from app.modules.book_qa.search import ChunkSearch
 from app.modules.book_qa.search_types import ChunkHit, SearchScope
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
+from app.modules.users.enums import AnswerLanguage
 from app.modules.users.models import User
 
 logger = structlog.get_logger()
@@ -46,6 +48,12 @@ class QuestionCollaborators:
 class BookNames:
     current: UUID
     titles: dict[UUID, str]
+
+
+@dataclass(frozen=True, slots=True)
+class Asked:
+    question: str
+    language: AnswerLanguage
 
 
 class BookQuestionService:
@@ -76,13 +84,17 @@ class BookQuestionService:
         hits = await self._find_passages(scopes, payload.question)
         history = await self._questions.latest(user.id, book_id, HISTORY_PAIRS)
         names = BookNames(book_id, book_titles(context, volumes))
-        answer = await self._answer(user, payload, hits, history, names)
+        language = resolve_answer_language(
+            payload.question, payload.answer_language, user.answer_language
+        )
+        asked = Asked(payload.question, language)
+        answer = await self._answer(user, asked, hits, history, names)
         record = BookQuestion(
             user_id=user.id,
             book_id=book_id,
             question=payload.question,
             answer=answer.text,
-            answer_language=payload.answer_language,
+            answer_language=language,
             reading_position=context.position,
             citations=answer.citations,
             found_in_text=answer.found_in_text,
@@ -114,19 +126,19 @@ class BookQuestionService:
     async def _answer(
         self,
         user: User,
-        payload: QuestionCreate,
+        asked: Asked,
         hits: Sequence[ChunkHit],
         history: Sequence[BookQuestion],
         names: BookNames,
     ) -> Answer:
         if not hits:
-            return no_passages_answer(payload.answer_language)
+            return no_passages_answer(asked.language)
         ai = self._ai
         if ai is None:
             raise BookQaUnavailableError
         context = AnswerContext(
-            question=payload.question,
-            language=payload.answer_language,
+            question=asked.question,
+            language=asked.language,
             cefr_level=user.cefr_level.value,
             hits=hits,
             titles=await self._reading.chapter_titles([hit.chapter_id for hit in hits]),
