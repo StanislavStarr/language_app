@@ -10,6 +10,7 @@ export default defineConfig([
       './src/features/manage-series/**',
       './src/features/upload-book/**',
       './src/features/delete-book/**',
+      './src/features/delete-account/**',
       './src/features/reader-settings/**',
       './src/features/save-reading-progress/**',
       './src/widgets/reader-view/**',

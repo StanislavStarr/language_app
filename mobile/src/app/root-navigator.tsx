@@ -53,6 +53,10 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
         />
         <Stack.Screen
+          name="about"
+          options={{ headerShown: true, title: 'О приложении', headerBackTitle: 'Профиль' }}
+        />
+        <Stack.Screen
           name="word/[itemId]"
           options={{ headerShown: true, title: 'Карточка слова', headerBackTitle: 'Назад' }}
         />

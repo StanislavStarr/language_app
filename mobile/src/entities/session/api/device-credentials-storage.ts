@@ -1,4 +1,4 @@
-import { getItemAsync, setItemAsync } from 'expo-secure-store';
+import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
 import { z } from 'zod';
 
 import {
@@ -42,4 +42,8 @@ function parseJson(raw: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+export async function deleteDeviceCredentials(): Promise<void> {
+  await deleteItemAsync(DEVICE_CREDENTIALS_STORAGE_KEY);
 }

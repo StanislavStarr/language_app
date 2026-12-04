@@ -47,6 +47,10 @@ class UserService:
         await self._repository.add(user)
         return user
 
+    async def delete_account(self, user: User) -> None:
+        await self._repository.delete(user.id)
+        await self._session.commit()
+
     async def update_profile(self, user: User, payload: UserUpdate) -> User:
         if payload.cefr_level is not None:
             user.cefr_level = payload.cefr_level

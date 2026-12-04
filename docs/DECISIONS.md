@@ -254,7 +254,14 @@ Project Gutenberg (лицензия, примечание об изданиях,
 ## ADR-018 — Исключение `fsd/insignificant-slice` для библиотеки книг
 
 - Статус: принято (T3.7).
-- Решение: в `mobile/steiger.config.ts` правило `fsd/insignificant-slice` отключено для `entities/book`, `features/upload-book`, `features/delete-book`, `features/save-reading-progress`, `features/reader-settings`, `widgets/reader-view`, `widgets/word-lookup-sheet`, `widgets/study-introduction`, `widgets/study-matching`, `widgets/study-answer`, `widgets/study-verbs`, `features/ask-book`, `features/manage-series`: их использует одна страница (`pages/library` или `pages/reader`), но план выделяет их как отдельные слайсы.
+- Решение: в `mobile/steiger.config.ts` правило `fsd/insignificant-slice` отключено для `entities/book`, `features/upload-book`, `features/delete-book`, `features/save-reading-progress`, `features/reader-settings`, `widgets/reader-view`, `widgets/word-lookup-sheet`, `widgets/study-introduction`, `widgets/study-matching`, `widgets/study-answer`, `widgets/study-verbs`, `features/ask-book`, `features/manage-series`, `features/delete-account` (T6.2): их использует одна страница (`pages/library`, `pages/reader` или `pages/profile`), но план выделяет их как отдельные слайсы.
 - Последствия: `entities/book` и `features/reader-settings` получат второго потребителя в T3.10–T3.11 — тогда убрать исключения для них; исключение для `entities/study-session` снято в T4.4 (второй потребитель — `features/start-study-session`). `upload-book` и `delete-book` останутся с одним потребителем; при необходимости слить их в `pages/library`.
 
 - Слайс сущности «серия книг» называется `entities/book-line`: правило steiger `fsd/inconsistent-naming` требует единственного числа, а у слова `series` оно совпадает с множественным.
+
+## ADR-019 — Удаление аккаунта: каскад в БД и новый анонимный пользователь
+
+- Статус: принято (T6.2).
+- Решение: `DELETE /users/me` удаляет только строку `user`; все личные данные уходят каскадом БД (`ON DELETE CASCADE`) в одной транзакции. Токен после удаления перестаёт работать, потому что `authenticate` ищет пользователя в БД. Клиент стирает device-учётные данные, создаёт новые (`install_id` меняется) и входит как новый пользователь, поэтому onboarding проходит заново.
+- Защита от забытого каскада: тест обходит метаданные SQLAlchemy и проверяет, что любая таблица, зависящая от `user` (в том числе через `book` и `study_session`), достижима по цепочке каскадных внешних ключей.
+- Последствия: запрос того же пользователя, начатый в момент удаления, может получить ошибку целостности (500) — записано в `docs/backlog.md`.

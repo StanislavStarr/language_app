@@ -1,13 +1,17 @@
+import { useRouter } from 'expo-router';
+
 import { AnswerLanguagePicker, CefrLevelPicker, type UserProfile } from '@/entities/user';
+import { DeleteAccountButton } from '@/features/delete-account';
 import { useUpdateProfile } from '@/features/update-profile';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, FormError, Screen } from '@/shared/ui';
+import { AppText, Button, FormError, Screen } from '@/shared/ui';
 
 type Props = {
   user: UserProfile;
 };
 
 export function ProfileForm({ user }: Props) {
+  const router = useRouter();
   const { mutate, isPending, error } = useUpdateProfile();
 
   return (
@@ -28,6 +32,14 @@ export function ProfileForm({ user }: Props) {
         disabled={isPending}
       />
       {error ? <FormError message={getErrorMessage(error)} /> : null}
+      <Button
+        label="О приложении"
+        variant="secondary"
+        onPress={() => {
+          router.push('/about');
+        }}
+      />
+      <DeleteAccountButton />
     </Screen>
   );
 }

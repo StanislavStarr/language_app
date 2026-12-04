@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
 from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import RateLimitedUser
@@ -23,3 +23,8 @@ async def update_me(
 ) -> UserResponse:
     updated = await service.update_profile(user, payload)
     return UserResponse.model_validate(updated)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(user: RateLimitedUser, service: UserServiceDep) -> None:
+    await service.delete_account(user)
