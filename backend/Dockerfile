@@ -14,8 +14,10 @@ WORKDIR /app
 RUN useradd --system --uid 10001 --no-create-home appuser
 
 COPY --from=builder /app/.venv /app/.venv
+COPY alembic.ini start.sh ./
+COPY alembic ./alembic
 COPY app ./app
 
 USER appuser
 EXPOSE 8000
-CMD ["fastapi", "run", "app/main.py", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/start.sh"]

@@ -608,6 +608,8 @@ backend/evals/
 | Mobile | `npx expo start`, Expo Go в той же Wi-Fi, API по LAN-IP | APK через EAS Build (`preview`), iOS — Expo Go |
 | Конфиг | `backend/.env`, `mobile/.env` | переменные Render, `EXPO_PUBLIC_API_URL` в `eas.json` |
 
+Пошаговая инструкция по Neon и Render: `docs/deploy.md`.
+
 - Render усыпляет сервис через 15 минут простоя; пробуждение ~1 минута. Клиент показывает
   «Сервер просыпается…» и ретраит `/health`. Внешний пинг `/health` раз в 10 минут (cron-job.org)
   держит сервис активным в пределах 750 бесплатных часов.

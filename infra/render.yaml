@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: english-reader-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: JOBS_RUN_IN_PROCESS
+        value: "true"
+      - key: JOBS_WORKER_CONCURRENCY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: DAILY_LIMIT_AI_LOOKUP
+        value: "100"
+      - key: DAILY_LIMIT_BOOK_QUESTION
+        value: "30"
+      - key: DAILY_LIMIT_BOOK_UPLOAD
+        value: "5"
+      - key: AI_DAILY_TOKEN_BUDGET
+        value: "500000"

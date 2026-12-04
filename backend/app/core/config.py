@@ -2,11 +2,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_JWT_SECRET = "local-development-only-jwt-secret-change-me"  # noqa: S105
+
+POSTGRES_URL_PREFIXES = ("postgres://", "postgresql://")
+PSYCOPG_URL_PREFIX = "postgresql+psycopg://"
 
 type AppEnv = Literal["local", "test", "production"]
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
@@ -36,6 +39,14 @@ class Settings(BaseSettings):
     rag_top_k: int = Field(default=6, ge=1)
     jobs_run_in_process: bool = True
     jobs_worker_concurrency: int = Field(default=2, ge=1)
+
+    @field_validator("database_url")
+    @classmethod
+    def use_the_psycopg_driver(cls, value: str) -> str:
+        for prefix in POSTGRES_URL_PREFIXES:
+            if value.startswith(prefix):
+                return PSYCOPG_URL_PREFIX + value.removeprefix(prefix)
+        return value
 
     @model_validator(mode="after")
     def require_custom_jwt_secret_in_production(self) -> Self:

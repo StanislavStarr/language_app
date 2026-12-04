@@ -36,7 +36,7 @@
 вся логика в `lib` покрыта; прогон тестов 3 раза подряд без флейков. Subagent `test-engineer`.
 > Итог: покрытие строк: `lexicon` 99%, `books` 98%, `book_qa` 99%, `study` 100% (всего по backend 98,8%); прежние заниженные цифры были артефактом измерения — без `concurrency = ["greenlet", "thread"]` код после `await` SQLAlchemy не учитывался. Добавлены `pytest-cov`, `make backend-coverage` (порог 80% на четыре сервиса) и тесты на поведение (перевод и контент значения, сборка провайдеров, каталог глаголов, lifespan, источники лексем); mobile: тесты для `verb-answers`, `stage-flow`, `create-verb-state`, `use-keyboard-visible`, покрытие `lib` 99,2% строк. Три прогона подряд обеих проверок (backend 1024, mobile 673) без флейков.
 
-### T6.5 — Деплой backend                                          ~4 ч   [ ]
+### T6.5 — Деплой backend                                          ~4 ч   [~]
 
 **Контекст:** ARCHITECTURE.md §12; DECISIONS ADR-009.
 **Сделать:** Neon (проект, база, `DATABASE_URL`); `alembic upgrade head` в Neon; импорт лексикона,
