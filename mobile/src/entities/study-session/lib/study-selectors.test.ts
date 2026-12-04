@@ -58,3 +58,12 @@ describe('study selectors', () => {
     expect(canAdvance(createStudyState(studySession({ status: 'completed' })))).toBe(false);
   });
 });
+
+describe('study selectors on a session without words', () => {
+  it('has no current word and expects nothing', () => {
+    const empty = createStudyState(studySession({ items: [], matching_order: [] }));
+
+    expect(currentWord(empty)).toBeNull();
+    expect(expectedAnswer({ ...empty, stage: 'definition' })).toBeNull();
+  });
+});

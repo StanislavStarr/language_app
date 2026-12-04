@@ -1,7 +1,7 @@
 COMPOSE := docker compose -f infra/docker-compose.yml
 OPENAPI_FILE := backend/openapi.json
 
-.PHONY: up down db-reset backend-dev backend-check backend-fix migrate migration \
+.PHONY: up down db-reset backend-dev backend-check backend-coverage backend-fix migrate migration \
 	mobile-dev mobile-check api-types
 
 up:
@@ -19,6 +19,9 @@ backend-dev:
 
 backend-check:
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest
+
+backend-coverage:
+	cd backend && uv run pytest --cov=app --cov-report=json:coverage.json -q && uv run python -m scripts.check_module_coverage
 
 backend-fix:
 	cd backend && uv run ruff format . && uv run ruff check --fix .

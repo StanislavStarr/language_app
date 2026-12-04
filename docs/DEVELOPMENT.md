@@ -36,6 +36,7 @@
 | --- | --- |
 | `make backend-dev` | FastAPI с автоперезагрузкой на :8000 |
 | `make backend-check` | ruff check, ruff format --check, mypy, pytest |
+| `make backend-coverage` | pytest с покрытием; падает, если `lexicon`, `books`, `book_qa` или `study` ниже 80% строк (`concurrency = ["greenlet", "thread"]` в `pyproject.toml` нужен, иначе код после `await` SQLAlchemy не учитывается) |
 | `make backend-fix` | ruff format и ruff check --fix |
 | `make migrate` | `alembic upgrade head` |
 | `make migration name=add_book_chunk` | Автогенерация миграции (результат прочитать и поправить) |
