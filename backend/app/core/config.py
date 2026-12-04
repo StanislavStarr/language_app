@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     daily_limit_ai_lookup: int = Field(default=100, ge=1)
     daily_limit_book_question: int = Field(default=30, ge=1)
     daily_limit_book_upload: int = Field(default=5, ge=1)
+    ai_daily_token_budget: int = Field(default=500_000, ge=1)
     rate_limit_per_minute: int = Field(default=60, ge=1)
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None

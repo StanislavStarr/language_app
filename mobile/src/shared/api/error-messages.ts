@@ -43,6 +43,8 @@ const ERROR_MESSAGES = {
   study_session_not_found: 'Занятие не найдено.',
   study_session_not_active: 'Это занятие уже закончено или заменено новым.',
   invalid_study_progress: 'Не удалось сохранить прогресс занятия.',
+  chapter_not_found: 'Глава не найдена.',
+  invalid_progress_position: 'Не удалось сохранить место чтения.',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_MESSAGES;

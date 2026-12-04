@@ -162,7 +162,7 @@ jobs (Procrastinate) → service
 | `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `onboarding_completed_at?` | |
 | `auth_identity` | `id`, `user_id`, `provider` (`device`), `external_id`, `secret_hash?` | unique (`provider`, `external_id`) |
 | `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
-| `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
+| `ai_daily_tokens` | `day date`, `tokens bigint` | PK (`day`); глобальный счётчик токенов OpenAI за сутки UTC || `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
 
 ### 5.2. Лексикон (общие данные)
 
@@ -587,8 +587,9 @@ backend/evals/
 - Лимиты длины на все входы (Pydantic). Файл книги ≤ 10 МБ, распакованный EPUB ≤ 50 МБ.
 - Суточные лимиты на пользователя: `ai_lookup` 100, `book_question` 30, `book_upload` 5;
   не больше 20 книг на пользователя.
-- Глобальный суточный предохранитель по токенам OpenAI (`AI_DAILY_TOKEN_BUDGET`): при превышении
-  AI-функции временно отключаются и возвращают код `ai_temporarily_unavailable`.
+- Глобальный суточный предохранитель по токенам OpenAI (`AI_DAILY_TOKEN_BUDGET`, по умолчанию 500 000; сутки по UTC, счётчик в таблице `ai_daily_tokens`): `BudgetedAIProvider` оборачивает `AIProvider`, поэтому бюджет действует на все AI-функции и задачи. Проверка идёт перед вызовом, расход (вход + выход) записывается после; при превышении вызов даёт `AIUnavailableError`, то есть тот же путь, что при сбое OpenAI: подсказки значений пропадают, добавление слов продолжает работать, вопросы к книге получают `ai_temporarily_unavailable` (503). Параллельные вызовы могут немного превысить бюджет; при ошибке БД бюджет не блокирует AI. Эмбеддинги в бюджет не входят.
+- Список кодов ошибок для клиента генерируется `make api-types` в `mobile/src/shared/api/error-codes.json`; тест backend ловит устаревший файл, тест mobile требует текст для каждого кода.
+- Сторож лимитов: тест `tests/core/test_input_limits.py` обходит OpenAPI и требует `maxLength`/`maxItems` у всех текстовых входов. Параметры SQL скрыты в ошибках (`hide_parameters=True`), чтобы тексты вопросов и контекст не попадали в логи.
 - Частота запросов: 60 в минуту на пользователя (in-memory, допустимо при одном инстансе);
   применяется зависимостью `RateLimitedUser` вместо `CurrentUser`. Суточные лимиты и частота
   настраиваются через `DAILY_LIMIT_*` и `RATE_LIMIT_PER_MINUTE`; сутки считаются по UTC.

@@ -11,6 +11,7 @@ from app.modules.vocabulary.constants import (
     DEFAULT_PAGE_SIZE,
     MAX_COLLECTIONS_PER_ITEM,
     MAX_CONTEXT_TRANSLATION_LENGTH,
+    MAX_CURSOR_LENGTH,
     MAX_PAGE_SIZE,
     MAX_PERSONAL_NOTE_LENGTH,
     MAX_SOURCE_CONTEXT_LENGTH,
@@ -44,7 +45,7 @@ class VocabularyListQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     collection_id: UUID | None = None
-    cursor: str | None = None
+    cursor: str | None = Field(default=None, max_length=MAX_CURSOR_LENGTH)
     limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
 
 

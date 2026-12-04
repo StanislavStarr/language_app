@@ -4,7 +4,11 @@ from collections.abc import Callable
 import httpx2
 import pytest
 from app.core.config import Settings
-from app.integrations.embeddings.openai_embeddings import OpenAIEmbeddingProvider
+from app.integrations.embeddings.openai_embeddings import (
+    MAX_RETRIES,
+    REQUEST_TIMEOUT_SECONDS,
+    OpenAIEmbeddingProvider,
+)
 from app.integrations.embeddings.provider import (
     EMBEDDING_BATCH_SIZE,
     EMBEDDING_DIMENSIONS,
@@ -130,3 +134,13 @@ def test_the_provider_needs_an_api_key() -> None:
         Settings(openai_api_key=SecretStr("k"), _env_file=None)
     )
     assert isinstance(provider, OpenAIEmbeddingProvider)
+
+
+def test_the_client_uses_the_documented_timeout_and_retries() -> None:
+    provider = OpenAIEmbeddingProvider.from_settings(
+        Settings(openai_api_key=SecretStr("k"), _env_file=None)
+    )
+
+    client = provider._client
+    assert client.timeout == REQUEST_TIMEOUT_SECONDS
+    assert client.max_retries == MAX_RETRIES

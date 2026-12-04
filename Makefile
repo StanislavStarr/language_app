@@ -37,5 +37,5 @@ mobile-check:
 	cd mobile && npx tsc --noEmit && npx eslint . && npx steiger ./src && npx jest
 
 api-types:
-	cd backend && uv run python -m scripts.export_openapi
+	cd backend && uv run python -m scripts.export_openapi && uv run python -m scripts.export_error_codes
 	cd mobile && npm run api:generate
