@@ -71,3 +71,14 @@ async def complete_study_session(
     session_id: UUID, user: RateLimitedUser, service: StudyServiceDep
 ) -> StudyCompletionResponse:
     return await service.complete(user, session_id)
+
+
+@router.post(
+    "/{session_id}/abandon",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorResponse}},
+)
+async def abandon_study_session(
+    session_id: UUID, user: RateLimitedUser, service: StudyServiceDep
+) -> None:
+    await service.abandon(user, session_id)

@@ -6,11 +6,10 @@ import {
   isEnrichmentInProgress,
   type VocabularyItem,
 } from '@/entities/vocabulary-item';
+import { confirmDeleteWord, useDeleteWord } from '@/features/delete-word';
 import { getErrorMessage } from '@/shared/api';
 import { AppText, Button, FormError, Screen } from '@/shared/ui';
 
-import { useDeleteWord } from '../api/use-delete-word';
-import { confirmDeleteWord } from './confirm-delete-word';
 import { PersonalNoteEditor } from './personal-note-editor';
 import { WordCollectionsEditor } from './word-collections-editor';
 
@@ -20,7 +19,7 @@ type Props = {
 
 export function WordCardContent({ item }: Props) {
   const router = useRouter();
-  const remove = useDeleteWord(item.id);
+  const remove = useDeleteWord();
   const preparing = isEnrichmentInProgress(item.enrichment_status);
   const translations = item.meaning.translations.join(', ');
 
@@ -70,7 +69,7 @@ export function WordCardContent({ item }: Props) {
         loading={remove.isPending}
         onPress={() => {
           confirmDeleteWord(item.lexeme.text, () => {
-            remove.mutate(undefined, {
+            remove.mutate(item.id, {
               onSuccess: () => {
                 router.back();
               },

@@ -3,8 +3,9 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useVocabularyList, type VocabularyItem, WordRow } from '@/entities/vocabulary-item';
+import { confirmDeleteWord, useDeleteWord } from '@/features/delete-word';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
+import { AppText, EmptyState, ErrorState, FormError, LoadingState } from '@/shared/ui';
 
 type Props = {
   collectionId?: string;
@@ -24,9 +25,23 @@ export function WordList({ collectionId }: Props) {
     },
     [router],
   );
+  const { mutate: deleteWord, error: deleteError, isPending: deleting, reset } = useDeleteWord();
+  const askToDelete = useCallback(
+    (item: VocabularyItem) => {
+      if (!deleting) {
+        reset();
+        confirmDeleteWord(item.lexeme.text, () => {
+          deleteWord(item.id);
+        });
+      }
+    },
+    [deleteWord, deleting, reset],
+  );
   const renderItem = useCallback(
-    ({ item }: { item: VocabularyItem }) => <WordRow item={item} onPress={openWord} />,
-    [openWord],
+    ({ item }: { item: VocabularyItem }) => (
+      <WordRow item={item} onPress={openWord} onLongPress={askToDelete} />
+    ),
+    [openWord, askToDelete],
   );
 
   if (isPending && !error) {
@@ -52,18 +67,21 @@ export function WordList({ collectionId }: Props) {
     );
   }
   return (
-    <FlashList
-      data={items}
-      keyExtractor={itemKey}
-      renderItem={renderItem}
-      ListFooterComponent={
-        isFetchingNextPage ? <AppText tone="muted">Загружаем ещё…</AppText> : null
-      }
-      onEndReached={() => {
-        if (hasNextPage && !isFetchingNextPage) {
-          void fetchNextPage();
+    <>
+      {deleteError ? <FormError message={getErrorMessage(deleteError)} /> : null}
+      <FlashList
+        data={items}
+        keyExtractor={itemKey}
+        renderItem={renderItem}
+        ListFooterComponent={
+          isFetchingNextPage ? <AppText tone="muted">Загружаем ещё…</AppText> : null
         }
-      }}
-    />
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage) {
+            void fetchNextPage();
+          }
+        }}
+      />
+    </>
   );
 }

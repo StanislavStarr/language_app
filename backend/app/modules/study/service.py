@@ -179,6 +179,12 @@ class StudyService:
             studied_count=len([slot for slot in slots if slot is not None]),
         )
 
+    async def abandon(self, user: User, session_id: UUID) -> None:
+        study = await self._require(user, session_id, for_update=True)
+        if study.status is StudyStatus.ACTIVE:
+            study.status = StudyStatus.ABANDONED
+            await self._session.commit()
+
     async def _choose_items(self, user: User, payload: StudySessionCreate) -> list[UUID]:
         requested = payload.item_ids if payload.mode is StudyMode.MANUAL else None
         candidates = await self._vocabulary.study_candidates(

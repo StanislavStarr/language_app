@@ -170,6 +170,27 @@ describe('CollectionPage', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
+  it('deletes a word from the list by long press after confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const backend = installFakeBackend({
+      'GET /api/v1/vocabulary': pageOf(vocabularyItem({ id: 'item-1' })),
+      'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
+      'DELETE /api/v1/vocabulary/item-1': { status: 204 },
+      'GET /api/v1/collections': { status: 200, body: [] },
+    });
+    await renderPage('col-1');
+
+    await fireEvent(await screen.findByRole('button', { name: /^bank/ }), 'longPress');
+    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toEqual([]);
+    const buttons = alert.mock.calls[0]?.[2];
+    await act(async () => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+      await Promise.resolve();
+    });
+
+    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toHaveLength(1);
+  });
+
   it('shows an error instead of an empty list when the collection cannot be loaded', async () => {
     installFakeBackend({
       'GET /api/v1/collections/col-1': {

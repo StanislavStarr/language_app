@@ -5,7 +5,10 @@ import { trackEvent } from '@/shared/lib';
 
 type Position = { stage: StudyState['stage'] | VerbState['stage']; finished: boolean };
 
-export function useTrackStageCompletion(kind: StudySession['kind'], { stage, finished }: Position): void {
+export function useTrackStageCompletion(
+  kind: StudySession['kind'],
+  { stage, finished }: Position,
+): void {
   const previous = useRef({ stage, finished });
 
   useEffect(() => {

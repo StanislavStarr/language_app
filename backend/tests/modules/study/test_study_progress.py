@@ -238,3 +238,43 @@ async def test_only_the_first_completion_claims_the_session(
     second = await repository.claim_completion(me, now)
 
     assert (first, second) == (True, False)
+
+
+async def test_stopping_a_session_makes_it_inactive_without_counting_words(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, session_id, items = await started_session(client, db_session)
+
+    stopped = await client.post(f"{STUDY_URL}/{session_id}/abandon", headers=headers)
+    again = await client.post(f"{STUDY_URL}/{session_id}/abandon", headers=headers)
+    active = await client.get(f"{STUDY_URL}/active", headers=headers)
+    complete = await client.post(f"{STUDY_URL}/{session_id}/complete", headers=headers)
+
+    assert (stopped.status_code, again.status_code, active.status_code) == (204, 204, 404)
+    assert complete.status_code == 409
+    await db_session.refresh(items[0])
+    assert items[0].study_count == 0
+
+
+async def test_stopping_does_not_undo_a_completed_session(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, session_id, _ = await started_session(client, db_session)
+    await client.post(f"{STUDY_URL}/{session_id}/complete", headers=headers)
+
+    stopped = await client.post(f"{STUDY_URL}/{session_id}/abandon", headers=headers)
+    body = (await client.get(f"{STUDY_URL}/{session_id}", headers=headers)).json()
+
+    assert stopped.status_code == 204
+    assert body["status"] == "completed"
+
+
+async def test_another_users_session_cannot_be_stopped(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _, session_id, _ = await started_session(client, db_session)
+    stranger, _ = await signed_in_user(client)
+
+    response = await client.post(f"{STUDY_URL}/{session_id}/abandon", headers=stranger)
+
+    assert response.status_code == 404

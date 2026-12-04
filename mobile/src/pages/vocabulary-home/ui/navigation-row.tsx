@@ -7,9 +7,10 @@ type Props = {
   subtitle?: string;
   disabled?: boolean;
   onPress?: () => void;
+  onLongPress?: () => void;
 };
 
-export function NavigationRow({ title, subtitle, disabled = false, onPress }: Props) {
+export function NavigationRow({ title, subtitle, disabled = false, onPress, onLongPress }: Props) {
   const { colors, spacing } = useTheme();
 
   return (
@@ -19,6 +20,7 @@ export function NavigationRow({ title, subtitle, disabled = false, onPress }: Pr
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={[
         styles.row,
         {

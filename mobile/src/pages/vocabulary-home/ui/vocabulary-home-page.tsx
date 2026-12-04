@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 
 import { useCollections } from '@/entities/collection';
+import { confirmDeleteCollection, useDeleteCollection } from '@/features/manage-collection';
 import { StudyStartButton, UnfinishedStudyBanner } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { AppText, Button, ErrorState, FormError, LoadingState, Screen } from '@/shared/ui';
 
 import { CreateCollectionAction } from './create-collection-action';
 import { NavigationRow } from './navigation-row';
@@ -11,6 +12,7 @@ import { NavigationRow } from './navigation-row';
 export function VocabularyHomePage() {
   const router = useRouter();
   const { data: collections, isPending, error, refetch } = useCollections();
+  const removeCollection = useDeleteCollection();
 
   if (isPending && !error) {
     return <LoadingState />;
@@ -62,9 +64,20 @@ export function VocabularyHomePage() {
             onPress={() => {
               router.push(`/collection/${collection.id}`);
             }}
+            onLongPress={() => {
+              if (!removeCollection.isPending) {
+                removeCollection.reset();
+                confirmDeleteCollection(collection.name, () => {
+                  removeCollection.mutate(collection.id);
+                });
+              }
+            }}
           />
         ))
       )}
+      {removeCollection.error ? (
+        <FormError message={getErrorMessage(removeCollection.error)} />
+      ) : null}
       <CreateCollectionAction />
     </Screen>
   );

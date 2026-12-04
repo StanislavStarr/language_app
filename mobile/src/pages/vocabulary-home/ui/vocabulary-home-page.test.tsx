@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
@@ -36,6 +37,29 @@ describe('VocabularyHomePage', () => {
 
     expect(mockPush).toHaveBeenNthCalledWith(1, '/collection/col-1');
     expect(mockPush).toHaveBeenNthCalledWith(2, '/collection/all');
+  });
+
+  it('deletes a collection by long press after confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const backend = installFakeBackend({
+      'GET /api/v1/collections': { status: 200, body: [TRAVEL] },
+      'DELETE /api/v1/collections/col-1': { status: 204 },
+    });
+    await renderHome();
+
+    await fireEvent(
+      await screen.findByRole('button', { name: 'Путешествия, Слов: 3' }),
+      'longPress',
+    );
+    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);
+    const buttons = alert.mock.calls[0]?.[2];
+    await act(async () => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+      await Promise.resolve();
+    });
+
+    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toHaveLength(1);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('opens the add word screen', async () => {

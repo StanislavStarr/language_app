@@ -471,7 +471,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}`, `POST /collections/{id}/items`, `DELETE /collections/{id}/items/{item_id}` |
 | Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress` |
 | Book QA | `POST /books/{id}/questions`, `GET /books/{id}/questions` |
-| Study | `POST /study-sessions`, `GET /study-sessions/active`, `GET /study-sessions/{id}`, `PATCH /study-sessions/{id}/progress`, `POST /study-sessions/{id}/complete` |
+| Study | `POST /study-sessions`, `GET /study-sessions/active`, `GET /study-sessions/{id}`, `PATCH /study-sessions/{id}/progress`, `POST /study-sessions/{id}/complete`, `POST /study-sessions/{id}/abandon` (204, идемпотентно) |
 | Irregular verbs | `GET /irregular-verbs` |
 | Events | `POST /events` (батч ≤ 20 клиентских событий из allowlist; ключи payload фиксированы для каждого события, значения — строка ≤ 64, число или boolean; 204) |
 
