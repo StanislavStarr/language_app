@@ -8,6 +8,7 @@ from app.modules.books.reader_repository import ReaderRepository
 from app.modules.books.repository import BookRepository
 from app.modules.books.scheduler import BookScheduler
 from app.modules.books.service import BookService
+from app.modules.events.recorder import EventRecorder
 from app.modules.usage.dependencies import UsageServiceDep
 
 
@@ -20,7 +21,7 @@ def get_book_service(
     usage: UsageServiceDep,
     scheduler: Annotated[BookScheduler, Depends(get_book_scheduler)],
 ) -> BookService:
-    return BookService(session, BookRepository(session), usage, scheduler)
+    return BookService(session, BookRepository(session), usage, scheduler, EventRecorder(session))
 
 
 type BookServiceDep = Annotated[BookService, Depends(get_book_service)]

@@ -162,7 +162,7 @@ jobs (Procrastinate) → service
 | `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `onboarding_completed_at?` | |
 | `auth_identity` | `id`, `user_id`, `provider` (`device`), `external_id`, `secret_hash?` | unique (`provider`, `external_id`) |
 | `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
-| `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`) |
+| `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
 
 ### 5.2. Лексикон (общие данные)
 
@@ -473,7 +473,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Book QA | `POST /books/{id}/questions`, `GET /books/{id}/questions` |
 | Study | `POST /study-sessions`, `GET /study-sessions/active`, `GET /study-sessions/{id}`, `PATCH /study-sessions/{id}/progress`, `POST /study-sessions/{id}/complete` |
 | Irregular verbs | `GET /irregular-verbs` |
-| Events | `POST /events` (батч клиентских событий из allowlist) |
+| Events | `POST /events` (батч ≤ 20 клиентских событий из allowlist; ключи payload фиксированы для каждого события, значения — строка ≤ 64, число или boolean; 204) |
 
 Соглашения:
 

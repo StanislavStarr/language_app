@@ -11,10 +11,11 @@ from app.modules.book_qa.indexer import build_book_indexer
 from app.modules.books.book_file import BookFile, detect_format, title_from_filename
 from app.modules.books.enums import BookStatus
 from app.modules.books.models import Book, BookUpload
-from app.modules.books.processing import BookProcessing
+from app.modules.books.processing import BookProcessing, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
 from app.modules.books.repository import BookRepository
 from app.modules.books.text_source import BookParagraphSource
+from app.modules.events.recorder import EventRecorder
 
 
 @dataclass(slots=True)
@@ -85,8 +86,7 @@ class DemoBookSeeder:
             self._session,
             BookProcessingRepository(self._session),
             self._analyzer,
-            indexing,
-            indexer,
+            ProcessingCollaborators(indexing, EventRecorder(self._session), indexer),
         )
         await processing.parse(book_id)
         for indexed_id in indexing.book_ids:

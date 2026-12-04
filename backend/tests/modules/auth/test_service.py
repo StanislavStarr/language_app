@@ -6,6 +6,7 @@ from app.modules.auth.exceptions import InvalidDeviceCredentialsError
 from app.modules.auth.models import AuthIdentity
 from app.modules.auth.repository import AuthIdentityRepository
 from app.modules.auth.service import AuthService
+from app.modules.events.recorder import EventRecorder
 from app.modules.languages.repository import LanguageRepository
 from app.modules.languages.service import LanguageService
 from app.modules.users.repository import UserRepository
@@ -29,7 +30,10 @@ class RepositoryMissingExistingIdentityOnce(AuthIdentityRepository):
 
 def build_service(session: AsyncSession, repository: AuthIdentityRepository) -> AuthService:
     users = UserService(
-        session, UserRepository(session), LanguageService(LanguageRepository(session))
+        session,
+        UserRepository(session),
+        LanguageService(LanguageRepository(session)),
+        EventRecorder(session),
     )
     return AuthService(session, repository, users, Settings())
 

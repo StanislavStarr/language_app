@@ -19,6 +19,8 @@ from app.modules.collections.schemas import (
     CollectionResponse,
     CollectionUpdate,
 )
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 
 
 class OwnedVocabularyItems(Protocol):
@@ -40,10 +42,12 @@ class CollectionService:
         session: AsyncSession,
         repository: CollectionRepository,
         items: OwnedVocabularyItems,
+        events: EventRecorder,
     ) -> None:
         self._session = session
         self._repository = repository
         self._items = items
+        self._events = events
 
     async def list_collections(self, user_id: UUID) -> list[CollectionResponse]:
         rows = await self._repository.list_with_counts(user_id, MAX_COLLECTIONS_PER_USER)
@@ -59,6 +63,7 @@ class CollectionService:
         collection = Collection(user_id=user_id, name=payload.name, description=payload.description)
         self._repository.add(collection)
         await self._commit_unique(collection.name)
+        await self._events.record(user_id, EventName.COLLECTION_CREATED)
         return to_response(collection, 0)
 
     async def get_collection(self, user_id: UUID, collection_id: UUID) -> CollectionResponse:

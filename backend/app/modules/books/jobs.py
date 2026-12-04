@@ -8,9 +8,10 @@ from app.core.deferral import defer_logged
 from app.core.job_runtime import JobRuntime, current_runtime
 from app.core.jobs import is_final_attempt, jobs_app
 from app.modules.book_qa.indexer import build_book_indexer
-from app.modules.books.processing import BookProcessing
+from app.modules.books.processing import BookProcessing, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
 from app.modules.books.text_source import BookParagraphSource
+from app.modules.events.recorder import EventRecorder
 
 BOOK_MAX_RETRIES = 3
 BOOK_RETRY = RetryStrategy(max_attempts=BOOK_MAX_RETRIES, exponential_wait=5)
@@ -32,8 +33,11 @@ def build_processing(runtime: JobRuntime, session: AsyncSession) -> BookProcessi
         session,
         BookProcessingRepository(session),
         runtime.analyzer,
-        IndexDeferral(),
-        build_book_indexer(session, BookParagraphSource(session), runtime.embeddings),
+        ProcessingCollaborators(
+            IndexDeferral(),
+            EventRecorder(session),
+            build_book_indexer(session, BookParagraphSource(session), runtime.embeddings),
+        ),
     )
 
 

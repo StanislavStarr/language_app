@@ -11,6 +11,7 @@ from app.modules.book_qa.service import BookQuestionService, QuestionCollaborato
 from app.modules.book_series.dependencies import SeriesServiceDep
 from app.modules.books.qa_access import BookQaAccess
 from app.modules.books.repository import BookRepository
+from app.modules.events.recorder import EventRecorder
 from app.modules.lexicon.dependencies import LexiconProvidersDep
 from app.modules.usage.dependencies import UsageServiceDep
 
@@ -42,6 +43,7 @@ def get_book_question_service(
             search=ChunkSearch(chunks, params_from_settings(get_settings())),
             embeddings=embeddings,
             ai=providers.ai,
+            events=EventRecorder(session),
         ),
     )
 

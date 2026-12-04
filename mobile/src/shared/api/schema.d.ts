@@ -234,6 +234,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record Events */
+    post: operations['record_events_api_v1_events_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/irregular-verbs': {
     parameters: {
       query?: never;
@@ -638,6 +655,19 @@ export interface components {
       /** Snippet */
       snippet: string;
     };
+    /** ClientEvent */
+    ClientEvent: {
+      name: components['schemas']['EventName'];
+      /** Payload */
+      payload?: {
+        [key: string]: components['schemas']['PayloadValue'];
+      };
+    };
+    /** ClientEventBatch */
+    ClientEventBatch: {
+      /** Events */
+      events: components['schemas']['ClientEvent'][];
+    };
     /** CollectionCreate */
     CollectionCreate: {
       /** Description */
@@ -714,6 +744,23 @@ export interface components {
     ErrorResponse: {
       error: components['schemas']['ErrorBody'];
     };
+    /**
+     * EventName
+     * @enum {string}
+     */
+    EventName:
+      | 'onboarding_completed'
+      | 'book_uploaded'
+      | 'book_ready'
+      | 'book_opened'
+      | 'word_tapped'
+      | 'meaning_chosen'
+      | 'word_added'
+      | 'collection_created'
+      | 'book_question_asked'
+      | 'study_started'
+      | 'study_stage_completed'
+      | 'study_completed';
     /** GapSentenceResponse */
     GapSentenceResponse: {
       /** Answer */
@@ -861,6 +908,7 @@ export interface components {
       | 'particle'
       | 'phrase'
       | 'other';
+    PayloadValue: string | number | boolean;
     /** ProgressResponse */
     ProgressResponse: {
       /** Paragraph Position */
@@ -2511,6 +2559,55 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  record_events_api_v1_events_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ClientEventBatch'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
         headers: {
           [name: string]: unknown;
         };

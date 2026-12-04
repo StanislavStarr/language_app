@@ -8,9 +8,10 @@ from app.modules.book_qa.models import BookChunk
 from app.modules.book_qa.repository import ChunkRepository
 from app.modules.books.enums import BookFormat, BookStatus
 from app.modules.books.models import Book
-from app.modules.books.processing import BookProcessing
+from app.modules.books.processing import BookProcessing, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
 from app.modules.books.text_source import BookParagraphSource
+from app.modules.events.recorder import EventRecorder
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import create_user
@@ -36,8 +37,7 @@ def processing(session: AsyncSession, embeddings: EmbeddingProvider | None) -> B
         session,
         BookProcessingRepository(session),
         FakeTextAnalyzer(),
-        RecordingBookScheduler(),
-        indexer,
+        ProcessingCollaborators(RecordingBookScheduler(), EventRecorder(session), indexer),
     )
 
 

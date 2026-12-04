@@ -3,8 +3,9 @@ import time
 from app.integrations.nlp.spacy_analyzer import SpacyTextAnalyzer
 from app.modules.books.enums import BookFormat, BookStatus
 from app.modules.books.models import Book, BookParagraph
-from app.modules.books.processing import BookProcessing
+from app.modules.books.processing import BookProcessing, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
+from app.modules.events.recorder import EventRecorder
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import create_user
@@ -31,7 +32,10 @@ async def test_a_book_of_about_one_hundred_thousand_words_is_processed_in_under_
     analyzer = SpacyTextAnalyzer()
     await analyzer.split_sentences("Warm up the model.")
     service = BookProcessing(
-        db_session, BookProcessingRepository(db_session), analyzer, RecordingBookScheduler()
+        db_session,
+        BookProcessingRepository(db_session),
+        analyzer,
+        ProcessingCollaborators(RecordingBookScheduler(), EventRecorder(db_session)),
     )
 
     started = time.monotonic()

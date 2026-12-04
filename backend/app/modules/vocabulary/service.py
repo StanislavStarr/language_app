@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.books.selection_service import BookSelecting
 from app.modules.collections.schemas import CollectionRef
 from app.modules.collections.service import CollectionService
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 from app.modules.lexicon.catalog import MeaningCatalog
 from app.modules.lexicon.meaning_repository import MeaningDetails
 from app.modules.lexicon.schemas import MeaningResponse
@@ -46,6 +48,7 @@ class VocabularyCollaborators:
     catalog: MeaningCatalog
     scheduler: EnrichmentScheduling
     books: BookSelecting
+    events: EventRecorder
 
 
 class VocabularyService:
@@ -61,6 +64,7 @@ class VocabularyService:
         self._catalog = collaborators.catalog
         self._scheduler = collaborators.scheduler
         self._books = collaborators.books
+        self._events = collaborators.events
 
     async def add_item(self, user: User, payload: VocabularyCreate) -> VocabularyItemResponse:
         await self._catalog.require_meaning(payload.meaning_id)
@@ -71,6 +75,7 @@ class VocabularyService:
         await self._collections.join_collections(item.id, collection_ids)
         await self._session.commit()
         await self._scheduler.schedule(item.id)
+        await self._events.record(user.id, EventName.WORD_ADDED, {"source": item.source_type.value})
         return (await self._responses(user, [item]))[0]
 
     async def _new_item(self, user: User, payload: VocabularyCreate) -> NewVocabularyItem:

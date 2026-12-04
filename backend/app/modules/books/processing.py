@@ -17,6 +17,8 @@ from app.modules.books.parsers.model import BookParseError, ParsedBook
 from app.modules.books.parsers.parse_book import parse_book
 from app.modules.books.parsers.sentence_spans import with_sentence_spans
 from app.modules.books.processing_repository import BookProcessingRepository
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 
 logger = structlog.get_logger()
 
@@ -39,20 +41,27 @@ class Source:
     format: BookFormat
 
 
+@dataclass(frozen=True, slots=True)
+class ProcessingCollaborators:
+    scheduler: IndexScheduling
+    events: EventRecorder
+    indexer: BookIndexing | None = None
+
+
 class BookProcessing:
     def __init__(
         self,
         session: AsyncSession,
         repository: BookProcessingRepository,
         analyzer: TextAnalyzer,
-        scheduler: IndexScheduling,
-        indexer: BookIndexing | None = None,
+        collaborators: ProcessingCollaborators,
     ) -> None:
         self._session = session
         self._repository = repository
         self._analyzer = analyzer
-        self._scheduler = scheduler
-        self._indexer = indexer
+        self._scheduler = collaborators.scheduler
+        self._indexer = collaborators.indexer
+        self._events = collaborators.events
 
     async def parse(self, book_id: UUID) -> None:
         source = await self._begin(book_id)
@@ -79,6 +88,10 @@ class BookProcessing:
             await self._indexer.store(book_id, rows)
         book.status = BookStatus.READY
         await self._session.commit()
+        if book.owner_user_id is not None:
+            await self._events.record(
+                book.owner_user_id, EventName.BOOK_READY, {"book_id": str(book_id)}
+            )
 
     async def _prepare_chunks(self, book_id: UUID) -> list[ChunkRow] | None:
         book = await self._repository.get(book_id)

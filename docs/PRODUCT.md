@@ -221,8 +221,16 @@ Telegram в любом виде; публикация в сторах; email/Goo
 ## 10. Метрики
 
 События (таблица `product_event`): `onboarding_completed`, `book_uploaded`, `book_ready`,
-`book_opened`, `word_tapped`, `word_added` (с `source: book|manual`), `collection_created`,
+`book_opened`, `word_tapped`, `meaning_chosen`, `word_added`, `collection_created`,
 `book_question_asked`, `study_started`, `study_stage_completed`, `study_completed`.
+
+Payload: `word_added` — `source: book|manual`; `meaning_chosen` — `accepted_recommendation`
+(выбрано значение, рекомендованное AI).
+
+Серверные события пишутся сервисами после commit бизнес-операции
+(сбой записи события не ломает запрос); клиентские (`book_opened`, `word_tapped`,
+`meaning_chosen`, `study_stage_completed`) приходят батчем `POST /events`. В payload нет текста слов,
+книг и вопросов. SQL метрик — `docs/metrics.sql`.
 
 - **Активация:** добавил ≥ 5 слов (из них ≥ 1 из книги) и прошёл одно занятие.
 - **D7 return rate:** ≥ 50% тестировщиков — главная гипотеза.

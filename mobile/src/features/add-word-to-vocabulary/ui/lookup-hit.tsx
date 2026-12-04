@@ -9,6 +9,7 @@ import {
   useLexemeMeanings,
 } from '@/entities/lexeme';
 import { getErrorMessage } from '@/shared/api';
+import { trackEvent } from '@/shared/lib';
 import { AppText, Button, FormError } from '@/shared/ui';
 
 import { useAddWord } from '../api/use-add-word';
@@ -83,7 +84,14 @@ export function LookupHit({
           selected.id === recommended?.meaningId ? recommended.contextualTranslation : null,
       },
       {
-        onSuccess: onAdded,
+        onSuccess: () => {
+          if (recommended !== null) {
+            trackEvent('meaning_chosen', {
+              accepted_recommendation: selected.id === recommended.meaningId,
+            });
+          }
+          onAdded();
+        },
         onError: (error) => {
           const itemId = savedItemId(error);
           if (itemId !== null) {

@@ -3,6 +3,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 from app.modules.languages.service import LanguageService, build_language_service
 from app.modules.users.constants import (
     DEFAULT_ANSWER_LANGUAGE,
@@ -21,10 +23,12 @@ class UserService:
         session: AsyncSession,
         repository: UserRepository,
         language_service: LanguageService,
+        events: EventRecorder,
     ) -> None:
         self._session = session
         self._repository = repository
         self._language_service = language_service
+        self._events = events
 
     async def find_user(self, user_id: UUID) -> User | None:
         return await self._repository.find_by_id(user_id)
@@ -48,12 +52,17 @@ class UserService:
             user.cefr_level = payload.cefr_level
         if payload.answer_language is not None:
             user.answer_language = payload.answer_language
-        if payload.complete_onboarding and user.onboarding_completed_at is None:
+        onboarded_now = payload.complete_onboarding and user.onboarding_completed_at is None
+        if onboarded_now:
             user.onboarding_completed_at = datetime.now(UTC)
         await self._session.commit()
+        if onboarded_now:
+            await self._events.record(user.id, EventName.ONBOARDING_COMPLETED)
         await self._session.refresh(user)
         return user
 
 
 def build_user_service(session: AsyncSession) -> UserService:
-    return UserService(session, UserRepository(session), build_language_service(session))
+    return UserService(
+        session, UserRepository(session), build_language_service(session), EventRecorder(session)
+    )

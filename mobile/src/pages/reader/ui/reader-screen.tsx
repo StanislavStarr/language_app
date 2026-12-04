@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
@@ -6,6 +6,7 @@ import { AskBookButton } from '@/features/ask-book';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
 import { getErrorMessage } from '@/shared/api';
+import { trackEvent } from '@/shared/lib';
 import { ErrorState, LoadingState } from '@/shared/ui';
 import { ReaderView, type TextSpan } from '@/widgets/reader-view';
 import { WordLookupSheet } from '@/widgets/word-lookup-sheet';
@@ -32,12 +33,18 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const openLookup = useCallback(
     (span: TextSpan) => {
       setLookupTarget({ kind: 'book', bookId: book.id, ...span });
+      trackEvent('word_tapped', { book_id: book.id });
     },
     [book.id],
   );
   const closeLookup = useCallback(() => {
     setLookupTarget(null);
   }, []);
+  useEffect(() => {
+    if (peekPosition === undefined) {
+      trackEvent('book_opened', { book_id: book.id });
+    }
+  }, [book.id, peekPosition]);
   const selectChapter = useCallback((index: number) => {
     setNavigated(true);
     setChapterIndex(index);

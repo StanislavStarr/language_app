@@ -17,6 +17,8 @@ from app.modules.books.models import Book, BookUpload
 from app.modules.books.progress import progress_percent
 from app.modules.books.repository import BookRepository
 from app.modules.books.schemas import BookResponse
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.exceptions import UsageLimitExceededError
 from app.modules.usage.service import UsageService
@@ -59,11 +61,13 @@ class BookService:
         repository: BookRepository,
         usage: UsageService,
         scheduler: ParseScheduling,
+        events: EventRecorder,
     ) -> None:
         self._session = session
         self._repository = repository
         self._usage = usage
         self._scheduler = scheduler
+        self._events = events
 
     async def upload_book(self, user_id: UUID, file: BookFile) -> UploadResult:
         inspected = await asyncio.to_thread(inspect_book_file, file)
@@ -94,6 +98,7 @@ class BookService:
                 raise
             return await self._existing_upload(user_id, raced)
         await self._scheduler.schedule_parse(book.id)
+        await self._events.record(user_id, EventName.BOOK_UPLOADED, {"book_id": str(book.id)})
         return UploadResult(to_response(book, 0), created=True)
 
     async def _existing_upload(self, user_id: UUID, book: Book) -> UploadResult:

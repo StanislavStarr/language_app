@@ -7,6 +7,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 from app.modules.irregular_verbs.schemas import IrregularVerbResponse
 from app.modules.study.constants import MAX_STUDY_CANDIDATES, MIN_SESSION_SIZE
 from app.modules.study.enums import (
@@ -78,6 +80,7 @@ class StudyCollaborators:
     collections: StudyCollections
     verbs: StudyVerbs
     rng: Random
+    events: EventRecorder
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
 
 
@@ -92,6 +95,7 @@ class StudyService:
         self._collections = collaborators.collections
         self._verbs = collaborators.verbs
         self._rng = collaborators.rng
+        self._events = collaborators.events
         self._clock = collaborators.clock
 
     async def start(self, user: User, payload: StudySessionCreate) -> StudySessionResponse:
@@ -104,6 +108,7 @@ class StudyService:
             study = await self._open_vocabulary_session(user, payload)
         await self._session.commit()
         await self._session.refresh(study)
+        await self._events.record(user.id, EventName.STUDY_STARTED, {"kind": study.kind.value})
         return await self._response(user, study)
 
     async def _open_vocabulary_session(
@@ -159,9 +164,14 @@ class StudyService:
             raise StudySessionNotActiveError(study.id)
         if study.status is StudyStatus.ACTIVE:
             completed_at = self._clock()
-            if await self._repository.claim_completion(study, completed_at):
+            claimed = await self._repository.claim_completion(study, completed_at)
+            if claimed:
                 await self._vocabulary.record_study(user, item_ids, completed_at)
             await self._session.commit()
+            if claimed:
+                await self._events.record(
+                    user.id, EventName.STUDY_COMPLETED, {"kind": study.kind.value}
+                )
         return StudyCompletionResponse(
             id=study.id,
             status=study.status,

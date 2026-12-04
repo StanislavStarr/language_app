@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { flushEvents, resetTrackedEvents } from '@/shared/lib';
 import {
   installFakeBackend,
   renderScreen,
@@ -19,6 +20,7 @@ jest.mock('expo-router', () => ({
 
 const SESSION_URL = 'GET /api/v1/study-sessions/session-1';
 const PROGRESS_URL = 'PATCH /api/v1/study-sessions/session-1/progress';
+const EVENTS_URL = 'POST /api/v1/events';
 const COMPLETE_URL = 'POST /api/v1/study-sessions/session-1/complete';
 const cleanups: (() => void)[] = [];
 let openedQueryClient: QueryClient | null = null;
@@ -35,6 +37,7 @@ async function open(session = twoWords) {
   const backend = installFakeBackend({
     [SESSION_URL]: { status: 200, body: session },
     [PROGRESS_URL]: { status: 200, body: {} },
+    [EVENTS_URL]: { status: 204 },
     [COMPLETE_URL]: {
       status: 200,
       body: {
@@ -60,6 +63,7 @@ describe('StudySessionPage', () => {
     cleanups.splice(0).forEach((cleanup) => {
       cleanup();
     });
+    resetTrackedEvents();
     jest.restoreAllMocks();
     mockBack.mockReset();
   });
@@ -111,6 +115,23 @@ describe('StudySessionPage', () => {
         },
       ]);
     });
+  });
+
+  it('reports the finished stage as a product event', async () => {
+    const backend = await open();
+    backend.calls.length = 0;
+
+    await press('Дальше');
+    await press('Дальше');
+    await flushEvents();
+
+    expect(backend.callsTo(EVENTS_URL)).toEqual([
+      {
+        events: [
+          { name: 'study_stage_completed', payload: { stage: 'introduction', kind: 'vocabulary' } },
+        ],
+      },
+    ]);
   });
 
   it('continues from the saved position', async () => {
@@ -212,6 +233,7 @@ describe('StudySessionPage with irregular verbs', () => {
     cleanups.splice(0).forEach((cleanup) => {
       cleanup();
     });
+    resetTrackedEvents();
     jest.restoreAllMocks();
   });
 

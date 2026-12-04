@@ -1,6 +1,7 @@
 from collections.abc import Mapping, Sequence
 from uuid import UUID, uuid4
 
+from app.modules.events.recorder import EventRecorder
 from app.modules.languages.repository import LanguageRepository
 from app.modules.languages.service import LanguageService
 from app.modules.lexicon.enums import (
@@ -37,7 +38,9 @@ def bearer(token: str) -> dict[str, str]:
 
 async def create_user(session: AsyncSession) -> User:
     languages = LanguageService(LanguageRepository(session))
-    return await UserService(session, UserRepository(session), languages).add_new_user()
+    return await UserService(
+        session, UserRepository(session), languages, EventRecorder(session)
+    ).add_new_user()
 
 
 async def create_lexeme(

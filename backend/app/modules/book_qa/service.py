@@ -26,6 +26,8 @@ from app.modules.book_qa.schemas import Citation, QuestionCreate, QuestionRespon
 from app.modules.book_qa.scopes import search_scopes
 from app.modules.book_qa.search import ChunkSearch
 from app.modules.book_qa.search_types import ChunkHit, SearchScope
+from app.modules.events.enums import EventName
+from app.modules.events.recorder import EventRecorder
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
 from app.modules.users.enums import AnswerLanguage
@@ -42,6 +44,7 @@ class QuestionCollaborators:
     search: ChunkSearch
     embeddings: EmbeddingProvider | None
     ai: AIProvider | None
+    events: EventRecorder
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +76,7 @@ class BookQuestionService:
         self._search = collaborators.search
         self._embeddings = collaborators.embeddings
         self._ai = collaborators.ai
+        self._events = collaborators.events
 
     async def ask(self, user: User, book_id: UUID, payload: QuestionCreate) -> QuestionResponse:
         context = await self._reading.reading_context(user.id, book_id)
@@ -106,6 +110,9 @@ class BookQuestionService:
         self._questions.add(record)
         await self._session.commit()
         await self._session.refresh(record)
+        await self._events.record(
+            user.id, EventName.BOOK_QUESTION_ASKED, {"found_in_text": answer.found_in_text}
+        )
         return to_response(record)
 
     async def list_questions(self, user: User, book_id: UUID, limit: int) -> list[QuestionResponse]:

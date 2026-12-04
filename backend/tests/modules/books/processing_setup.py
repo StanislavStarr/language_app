@@ -2,8 +2,9 @@ from uuid import UUID
 
 from app.modules.books.enums import BookFormat
 from app.modules.books.models import Book, BookUpload
-from app.modules.books.processing import BookProcessing, IndexScheduling
+from app.modules.books.processing import BookProcessing, IndexScheduling, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
+from app.modules.events.recorder import EventRecorder
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.nlp import FakeTextAnalyzer
 from tests.fakes.scheduler import RecordingBookScheduler
@@ -33,6 +34,6 @@ def processing_for(
         session,
         BookProcessingRepository(session),
         FakeTextAnalyzer(),
-        scheduler or recorder,
+        ProcessingCollaborators(scheduler or recorder, EventRecorder(session)),
     )
     return service, recorder

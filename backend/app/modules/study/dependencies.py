@@ -5,6 +5,7 @@ from fastapi import Depends
 
 from app.core.database import SessionDep
 from app.modules.collections.dependencies import CollectionServiceDep
+from app.modules.events.recorder import EventRecorder
 from app.modules.irregular_verbs.dependencies import IrregularVerbServiceDep
 from app.modules.lexicon.catalog import build_meaning_catalog
 from app.modules.study.repository import StudyRepository
@@ -32,6 +33,7 @@ def get_study_service(
             collections=collections,
             verbs=verbs,
             rng=rng,
+            events=EventRecorder(session),
         ),
     )
 

@@ -6,6 +6,7 @@ from app.core.database import SessionDep
 from app.modules.books.selection_service import build_book_selections
 from app.modules.collections.dependencies import CollectionServiceDep
 from app.modules.enrichment.scheduler import EnrichmentScheduler
+from app.modules.events.recorder import EventRecorder
 from app.modules.lexicon.catalog import build_meaning_catalog
 from app.modules.vocabulary.repository import VocabularyRepository
 from app.modules.vocabulary.service import VocabularyCollaborators, VocabularyService
@@ -24,7 +25,11 @@ def get_vocabulary_service(
         session,
         VocabularyRepository(session),
         VocabularyCollaborators(
-            collections, build_meaning_catalog(session), scheduler, build_book_selections(session)
+            collections,
+            build_meaning_catalog(session),
+            scheduler,
+            build_book_selections(session),
+            EventRecorder(session),
         ),
     )
 
