@@ -17,6 +17,7 @@ COPY --from=builder /app/.venv /app/.venv
 COPY alembic.ini start.sh ./
 COPY alembic ./alembic
 COPY app ./app
+RUN python -m compileall -q app
 
 USER appuser
 EXPOSE 8000

@@ -36,7 +36,7 @@
 вся логика в `lib` покрыта; прогон тестов 3 раза подряд без флейков. Subagent `test-engineer`.
 > Итог: покрытие строк: `lexicon` 99%, `books` 98%, `book_qa` 99%, `study` 100% (всего по backend 98,8%); прежние заниженные цифры были артефактом измерения — без `concurrency = ["greenlet", "thread"]` код после `await` SQLAlchemy не учитывался. Добавлены `pytest-cov`, `make backend-coverage` (порог 80% на четыре сервиса) и тесты на поведение (перевод и контент значения, сборка провайдеров, каталог глаголов, lifespan, источники лексем); mobile: тесты для `verb-answers`, `stage-flow`, `create-verb-state`, `use-keyboard-visible`, покрытие `lib` 99,2% строк. Три прогона подряд обеих проверок (backend 1024, mobile 673) без флейков.
 
-### T6.5 — Деплой backend                                          ~4 ч   [~]
+### T6.5 — Деплой backend                                          ~4 ч   [x]
 
 **Контекст:** ARCHITECTURE.md §12; DECISIONS ADR-009.
 **Сделать:** Neon (проект, база, `DATABASE_URL`); `alembic upgrade head` в Neon; импорт лексикона,
@@ -45,6 +45,7 @@ health check `/health`, переменные); старт контейнера: 
 внешний пинг `/health` раз в 10 мин (cron-job.org); `scripts/backup.sh` (`pg_dump` в `backups/`);
 инструкция в `docs/deploy.md`.
 **Приёмка:** холодный старт и работа приложения с production API; размер БД < 700 МБ.
+> Итог: backend развёрнут на Render Free (Docker, Сингапур) с Neon Free (AWS Сингапур, прямое подключение); `/health` и `/ready` отвечают `ok`, в Neon схема `0015`, лексикон (55 579 лексем), 144 неправильных глагола и 4 демо-книги (994 чанка), размер 125 МБ. Контейнер запускает миграции и сервер (`start.sh`), `DATABASE_URL` принимает строку Neon как есть, добавлены `infra/render.yaml`, `scripts/copy-shared-data.sh`, `scripts/backup.sh`, `docs/deploy.md`, ADR-020, пинг cron-job.org на часы тестирования. Отличия: лексикон копируется дампом, а не повторным импортом; проверка «работа приложения с production API» и холодного старта переносится в T6.6–T6.7.
 
 ### T6.6 — Сборка приложения                                       ~3 ч   [ ]
 

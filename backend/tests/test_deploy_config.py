@@ -16,7 +16,10 @@ RENDER_FILE = BACKEND_DIR.parent / "infra" / "render.yaml"
         "postgresql+psycopg://u:p@host/db?sslmode=require",
     ],
 )
-def test_a_neon_connection_string_is_made_to_use_the_psycopg_driver(given: str) -> None:
+def test_a_neon_connection_string_is_made_to_use_the_psycopg_driver(
+    given: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     settings = Settings(database_url=given, _env_file=None)
 
     assert settings.database_url == "postgresql+psycopg://u:p@host/db?sslmode=require"
@@ -65,3 +68,24 @@ def test_the_container_runs_migrations_before_the_server() -> None:
     serve = next(i for i, line in enumerate(script) if line.startswith("exec fastapi run"))
     assert migrate < serve
     assert "${PORT:-8000}" in script[serve]
+
+
+@pytest.mark.parametrize("given", ["postgresql+asyncpg://u:p@host/db", "sqlite:///local.db"])
+def test_other_database_urls_are_left_untouched(given: str) -> None:
+    assert Settings(database_url=given, _env_file=None).database_url == given
+
+
+def test_the_image_is_built_without_dev_dependencies_and_runs_as_a_non_root_user() -> None:
+    dockerfile = (BACKEND_DIR / "Dockerfile").read_text().splitlines()
+    users = [line.split()[1] for line in dockerfile if line.startswith("USER ")]
+
+    assert any("--no-dev" in line and "uv sync" in line for line in dockerfile)
+    assert users and users[-1] not in {"root", "0"}
+    assert "COPY tests ./tests" not in dockerfile
+    assert 'CMD ["/app/start.sh"]' in dockerfile
+
+
+def test_a_failing_command_stops_the_start_script() -> None:
+    script = (BACKEND_DIR / "start.sh").read_text().splitlines()
+
+    assert any(line.startswith("set -e") for line in script)

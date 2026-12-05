@@ -31,27 +31,33 @@
 
 ## 2. Создать схему и загрузить данные в Neon (с вашего компьютера)
 
-В терминале, из корня репозитория. Подставьте свою строку вместо `NEON_URL`.
+Секреты не набирайте в командах: они остаются в истории терминала и в списке процессов. Один раз
+запишите их в переменные текущего окна терминала (ввод скрыт) и дальше используйте переменные:
+
+```bash
+cd /путь/к/репозиторию
+read -rs NEON_URL        # вставьте прямую строку Neon, Enter
+read -rs OPENAI_KEY      # вставьте продовый ключ OpenAI, Enter
+```
+
+Скрипты копирования и бэкапа запускайте один раз на пустой схеме (повторный запуск упадёт на дубликатах
+ключей). Они завершаются с ошибкой, если дамп или загрузка не прошли.
 
 ```bash
 # 1) схема (миграции Alembic)
-cd backend
-DATABASE_URL='NEON_URL' uv run alembic upgrade head
+cd backend && DATABASE_URL="$NEON_URL" uv run alembic upgrade head; cd ..
 
 # 2) лексикон и неправильные глаголы из локальной базы (~100 МБ, несколько минут)
-cd ..
-TARGET_DATABASE_URL='NEON_URL' ./scripts/copy-shared-data.sh
+TARGET_DATABASE_URL="$NEON_URL" ./scripts/copy-shared-data.sh
 
-# 3) демо-книги (скачиваются с Project Gutenberg, индексируются OpenAI; нужен ключ в окружении)
-cd backend
-DATABASE_URL='NEON_URL' OPENAI_API_KEY='ключ из шага 0' uv run python -m scripts.seed_demo_books
+# 3) демо-книги (скачиваются с Project Gutenberg, индексируются OpenAI)
+cd backend && DATABASE_URL="$NEON_URL" OPENAI_API_KEY="$OPENAI_KEY" uv run python -m scripts.seed_demo_books; cd ..
 ```
 
-Проверка размера и данных:
+Проверка размера и данных (значения передаются через переменную окружения контейнера):
 
 ```bash
-docker compose -f infra/docker-compose.yml exec -T postgres psql 'NEON_URL' -c \
-  "select (select count(*) from lexeme) lexemes, (select count(*) from book where owner_user_id is null) demo_books, pg_size_pretty(pg_database_size(current_database())) size"
+docker compose -f infra/docker-compose.yml exec -T -e NEON_URL postgres sh -c 'psql "$NEON_URL" -c "select (select count(*) from public.lexeme) lexemes, (select count(*) from public.book where owner_user_id is null) demo_books, pg_size_pretty(pg_database_size(current_database())) size"'
 ```
 
 Ожидание: около 55 тысяч лексем, 4 демо-книги, размер меньше 700 МБ.
@@ -67,6 +73,7 @@ docker compose -f infra/docker-compose.yml exec -T postgres psql 'NEON_URL' -c \
    - **Branch:** `master`.
    - **Root Directory:** `backend`.
    - **Runtime / Language:** Docker (Dockerfile path `./Dockerfile`).
+     (Blueprint `infra/render.yaml` задаёт то же самое иначе: `dockerfilePath ./backend/Dockerfile` и `dockerContext ./backend`, результат одинаковый.)
    - **Instance Type:** Free.
 4. **Environment Variables** (Add Environment Variable), по одной:
 
@@ -82,7 +89,7 @@ docker compose -f infra/docker-compose.yml exec -T postgres psql 'NEON_URL' -c \
 
    Остальные настройки (лимиты, `LOG_LEVEL`) имеют значения по умолчанию.
 5. **Advanced → Health Check Path:** `/health`. Auto-Deploy: On Commit.
-6. **Create Web Service**. Первая сборка занимает несколько минут (скачивается spaCy-модель).
+6. **Create Web Service**. Первая сборка занимает несколько минут: spaCy-модель скачивается с GitHub по ссылке из `uv.lock`, поэтому сборке нужен доступ к GitHub.
    Контейнер сам выполнит `alembic upgrade head` и запустит сервер.
 7. Когда в логах появится `Uvicorn running`, проверьте в браузере или терминале:
 
@@ -127,6 +134,11 @@ SOURCE_DATABASE_URL='NEON_URL' ./scripts/backup.sh
 
 - Обновление: `git push` в `master`, Render пересоберёт и перезапустит сервис, миграции пройдут
   при старте.
+- Миграции выполняются при каждом старте контейнера без блокировки. Бесплатный план держит один экземпляр,
+  но во время деплоя старый и новый экземпляры недолго работают вместе: схему меняйте в два шага
+  (сначала добавить совместимое со старым кодом, потом удалять). Если миграция падает, контейнер не
+  проходит проверку `/health`, и Render оставляет предыдущую версию работающей. Первый запрос после сна
+  Neon может идти дольше обычного.
 - Откат кода: в Render → Events → Rollback к предыдущему деплою. Миграции вперёд откатываются
   вручную (`alembic downgrade -1` с вашего компьютера с `DATABASE_URL=NEON_URL`), только если
   новая версия добавила схему, несовместимую со старым кодом.
