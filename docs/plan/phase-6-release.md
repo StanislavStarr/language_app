@@ -47,13 +47,14 @@ health check `/health`, переменные); старт контейнера: 
 **Приёмка:** холодный старт и работа приложения с production API; размер БД < 700 МБ.
 > Итог: backend развёрнут на Render Free (Docker, Сингапур) с Neon Free (AWS Сингапур, прямое подключение); `/health` и `/ready` отвечают `ok`, в Neon схема `0015`, лексикон (55 579 лексем), 144 неправильных глагола и 4 демо-книги (994 чанка), размер 125 МБ. Контейнер запускает миграции и сервер (`start.sh`), `DATABASE_URL` принимает строку Neon как есть, добавлены `infra/render.yaml`, `scripts/copy-shared-data.sh`, `scripts/backup.sh`, `docs/deploy.md`, ADR-020, пинг cron-job.org на часы тестирования. Отличия: лексикон копируется дампом, а не повторным импортом; проверка «работа приложения с production API» и холодного старта переносится в T6.6–T6.7.
 
-### T6.6 — Сборка приложения                                       ~3 ч   [~]
+### T6.6 — Сборка приложения                                       ~3 ч   [x]
 
 **Сделать:** `app.config.ts` (имя, иконка-заглушка, `android.package`, схема `scheme` для ссылок),
 `eas.json` (профили `development`, `preview` — APK, `production`) с `EXPO_PUBLIC_API_URL`;
 сборка APK через EAS (или локально `npx expo run:android --variant release`); установка на телефон;
 `docs/testers.md` — инструкции: Android (установка APK, «неизвестные источники»), iPhone (Expo Go,
 аккаунт Expo, приглашение в организацию, открытие проекта).
+> Итог: `app.config.ts` вместо `app.json` (идентификатор `com.stanislavstarr.englishreader`, `owner` и `slug` проекта `stan` организации `stanislavsinitsyns-team`, `expo-updates`), `eas.json` с профилями `preview` (APK) и `production` (AAB) и адресом production API, `mobile/.npmrc` (`legacy-peer-deps`, без него сборка EAS падала на ERESOLVE), `docs/testers.md` и раздел 8 в `docs/deploy.md`. APK собран и запускается на Android, обновление `eas update --branch preview` открывается в Expo Go на iPhone. Отличия: профиль `development` не создан (запрет dev-клиента, ADR-002), для iPhone добавлен EAS Update, адрес API при публикации обновлений задаётся в командной строке.
 
 ### T6.7 — Smoke-тест на устройствах                              ~2 ч   [ ]
 

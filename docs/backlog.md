@@ -90,3 +90,8 @@
 
 - Не покрыты гонки `IntegrityError` (`SeriesService._store_books`, `CollectionService._commit_unique`, `LexemeSources._store`): нужны две параллельные транзакции, которые фикстура «транзакция на тест» не даёт.
 - Порог покрытия в `make backend-coverage` проверяет только `lexicon`, `books`, `book_qa`, `study`; остальные модули без порога.
+
+## Из T6.6 (сборка)
+
+- Сборка EAS на строгих peer-зависимостях: `openapi-typescript` (TypeScript ^5) и `react-dom`/`react` конфликтуют; когда пакеты обновятся, убрать `legacy-peer-deps` из `mobile/.npmrc`.
+- Автодеплой backend на Render (подключить GitHub-приложение Render) и автоматическая публикация `eas update` из CI.

@@ -168,7 +168,7 @@ npx eas-cli@latest whoami    # должна быть видна организа
 ```bash
 npx eas-cli@latest build --platform android --profile preview    # APK для тестировщиков
 EXPO_PUBLIC_API_URL=https://english-reader-api.onrender.com \
-  npx eas-cli@latest update --branch preview --message "Первая версия"   # обновление для iPhone / Expo Go и APK
+  npx eas-cli@latest update --branch preview --environment preview --message "Первая версия"   # обновление для iPhone / Expo Go и APK
 ```
 
 Адрес API (`EXPO_PUBLIC_API_URL`) вшивается в JavaScript-бандл при сборке или публикации. `eas build`
