@@ -35,7 +35,7 @@ function ParagraphTextView({ paragraph, fontSize, lineHeight, colors, onSelectio
       editable={Platform.OS === 'android'}
       inputMode="none"
       caretHidden
-      contextMenuHidden
+      contextMenuHidden={Platform.OS !== 'android'}
       autoCorrect={false}
       spellCheck={false}
       selectionColor={colors.primary}
