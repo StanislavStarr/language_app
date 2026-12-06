@@ -5,12 +5,14 @@
   },
   "build": {
     "preview": {
+      "node": "22.13.1",
       "distribution": "internal",
       "channel": "preview",
       "android": { "buildType": "apk" },
       "env": { "EXPO_PUBLIC_API_URL": "https://english-reader-api.onrender.com" }
     },
     "production": {
+      "node": "22.13.1",
       "channel": "production",
       "android": { "buildType": "app-bundle" },
       "env": { "EXPO_PUBLIC_API_URL": "https://english-reader-api.onrender.com" }

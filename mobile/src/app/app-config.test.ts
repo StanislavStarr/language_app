@@ -67,3 +67,10 @@ describe('expo project link', () => {
     expect(config.extra?.eas.projectId).toBe(config.updates?.url?.split('/').pop());
   });
 });
+
+describe('eas node version', () => {
+  it('builds with one pinned Node version in every profile', () => {
+    expect(eas.build.preview.node).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(eas.build.production.node).toBe(eas.build.preview.node);
+  });
+});
