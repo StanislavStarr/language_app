@@ -1,0 +1,69 @@
+import config, { buildUpdatesConfig } from '../../app.config';
+import eas from '../../eas.json';
+
+describe('app config', () => {
+  it('identifies the app the same way on both platforms', () => {
+    expect(config.android?.package).toBe('com.stanislavstarr.englishreader');
+    expect(config.ios?.bundleIdentifier).toBe(config.android?.package);
+  });
+
+  it('opens deep links with its own scheme', () => {
+    expect(config.scheme).toBe('english-reader');
+  });
+
+  it('keeps the plugins that Expo Go and the native build need', () => {
+    const names = (config.plugins ?? []).map((plugin) =>
+      Array.isArray(plugin) ? plugin[0] : plugin,
+    );
+
+    expect(names).toEqual(
+      expect.arrayContaining(['expo-router', 'expo-secure-store', 'expo-updates']),
+    );
+  });
+
+  it('ties update compatibility to the app version', () => {
+    expect(config.runtimeVersion).toEqual({ policy: 'appVersion' });
+  });
+});
+
+describe('buildUpdatesConfig', () => {
+  it('points updates at the EAS project once it exists', () => {
+    expect(buildUpdatesConfig('1234')).toEqual({
+      updates: { url: 'https://u.expo.dev/1234' },
+      extra: { eas: { projectId: '1234' } },
+    });
+  });
+
+  it('adds nothing before the EAS project is created', () => {
+    expect(buildUpdatesConfig('')).toEqual({});
+  });
+});
+
+describe('eas profiles', () => {
+  it('builds an installable APK for testers', () => {
+    expect(eas.build.preview.distribution).toBe('internal');
+    expect(eas.build.preview.android.buildType).toBe('apk');
+  });
+
+  it('builds the store bundle', () => {
+    expect(eas.build.production.android.buildType).toBe('app-bundle');
+  });
+
+  it('points both profiles at the same secure API address', () => {
+    const preview = eas.build.preview.env.EXPO_PUBLIC_API_URL;
+
+    expect(preview.startsWith('https://')).toBe(true);
+    expect(eas.build.production.env.EXPO_PUBLIC_API_URL).toBe(preview);
+  });
+});
+
+describe('expo project link', () => {
+  it('belongs to the team project it was created in', () => {
+    expect(config.owner).toBe('stanislavsinitsyns-team');
+    expect(config.slug).toBe('stan');
+  });
+
+  it('publishes updates to that project', () => {
+    expect(config.extra?.eas.projectId).toBe(config.updates?.url?.split('/').pop());
+  });
+});

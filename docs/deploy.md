@@ -132,8 +132,7 @@ SOURCE_DATABASE_URL='NEON_URL' ./scripts/backup.sh
 
 ## 6. Обновление и откат
 
-- Обновление: `git push` в `master`, Render пересоберёт и перезапустит сервис, миграции пройдут
-  при старте.
+- Обновление: `git push` в `master`, затем в Render **Manual Deploy → Deploy latest commit**: сервис создан по публичной ссылке без подключённого GitHub-аккаунта, поэтому автодеплоя нет. Миграции пройдут при старте. Чтобы включить автодеплой, подключите GitHub-приложение Render (New + → Web Service → Git Provider → Configure account) и привяжите репозиторий в Settings → Build & Deploy.
 - Миграции выполняются при каждом старте контейнера без блокировки. Бесплатный план держит один экземпляр,
   но во время деплоя старый и новый экземпляры недолго работают вместе: схему меняйте в два шага
   (сначала добавить совместимое со старым кодом, потом удалять). Если миграция падает, контейнер не
@@ -149,3 +148,45 @@ SOURCE_DATABASE_URL='NEON_URL' ./scripts/backup.sh
 - [ ] Приложение (T6.6) с `EXPO_PUBLIC_API_URL=https://…onrender.com` проходит онбординг и открывает демо-книгу.
 - [ ] Холодный старт: через 20 минут простоя первый запрос приходит и приложение не падает.
 - [ ] Размер БД меньше 700 МБ (запрос в шаге 2).
+
+## 8. Сборка приложения (EAS)
+
+Выполняет автор из каталога `mobile/`. Нужен бесплатный аккаунт на expo.dev.
+
+Приложение привязано к существующему проекту `stan` организации `stanislavsinitsyns-team` на expo.dev:
+в `mobile/app.config.ts` заданы `owner`, `slug` (совпадает со slug проекта на Expo) и константа
+`EAS_PROJECT_ID`. Новый проект создавать (`eas init`) не нужно. Если создаёте проект заново, `eas init` сам
+не записывает `projectId` в `app.config.ts`: впишите напечатанный UUID вручную и закоммитьте до сборки,
+иначе `eas build` и `eas update` не знают, куда публиковать.
+
+```bash
+cd mobile
+npx eas-cli@latest login     # вход в аккаунт Expo, который состоит в организации
+npx eas-cli@latest whoami    # должна быть видна организация stanislavsinitsyns-team
+```
+
+```bash
+npx eas-cli@latest build --platform android --profile preview    # APK для тестировщиков
+EXPO_PUBLIC_API_URL=https://english-reader-api.onrender.com \
+  npx eas-cli@latest update --branch preview --message "Первая версия"   # обновление для iPhone / Expo Go и APK
+```
+
+Адрес API (`EXPO_PUBLIC_API_URL`) вшивается в JavaScript-бандл при сборке или публикации. `eas build`
+берёт его из `eas.json`, а `eas update` блок `env` профиля не читает, поэтому адрес указывается
+в командной строке (иначе возьмётся локальный из `mobile/.env`, и приложение у тестировщиков будет
+искать сервер в вашей домашней сети).
+
+Первая сборка профиля `preview` создаёт канал `preview`, он связан с веткой обновлений `preview`
+по имени, поэтому `eas update --branch preview` попадает именно в эти APK.
+
+Профили (`mobile/eas.json`):
+- `preview`: APK (внутреннее распространение), адрес API `https://english-reader-api.onrender.com`;
+- `production`: AAB для магазина, тот же адрес.
+
+После сборки команда печатает ссылку на страницу сборки на expo.dev. Её отправляйте тестировщикам
+Android (`docs/testers.md`). Для iPhone: expo.dev → организация проекта → Members → Invite.
+
+Правки только JavaScript (экраны, логика) доставляются без новой сборки командой `eas update`
+(с `EXPO_PUBLIC_API_URL`, как выше). Версия приложения (`version` в `app.config.ts`) определяет
+совместимость обновлений с установленным APK: меняйте её только при нативных изменениях (новый пакет,
+плагин). После смены версии старые APK перестают получать обновления, и тестировщикам нужен новый APK.
