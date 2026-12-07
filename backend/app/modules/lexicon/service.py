@@ -12,6 +12,7 @@ from app.modules.books.selection_service import BookSelecting
 from app.modules.languages.models import Language
 from app.modules.languages.service import LanguageService
 from app.modules.lexicon.ai_access import AiAccess
+from app.modules.lexicon.enums import LexemeType, LexiconSource
 from app.modules.lexicon.lexeme_guard import require_lexeme
 from app.modules.lexicon.lexeme_sources import LexemeSources
 from app.modules.lexicon.lookup_target import LookupTarget, build_target, build_target_at
@@ -31,7 +32,7 @@ from app.modules.lexicon.schemas import (
 from app.modules.lexicon.sense_choice import SenseChooser
 from app.modules.usage.service import UsageService
 
-TYPO_SIMILARITY_THRESHOLD = 0.45
+TYPO_SIMILARITY_THRESHOLD = 0.35
 MAX_LEXEME_MEANINGS = 50
 
 
@@ -78,8 +79,9 @@ class LookupService:
         sources = LexemeSources(self._repository, self._providers.dictionary, english.id)
         lexeme = await self._find_lexeme(english, target) or await sources.from_dictionary(target)
         typo: str | None = None
+        if lexeme is None or self._is_unverified_word(lexeme, target):
+            typo = await self._typo_suggestion(english, target, lexeme)
         if lexeme is None:
-            typo = await self._typo_suggestion(english, target)
             provider = await ai.provider() if typo is None else None
             if provider is not None:
                 lexeme = await sources.from_ai(provider, target)
@@ -127,11 +129,17 @@ class LookupService:
                 return match.lexeme
         return group[0].lexeme
 
-    async def _typo_suggestion(self, english: Language, target: LookupTarget) -> str | None:
+    def _is_unverified_word(self, lexeme: Lexeme, target: LookupTarget) -> bool:
+        return target.lexeme_type == LexemeType.WORD and lexeme.source != LexiconSource.WIKTIONARY
+
+    async def _typo_suggestion(
+        self, english: Language, target: LookupTarget, found: Lexeme | None
+    ) -> str | None:
         similar = await self._repository.find_similar(
-            english.id, target.text, TYPO_SIMILARITY_THRESHOLD, 1
+            english.id, target.text, TYPO_SIMILARITY_THRESHOLD, 2
         )
-        return similar[0].lexeme.text if similar else None
+        others = [item for item in similar if found is None or item.lexeme.id != found.id]
+        return others[0].lexeme.text if others else None
 
     async def _respond(
         self,
@@ -172,7 +180,7 @@ class LookupService:
             meanings=[to_meaning_response(meaning, added.get(meaning.id, ())) for meaning in shown],
             has_more=len(meanings) > MEANINGS_PAGE_SIZE,
             user_meaning_ids=[],
-            typo_suggestion=None,
+            typo_suggestion=typo,
             ai_limited=ai.limit_exceeded,
             context_sentence=target.sentence,
         )

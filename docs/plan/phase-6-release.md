@@ -56,7 +56,7 @@ health check `/health`, переменные); старт контейнера: 
 аккаунт Expo, приглашение в организацию, открытие проекта).
 > Итог: `app.config.ts` вместо `app.json` (идентификатор `com.stanislavstarr.englishreader`, `owner` и `slug` проекта `stan` организации `stanislavsinitsyns-team`, `expo-updates`), `eas.json` с профилями `preview` (APK) и `production` (AAB) и адресом production API, `mobile/.npmrc` (`legacy-peer-deps`, без него сборка EAS падала на ERESOLVE), `docs/testers.md` и раздел 8 в `docs/deploy.md`. APK собран и запускается на Android, обновление `eas update --branch preview` открывается в Expo Go на iPhone. Отличия: профиль `development` не создан (запрет dev-клиента, ADR-002), для iPhone добавлен EAS Update, адрес API при публикации обновлений задаётся в командной строке.
 
-### T6.7 — Smoke-тест на устройствах                              ~2 ч   [ ]
+### T6.7 — Smoke-тест на устройствах                              ~2 ч   [~]
 
 Чек-лист (Android APK + iPhone Expo Go, production API):
 

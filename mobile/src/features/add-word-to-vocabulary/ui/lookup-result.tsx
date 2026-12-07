@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { components } from '@/shared/api';
+import { AppText, Button } from '@/shared/ui';
 
 import type { LookupTarget } from '../model/lookup-target';
 import { LookupHit } from './lookup-hit';
@@ -38,7 +39,7 @@ export function LookupResult({
     );
   }
   const { lexeme } = lookup;
-  return (
+  const hit = (
     <LookupHit
       key={lexeme.id}
       lexeme={{ id: lexeme.id, text: lexeme.text, ipa: lexeme.ipa, audioUrl: lexeme.audio_url }}
@@ -62,5 +63,22 @@ export function LookupResult({
       onAdded={onAdded}
       onCardOpened={onCardOpened}
     />
+  );
+  if (lookup.typo_suggestion === null) {
+    return hit;
+  }
+  const suggestion = lookup.typo_suggestion;
+  return (
+    <>
+      <AppText>{`Возможно, вы имели в виду «${suggestion}»?`}</AppText>
+      <Button
+        label={`Искать «${suggestion}»`}
+        variant="secondary"
+        onPress={() => {
+          onSuggestion(suggestion);
+        }}
+      />
+      {hit}
+    </>
   );
 }

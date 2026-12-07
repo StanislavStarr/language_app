@@ -54,6 +54,26 @@ async def test_word_missing_from_the_lexicon_is_taken_from_free_dictionary_and_s
     assert dictionary.lookups == ["blorp"]
 
 
+async def test_word_found_only_in_free_dictionary_comes_with_a_typo_suggestion(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    true = await create_lexeme(db_session, "true")
+    await create_meaning(db_session, true, "In accordance with fact.", 1)
+    thrue = DictionaryEntry(
+        word="thrue",
+        ipa=None,
+        audio_url=None,
+        meanings=(DictionaryMeaning("preposition", "Obsolete spelling of through.", None),),
+    )
+    install_providers(dictionary=FakeDictionaryProvider({"thrue": thrue}))
+
+    first = (await lookup(client, "thrue")).json()
+    second = (await lookup(client, "thrue")).json()
+
+    assert first["lexeme"]["lemma"] == second["lexeme"]["lemma"] == "thrue"
+    assert first["typo_suggestion"] == second["typo_suggestion"] == "true"
+
+
 async def test_dictionary_failure_does_not_break_the_lookup(
     client: AsyncClient, install_providers: InstallProviders
 ) -> None:

@@ -248,6 +248,21 @@ describe('AddWordPage', () => {
     expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
   });
 
+  it('offers a typo suggestion above the meanings and searches it on tap', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ typo_suggestion: 'true' }) },
+    });
+    await renderPage();
+    await search('thrue');
+
+    expect(await screen.findByText('Возможно, вы имели в виду «true»?')).toBeOnTheScreen();
+    expect(screen.getByText('вносить')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Искать «true»' }));
+
+    expect(backend.callsTo(LOOKUP)).toHaveLength(2);
+  });
+
   it('forgets the previous search error when the query is edited', async () => {
     let requests = 0;
     installFakeBackend({

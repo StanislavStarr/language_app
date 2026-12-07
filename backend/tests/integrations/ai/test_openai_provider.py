@@ -162,7 +162,7 @@ async def test_fallback_meanings_are_returned() -> None:
     )
 
     assert result.value.found
-    assert result.prompt_version == "fallback_meanings-v1"
+    assert result.prompt_version == "fallback_meanings-v2"
 
 
 @pytest.mark.parametrize(
