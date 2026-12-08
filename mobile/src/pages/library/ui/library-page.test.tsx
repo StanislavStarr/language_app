@@ -2,7 +2,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Alert } from 'react-native';
 
-import { installFakeBackend, renderScreen } from '@/shared/testing';
+import { useNoticeStore } from '@/shared/lib';
+import { finishUndoWindow, installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { LibraryPage } from './library-page';
 
@@ -152,6 +153,7 @@ describe('LibraryPage', () => {
   });
 
   it('deletes a book after the confirmation', async () => {
+    jest.useFakeTimers();
     let deleted = false;
     const backend = installFakeBackend({
       'GET /api/v1/books': () => ({ status: 200, body: deleted ? [] : [EMMA] }),
@@ -171,6 +173,8 @@ describe('LibraryPage', () => {
     );
 
     expect(await screen.findByText('Библиотека пуста')).toBeOnTheScreen();
+    expect(backend.callsTo('DELETE /api/v1/books/b1')).toEqual([]);
+    await finishUndoWindow();
     expect(alert).toHaveBeenCalledWith('Удалить книгу?', expect.stringContaining('Emma'), [
       expect.objectContaining({ text: 'Отмена' }),
       expect.objectContaining({ text: 'Удалить' }),
@@ -179,6 +183,7 @@ describe('LibraryPage', () => {
   });
 
   it('explains why a book could not be deleted', async () => {
+    jest.useFakeTimers();
     installFakeBackend({
       'GET /api/v1/books': { status: 200, body: [EMMA] },
       'DELETE /api/v1/books/b1': {
@@ -196,7 +201,12 @@ describe('LibraryPage', () => {
       'longPress',
     );
 
-    expect(await screen.findByText('Книга не найдена.')).toBeOnTheScreen();
+    await finishUndoWindow();
+
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe('Книга не найдена.');
+    });
+    expect(await screen.findByRole('button', { name: /Emma/ })).toBeOnTheScreen();
   });
 
   it('shows a book that is still being processed', async () => {
@@ -275,6 +285,7 @@ describe('LibraryPage', () => {
   });
 
   it('reloads the series after a book is deleted', async () => {
+    jest.useFakeTimers();
     jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.style === 'destructive')?.onPress?.();
     });
@@ -286,6 +297,7 @@ describe('LibraryPage', () => {
     await renderLibrary();
 
     await fireEvent(await screen.findByRole('button', { name: /Emma/ }), 'longPress');
+    await finishUndoWindow();
 
     await waitFor(() => {
       expect(backend.callsTo('GET /api/v1/book-series').length).toBeGreaterThan(1);

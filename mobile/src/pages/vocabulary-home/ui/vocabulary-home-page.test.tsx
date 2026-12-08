@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { installFakeBackend, renderScreen } from '@/shared/testing';
+import { finishUndoWindow, installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { VocabularyHomePage } from './vocabulary-home-page';
 
@@ -40,6 +40,7 @@ describe('VocabularyHomePage', () => {
   });
 
   it('deletes a collection by long press after confirmation', async () => {
+    jest.useFakeTimers();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/collections': { status: 200, body: [TRAVEL] },
@@ -58,6 +59,9 @@ describe('VocabularyHomePage', () => {
       await Promise.resolve();
     });
 
+    expect(screen.queryByRole('button', { name: 'Путешествия, Слов: 3' })).not.toBeOnTheScreen();
+    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);
+    await finishUndoWindow();
     expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toHaveLength(1);
     expect(mockPush).not.toHaveBeenCalled();
   });

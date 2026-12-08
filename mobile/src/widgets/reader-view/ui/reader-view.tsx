@@ -1,6 +1,12 @@
 import { FlashList, type ViewToken } from '@shopify/flash-list';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  type GestureResponderEvent,
+  StyleSheet,
+  Text,
+  type TextInputInstance,
+  View,
+} from 'react-native';
 
 import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@/entities/book';
 import {
@@ -12,6 +18,7 @@ import { Button, COLORS, SchemeOverrideProvider, SPACING, useTheme } from '@/sha
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
+import { isTap, type TouchPoint } from '../lib/is-tap';
 import type { ParagraphSelection, TextSpan } from '../lib/selection-span';
 import { ChapterFooter } from './chapter-footer';
 import { ParagraphText } from './paragraph-text';
@@ -60,9 +67,21 @@ export function ReaderView({
   const initialIndex =
     initialPosition === null ? 0 : paragraphIndexAt(chapter.paragraphs, initialPosition);
 
+  const inputs = useRef(new Map<number, TextInputInstance>());
+  const activeParagraphId = useRef<number | null>(null);
   const chapterIndex = chapter.chapter_index;
+  const registerInput = useCallback((paragraphId: number, input: TextInputInstance | null) => {
+    if (input === null) {
+      inputs.current.delete(paragraphId);
+    } else {
+      inputs.current.set(paragraphId, input);
+    }
+  }, []);
   const changeSelection = useCallback(
     (paragraphId: number, next: ParagraphSelection | null) => {
+      if (next !== null) {
+        activeParagraphId.current = paragraphId;
+      }
       setSelection((current) => {
         if (next !== null) {
           return { ...next, chapterIndex };
@@ -72,17 +91,44 @@ export function ReaderView({
     },
     [chapterIndex],
   );
+  const clearSelection = useCallback(() => {
+    if (activeParagraphId.current !== null) {
+      inputs.current.get(activeParagraphId.current)?.setSelection(0, 0);
+      activeParagraphId.current = null;
+    }
+    setSelection(null);
+  }, []);
+  const touchStart = useRef<TouchPoint | null>(null);
+  const rememberTouch = useCallback(({ nativeEvent }: GestureResponderEvent) => {
+    touchStart.current = {
+      x: nativeEvent.pageX,
+      y: nativeEvent.pageY,
+      timestamp: nativeEvent.timestamp,
+    };
+  }, []);
+  const clearSelectionOnTap = useCallback(
+    ({ nativeEvent }: GestureResponderEvent) => {
+      const start = touchStart.current;
+      const end = { x: nativeEvent.pageX, y: nativeEvent.pageY, timestamp: nativeEvent.timestamp };
+      if (start !== null && isTap(start, end)) {
+        clearSelection();
+      }
+    },
+    [clearSelection],
+  );
   const renderParagraph = useCallback(
     ({ item }: { item: Paragraph }) => (
       <ParagraphText
+        key={item.id}
         paragraph={item}
         fontSize={fontSize}
         lineHeight={lineHeight}
         colors={colors}
         onSelectionChange={changeSelection}
+        registerInput={registerInput}
       />
     ),
-    [fontSize, lineHeight, colors, changeSelection],
+    [fontSize, lineHeight, colors, changeSelection, registerInput],
   );
   const restoreGuard = useMemo(() => createRestoreGuard(initialPosition), [initialPosition]);
   const handleViewableChange = useCallback(
@@ -154,6 +200,9 @@ export function ReaderView({
           initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
           viewabilityConfig={VIEWABILITY_CONFIG}
           onViewableItemsChanged={handleViewableChange}
+          onTouchStart={rememberTouch}
+          onTouchEnd={clearSelectionOnTap}
+          onScrollBeginDrag={clearSelection}
           ItemSeparatorComponent={ParagraphGap}
           ListHeaderComponent={header}
           ListFooterComponent={footer}
@@ -163,6 +212,7 @@ export function ReaderView({
             selection={selection}
             onLookup={() => {
               onLookup(selection.span);
+              clearSelection();
             }}
           />
         ) : null}

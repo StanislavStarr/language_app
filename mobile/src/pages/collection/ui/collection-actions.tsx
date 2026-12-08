@@ -10,7 +10,7 @@ import {
 } from '@/features/manage-collection';
 import { StudyStartButton } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, FormError } from '@/shared/ui';
+import { AppText, Button } from '@/shared/ui';
 
 type Props = {
   collection: Collection;
@@ -21,7 +21,7 @@ export function CollectionActions({ collection }: Props) {
   const router = useRouter();
   const [renaming, setRenaming] = useState(false);
   const rename = useRenameCollection();
-  const remove = useDeleteCollection();
+  const deleteCollection = useDeleteCollection();
 
   const closeRename = () => {
     setRenaming(false);
@@ -42,18 +42,13 @@ export function CollectionActions({ collection }: Props) {
       <Button
         label="Удалить тему"
         variant="secondary"
-        loading={remove.isPending}
         onPress={() => {
           confirmDeleteCollection(collection.name, () => {
-            remove.mutate(collectionId, {
-              onSuccess: () => {
-                router.back();
-              },
-            });
+            deleteCollection(collectionId);
+            router.back();
           });
         }}
       />
-      {remove.error ? <FormError message={getErrorMessage(remove.error)} /> : null}
       {renaming ? (
         <CollectionNameDialog
           title="Переименовать тему"

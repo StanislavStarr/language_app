@@ -9,7 +9,8 @@ import {
   useLookup,
 } from '@/features/add-word-to-vocabulary';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, ErrorState, LoadingState, useTheme } from '@/shared/ui';
+import { showNotice } from '@/shared/lib';
+import { Button, ErrorState, LoadingState, useTheme } from '@/shared/ui';
 
 type Props = {
   target: BookTarget | null;
@@ -39,7 +40,6 @@ function SheetContent({ initial, onClose }: ContentProps) {
   const { colors, radii, spacing } = useTheme();
   const [target, setTarget] = useState<LookupTarget>(initial);
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
-  const [added, setAdded] = useState(false);
   const lookup = useLookup(target);
 
   const toggleCollection = (collectionId: string) => {
@@ -64,16 +64,10 @@ function SheetContent({ initial, onClose }: ContentProps) {
         ]}
       >
         <ScrollView contentContainerStyle={{ gap: spacing.md }}>
-          {added ? (
-            <>
-              <AppText variant="title">Слово добавлено</AppText>
-              <AppText tone="muted">Карточка готовится — статус виден в словаре.</AppText>
-            </>
-          ) : null}
-          {!added && lookup.data === undefined && !lookup.error ? (
+          {lookup.data === undefined && !lookup.error ? (
             <LoadingState label="Ищем значения…" />
           ) : null}
-          {!added && lookup.error ? (
+          {lookup.error ? (
             <ErrorState
               message={getErrorMessage(lookup.error)}
               onRetry={() => {
@@ -81,7 +75,7 @@ function SheetContent({ initial, onClose }: ContentProps) {
               }}
             />
           ) : null}
-          {!added && lookup.data ? (
+          {lookup.data ? (
             <LookupResult
               lookup={lookup.data}
               target={target}
@@ -93,7 +87,8 @@ function SheetContent({ initial, onClose }: ContentProps) {
                 setTarget({ kind: 'manual', text, context: lookup.data.context_sentence });
               }}
               onAdded={() => {
-                setAdded(true);
+                onClose();
+                showNotice({ message: 'Слово добавлено' });
               }}
               onCardOpened={onClose}
             />

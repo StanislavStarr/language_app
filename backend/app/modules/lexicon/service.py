@@ -135,6 +135,8 @@ class LookupService:
     async def _typo_suggestion(
         self, english: Language, target: LookupTarget, found: Lexeme | None
     ) -> str | None:
+        if target.lexeme_type != LexemeType.WORD:
+            return None
         similar = await self._repository.find_similar(
             english.id, target.text, TYPO_SIMILARITY_THRESHOLD, 2
         )

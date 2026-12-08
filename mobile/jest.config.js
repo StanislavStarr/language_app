@@ -13,7 +13,7 @@ if (!transformIgnorePatterns.some((pattern) => pattern.includes(FLASH_LIST))) {
 
 module.exports = {
   preset: 'jest-expo',
-  setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.ts', '<rootDir>/jest.reset-stores.ts'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
   transformIgnorePatterns,
 };

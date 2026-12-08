@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
+import { useNoticeStore } from '@/shared/lib';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { WordLookupSheet } from './word-lookup-sheet';
@@ -108,12 +109,15 @@ describe('WordLookupSheet', () => {
       [LOOKUP]: { status: 200, body: lookupBody() },
       [ADD]: { status: 201, body: { id: 'item-1' } },
     });
-    await renderSheet();
+    const { onClose } = await renderSheet();
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Путешествия' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Добавить в словарь' }));
 
-    expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+    expect(useNoticeStore.getState().notice?.message).toBe('Слово добавлено');
     expect(backend.callsTo(ADD)).toEqual([
       {
         source: 'book',
@@ -134,11 +138,13 @@ describe('WordLookupSheet', () => {
       [LOOKUP]: { status: 200, body: lookupBody() },
       [ADD]: { status: 201, body: { id: 'item-1' } },
     });
-    const { queryClient } = await renderSheet();
+    const { queryClient, onClose } = await renderSheet();
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
-    await screen.findByText('Слово добавлено');
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
 
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
     expect(keys).toEqual(expect.arrayContaining([['vocabulary'], ['collections'], ['lookup']]));

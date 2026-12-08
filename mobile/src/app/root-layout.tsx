@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 
+import { NoticeHost } from '@/widgets/notice-host';
 import { ServerWakeBanner } from '@/widgets/server-wake-banner';
 
 import { AppProviders } from './app-providers';
@@ -20,6 +21,7 @@ export function RootLayout() {
           <RootNavigator />
         </ProfileGate>
       </SessionGate>
+      <NoticeHost />
     </AppProviders>
   );
 }

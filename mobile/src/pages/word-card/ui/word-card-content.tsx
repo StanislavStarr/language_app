@@ -7,8 +7,7 @@ import {
   type VocabularyItem,
 } from '@/entities/vocabulary-item';
 import { confirmDeleteWord, useDeleteWord } from '@/features/delete-word';
-import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, FormError, Screen } from '@/shared/ui';
+import { AppText, Button, Screen } from '@/shared/ui';
 
 import { PersonalNoteEditor } from './personal-note-editor';
 import { WordCollectionsEditor } from './word-collections-editor';
@@ -19,7 +18,7 @@ type Props = {
 
 export function WordCardContent({ item }: Props) {
   const router = useRouter();
-  const remove = useDeleteWord();
+  const deleteWord = useDeleteWord();
   const preparing = isEnrichmentInProgress(item.enrichment_status);
   const translations = item.meaning.translations.join(', ');
 
@@ -62,18 +61,13 @@ export function WordCardContent({ item }: Props) {
         itemId={item.id}
         memberCollectionIds={item.collections.map((collection) => collection.id)}
       />
-      {remove.error ? <FormError message={getErrorMessage(remove.error)} /> : null}
       <Button
         label="Удалить слово"
         variant="secondary"
-        loading={remove.isPending}
         onPress={() => {
           confirmDeleteWord(item.lexeme.text, () => {
-            remove.mutate(item.id, {
-              onSuccess: () => {
-                router.back();
-              },
-            });
+            deleteWord(item.id);
+            router.back();
           });
         }}
       />

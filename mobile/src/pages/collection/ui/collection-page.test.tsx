@@ -1,7 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
+import { useNoticeStore } from '@/shared/lib';
+import { finishUndoWindow, installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
 
 import { CollectionPage } from './collection-page';
 
@@ -148,6 +149,7 @@ describe('CollectionPage', () => {
   });
 
   it('deletes the collection only after confirmation and goes back', async () => {
+    jest.useFakeTimers();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/vocabulary': pageOf(),
@@ -165,12 +167,15 @@ describe('CollectionPage', () => {
       await Promise.resolve();
     });
 
-    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toHaveLength(1);
-    await screen.findByRole('button', { name: 'Удалить тему' });
     expect(mockBack).toHaveBeenCalled();
+    expect(useNoticeStore.getState().notice?.message).toBe('Тема удалена');
+    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);
+    await finishUndoWindow();
+    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toHaveLength(1);
   });
 
   it('deletes a word from the list by long press after confirmation', async () => {
+    jest.useFakeTimers();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/vocabulary': pageOf(vocabularyItem({ id: 'item-1' })),
@@ -188,7 +193,35 @@ describe('CollectionPage', () => {
       await Promise.resolve();
     });
 
+    expect(screen.queryByRole('button', { name: /^bank/ })).not.toBeOnTheScreen();
+    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toEqual([]);
+    await finishUndoWindow();
     expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toHaveLength(1);
+  });
+
+  it('brings the word back when the deletion is undone', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+    const backend = installFakeBackend({
+      'GET /api/v1/vocabulary': pageOf(vocabularyItem({ id: 'item-1' })),
+      'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
+      'DELETE /api/v1/vocabulary/item-1': { status: 204 },
+      'GET /api/v1/collections': { status: 200, body: [] },
+    });
+    await renderPage('col-1');
+
+    await fireEvent(await screen.findByRole('button', { name: /^bank/ }), 'longPress');
+    expect(screen.queryByRole('button', { name: /^bank/ })).not.toBeOnTheScreen();
+    await act(async () => {
+      useNoticeStore.getState().notice?.onAction?.();
+      await Promise.resolve();
+    });
+    await finishUndoWindow();
+
+    expect(await screen.findByRole('button', { name: /^bank/ })).toBeOnTheScreen();
+    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toEqual([]);
   });
 
   it('shows an error instead of an empty list when the collection cannot be loaded', async () => {

@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { collectionKeys } from '@/entities/collection';
 import { vocabularyKeys } from '@/entities/vocabulary-item';
 import { apiClient, unwrap } from '@/shared/api';
+import { deleteWithUndo } from '@/shared/lib';
 
-export function useDeleteWord() {
+export function useDeleteWord(): (itemId: string) => void {
   const queryClient = useQueryClient();
-
-  return useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: (itemId: string) =>
       unwrap(
         apiClient.DELETE('/api/v1/vocabulary/{item_id}', {
@@ -22,4 +23,11 @@ export function useDeleteWord() {
       ]);
     },
   });
+
+  return useCallback(
+    (itemId) => {
+      deleteWithUndo({ id: itemId, message: 'Слово удалено', commit: () => mutateAsync(itemId) });
+    },
+    [mutateAsync],
+  );
 }

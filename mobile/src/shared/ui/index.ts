@@ -1,4 +1,5 @@
 export { AppText } from './app-text';
+export { BottomNotice } from './bottom-notice';
 export { Button } from './button';
 export { EmptyState } from './empty-state';
 export { ErrorState } from './error-state';

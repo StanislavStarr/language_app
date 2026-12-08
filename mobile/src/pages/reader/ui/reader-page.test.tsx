@@ -51,6 +51,10 @@ const SECOND = {
     { id: 4, position: 3, text: 'The end.' },
   ],
 };
+const TAP_START = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1000 } };
+const TAP_END = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1100 } };
+const DRAG_END = { nativeEvent: { pageX: 120, pageY: 300, timestamp: 1100 } };
+
 const ROUTES = {
   'GET /api/v1/books/b1': { status: 200, body: BOOK },
   'GET /api/v1/books/b1/toc': { status: 200, body: TOC },
@@ -268,6 +272,41 @@ describe('ReaderPage', () => {
     });
 
     expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
+  });
+
+  it('hides the button on a tap elsewhere or after the lookup starts', async () => {
+    installFakeBackend({ ...ROUTES, 'GET /api/v1/collections': { status: 200, body: [] } });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    const select = () =>
+      fireEvent(paragraph, 'selectionChange', {
+        nativeEvent: { selection: { start: 6, end: 11 } },
+      });
+
+    await select();
+    await screen.findByText('«there»');
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
+
+    await select();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Найти значение' }));
+    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps the button while a selection handle is dragged', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 5 } },
+    });
+    await screen.findByText('«Hello»');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', DRAG_END);
+
+    expect(screen.getByRole('button', { name: 'Найти значение' })).toBeOnTheScreen();
   });
 
   it('says so when the book has no chapters', async () => {

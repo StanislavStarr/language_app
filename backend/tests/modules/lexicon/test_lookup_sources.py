@@ -105,6 +105,23 @@ async def test_unknown_word_is_created_from_ai_fallback_and_translated(
     assert await ai_units_spent(db_session) == 1
 
 
+async def test_unknown_phrase_goes_to_ai_instead_of_suggesting_one_of_its_words(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    closely = await create_lexeme(db_session, "closely")
+    await create_meaning(db_session, closely, "In a close manner.", 1)
+    ai = FakeAIProvider(
+        fallback=fallback_output("To examine something carefully."), translations=translations_for
+    )
+    install_providers(ai=ai)
+
+    body = (await lookup(client, "look closely")).json()
+
+    assert body["lexeme"]["lemma"] == "look closely"
+    assert body["typo_suggestion"] is None
+    assert [name for name, _ in ai.calls] == ["generate_fallback_meanings", "translate_meanings"]
+
+
 async def test_ai_that_does_not_know_the_word_returns_an_empty_answer(
     client: AsyncClient, install_providers: InstallProviders
 ) -> None:

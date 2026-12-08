@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
+import { finishUndoWindow, installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
 
 import { WordCardPage } from './word-card-page';
 
@@ -158,6 +158,7 @@ describe('WordCardPage', () => {
   });
 
   it('deletes the word only after confirmation and goes back', async () => {
+    jest.useFakeTimers();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/vocabulary/item-1': { status: 200, body: vocabularyItem() },
@@ -175,10 +176,9 @@ describe('WordCardPage', () => {
       await Promise.resolve();
     });
 
-    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toHaveLength(1);
-    await act(async () => {
-      await Promise.resolve();
-    });
     expect(mockBack).toHaveBeenCalled();
+    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toEqual([]);
+    await finishUndoWindow();
+    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toHaveLength(1);
   });
 });

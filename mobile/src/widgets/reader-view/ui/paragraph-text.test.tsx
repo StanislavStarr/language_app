@@ -15,6 +15,7 @@ async function renderParagraph(onSelectionChange = jest.fn()) {
       lineHeight={28}
       colors={COLORS.light}
       onSelectionChange={onSelectionChange}
+      registerInput={jest.fn()}
     />,
   );
   return onSelectionChange;

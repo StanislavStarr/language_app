@@ -286,7 +286,7 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
    phrase → нормализованная фраза; затем вариант с леммой первого слова ("looked forward to" → "look forward to")
 4. Поиск lexeme в БД по кандидатам (приоритет: совпадение POS из spaCy)
 5. Не найдено → FreeDictionaryProvider → сохранить lexeme/meanings (source = free_dictionary)
-6. Не найдено → typo-подсказка: pg_trgm similarity ≥ 0.45 по lexeme.normalized_text
+6. Не найдено → typo-подсказка (только для одного слова, не для фразы): pg_trgm similarity ≥ 0.35 по lexeme.normalized_text; для слова, найденного не в Wiktionary, подсказка возвращается вместе со значениями
 7. Нет и подсказки → AI fallback значений (с контекстом, если есть) → lexeme/meanings (source = ai)
 8. Есть значения без русского перевода → AI-перевод батчем, сохранить translation (source = ai)
 9. Есть контекст и значений > 1 → выбор значения (кэш sense_selection по lexeme + sha256(контекст) + версия промпта)

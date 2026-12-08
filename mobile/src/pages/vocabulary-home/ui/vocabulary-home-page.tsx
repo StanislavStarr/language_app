@@ -4,7 +4,8 @@ import { useCollections } from '@/entities/collection';
 import { confirmDeleteCollection, useDeleteCollection } from '@/features/manage-collection';
 import { StudyStartButton, UnfinishedStudyBanner } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, ErrorState, FormError, LoadingState, Screen } from '@/shared/ui';
+import { useWithoutHidden } from '@/shared/lib';
+import { AppText, Button, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { CreateCollectionAction } from './create-collection-action';
 import { NavigationRow } from './navigation-row';
@@ -12,7 +13,8 @@ import { NavigationRow } from './navigation-row';
 export function VocabularyHomePage() {
   const router = useRouter();
   const { data: collections, isPending, error, refetch } = useCollections();
-  const removeCollection = useDeleteCollection();
+  const deleteCollection = useDeleteCollection();
+  const visibleCollections = useWithoutHidden(collections ?? []);
 
   if (isPending && !error) {
     return <LoadingState />;
@@ -53,10 +55,10 @@ export function VocabularyHomePage() {
       <AppText variant="caption" tone="muted">
         Темы
       </AppText>
-      {collections.length === 0 ? (
+      {visibleCollections.length === 0 ? (
         <AppText tone="muted">Тем пока нет. Создайте первую, чтобы группировать слова.</AppText>
       ) : (
-        collections.map((collection) => (
+        visibleCollections.map((collection) => (
           <NavigationRow
             key={collection.id}
             title={collection.name}
@@ -65,19 +67,13 @@ export function VocabularyHomePage() {
               router.push(`/collection/${collection.id}`);
             }}
             onLongPress={() => {
-              if (!removeCollection.isPending) {
-                removeCollection.reset();
-                confirmDeleteCollection(collection.name, () => {
-                  removeCollection.mutate(collection.id);
-                });
-              }
+              confirmDeleteCollection(collection.name, () => {
+                deleteCollection(collection.id);
+              });
             }}
           />
         ))
       )}
-      {removeCollection.error ? (
-        <FormError message={getErrorMessage(removeCollection.error)} />
-      ) : null}
       <CreateCollectionAction />
     </Screen>
   );

@@ -5,6 +5,7 @@ import { useBooks } from '@/entities/book';
 import { seriesLabels, useSeriesList } from '@/entities/book-line';
 import { UploadBookButton } from '@/features/upload-book';
 import { getErrorMessage } from '@/shared/api';
+import { useWithoutHidden } from '@/shared/lib';
 import { AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { BookList } from './book-list';
@@ -13,6 +14,7 @@ export function LibraryPage() {
   const router = useRouter();
   const { data: books, isPending, error, refetch, isRefetching } = useBooks();
   const series = useSeriesList();
+  const visibleBooks = useWithoutHidden(books ?? []);
   const labels = useMemo(() => seriesLabels(series.data ?? []), [series.data]);
 
   if (isPending && !error) {
@@ -39,14 +41,14 @@ export function LibraryPage() {
           router.push('/series');
         }}
       />
-      {books.length === 0 ? (
+      {visibleBooks.length === 0 ? (
         <EmptyState
           title="Библиотека пуста"
           description="Добавьте книгу в формате EPUB, FB2 или TXT до 10 МБ."
         />
       ) : (
         <BookList
-          books={books}
+          books={visibleBooks}
           seriesLabels={labels}
           refreshing={isRefetching}
           onRefresh={() => {

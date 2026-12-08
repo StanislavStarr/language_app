@@ -1,5 +1,11 @@
 import { memo, useCallback } from 'react';
-import { Platform, StyleSheet, TextInput, type TextInputSelectionChangeEvent } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  type TextInputSelectionChangeEvent,
+} from 'react-native';
 
 import type { Paragraph } from '@/entities/book';
 import type { Colors } from '@/shared/ui';
@@ -12,11 +18,19 @@ type Props = {
   lineHeight: number;
   colors: Colors;
   onSelectionChange: (paragraphId: number, selection: ParagraphSelection | null) => void;
+  registerInput: (paragraphId: number, input: TextInputInstance | null) => void;
 };
 
 function noop(): void {}
 
-function ParagraphTextView({ paragraph, fontSize, lineHeight, colors, onSelectionChange }: Props) {
+function ParagraphTextView({
+  paragraph,
+  fontSize,
+  lineHeight,
+  colors,
+  onSelectionChange,
+  registerInput,
+}: Props) {
   const handleSelectionChange = useCallback(
     ({ nativeEvent }: TextInputSelectionChangeEvent) => {
       const { start, end } = nativeEvent.selection;
@@ -25,8 +39,16 @@ function ParagraphTextView({ paragraph, fontSize, lineHeight, colors, onSelectio
     [paragraph.id, paragraph.text, onSelectionChange],
   );
 
+  const handleRef = useCallback(
+    (input: TextInputInstance | null) => {
+      registerInput(paragraph.id, input);
+    },
+    [paragraph.id, registerInput],
+  );
+
   return (
     <TextInput
+      ref={handleRef}
       testID={`paragraph-${String(paragraph.id)}`}
       multiline
       scrollEnabled={false}

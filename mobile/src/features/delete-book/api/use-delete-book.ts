@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { bookKeys } from '@/entities/book';
 import { seriesKeys } from '@/entities/book-line';
 import { apiClient, unwrap } from '@/shared/api';
+import { deleteWithUndo } from '@/shared/lib';
 
-export function useDeleteBook() {
+export function useDeleteBook(): (bookId: string) => void {
   const queryClient = useQueryClient();
-
-  return useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: (bookId: string) =>
       unwrap(
         apiClient.DELETE('/api/v1/books/{book_id}', {
@@ -21,4 +22,11 @@ export function useDeleteBook() {
       ]);
     },
   });
+
+  return useCallback(
+    (bookId) => {
+      deleteWithUndo({ id: bookId, message: 'Книга удалена', commit: () => mutateAsync(bookId) });
+    },
+    [mutateAsync],
+  );
 }

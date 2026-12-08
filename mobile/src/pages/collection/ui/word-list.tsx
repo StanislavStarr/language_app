@@ -5,7 +5,8 @@ import { useCallback } from 'react';
 import { useVocabularyList, type VocabularyItem, WordRow } from '@/entities/vocabulary-item';
 import { confirmDeleteWord, useDeleteWord } from '@/features/delete-word';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, EmptyState, ErrorState, FormError, LoadingState } from '@/shared/ui';
+import { useWithoutHidden } from '@/shared/lib';
+import { AppText, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
 
 type Props = {
   collectionId?: string;
@@ -25,18 +26,17 @@ export function WordList({ collectionId }: Props) {
     },
     [router],
   );
-  const { mutate: deleteWord, error: deleteError, isPending: deleting, reset } = useDeleteWord();
+  const deleteWord = useDeleteWord();
   const askToDelete = useCallback(
     (item: VocabularyItem) => {
-      if (!deleting) {
-        reset();
-        confirmDeleteWord(item.lexeme.text, () => {
-          deleteWord(item.id);
-        });
-      }
+      confirmDeleteWord(item.lexeme.text, () => {
+        deleteWord(item.id);
+      });
     },
-    [deleteWord, deleting, reset],
+    [deleteWord],
   );
+  const loaded = data?.pages.flatMap((page) => page.items) ?? [];
+  const items = useWithoutHidden(loaded);
   const renderItem = useCallback(
     ({ item }: { item: VocabularyItem }) => (
       <WordRow item={item} onPress={openWord} onLongPress={askToDelete} />
@@ -57,7 +57,6 @@ export function WordList({ collectionId }: Props) {
       />
     );
   }
-  const items = data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
     return (
       <EmptyState
@@ -67,9 +66,7 @@ export function WordList({ collectionId }: Props) {
     );
   }
   return (
-    <>
-      {deleteError ? <FormError message={getErrorMessage(deleteError)} /> : null}
-      <FlashList
+    <FlashList
         data={items}
         keyExtractor={itemKey}
         renderItem={renderItem}
@@ -81,7 +78,6 @@ export function WordList({ collectionId }: Props) {
             void fetchNextPage();
           }
         }}
-      />
-    </>
+    />
   );
 }

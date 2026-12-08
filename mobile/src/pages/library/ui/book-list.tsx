@@ -4,8 +4,6 @@ import { useCallback } from 'react';
 
 import { type Book, BookCard, isBookReadable } from '@/entities/book';
 import { confirmDeleteBook, useDeleteBook } from '@/features/delete-book';
-import { getErrorMessage } from '@/shared/api';
-import { FormError } from '@/shared/ui';
 
 type Props = {
   books: readonly Book[];
@@ -20,17 +18,16 @@ function bookKey(book: Book): string {
 
 export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) {
   const router = useRouter();
-  const { mutate: deleteBook, error, isPending, reset } = useDeleteBook();
+  const deleteBook = useDeleteBook();
   const askToDelete = useCallback(
     (book: Book) => {
-      if (!book.is_demo && !isPending) {
-        reset();
+      if (!book.is_demo) {
         confirmDeleteBook(book.title, () => {
           deleteBook(book.id);
         });
       }
     },
-    [deleteBook, isPending, reset],
+    [deleteBook],
   );
   const openBook = useCallback(
     (book: Book) => {
@@ -53,16 +50,13 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
   );
 
   return (
-    <>
-      {error ? <FormError message={getErrorMessage(error)} /> : null}
-      <FlashList
-        data={books}
-        keyExtractor={bookKey}
-        renderItem={renderBook}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        extraData={seriesLabels}
-      />
-    </>
+    <FlashList
+      data={books}
+      keyExtractor={bookKey}
+      renderItem={renderBook}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      extraData={seriesLabels}
+    />
   );
 }

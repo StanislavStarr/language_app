@@ -1,4 +1,19 @@
 export {
+  deleteWithUndo,
+  UNDO_WINDOW_MS,
+  useHiddenIdsStore,
+  useWithoutHidden,
+} from './delete-with-undo';
+export {
+  type Notice,
+  NOTICE_DURATION_MS,
+  NOTICE_WITH_ACTION_DURATION_MS,
+  noticeDuration,
+  type NoticeInput,
+  showNotice,
+  useNoticeStore,
+} from './notice-store';
+export {
   type EventName,
   type EventPayload,
   flushEvents,

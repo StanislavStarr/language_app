@@ -1,5 +1,8 @@
 import '@shopify/flash-list/jestSetup';
 
+import { TextInput } from 'react-native';
+
+
 process.env.EXPO_PUBLIC_API_URL = 'http://localhost:8000';
 
 const mockSecureStore = new Map<string, string>();
@@ -62,3 +65,5 @@ jest.mock('expo-splash-screen', () => ({
 beforeEach(() => {
   mockSecureStore.clear();
 });
+
+Object.assign(TextInput.prototype, { setSelection: jest.fn() });
