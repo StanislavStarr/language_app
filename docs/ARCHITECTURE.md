@@ -95,6 +95,7 @@ language_app/
 | API | `openapi-typescript` (типы из OpenAPI FastAPI) + `openapi-fetch` |
 | Формы | `react-hook-form` + `zod` |
 | Списки | `@shopify/flash-list` |
+| Уведомления | Zustand-хранилище `showNotice` + `NoticeHost` (нижняя карточка `BottomNotice`, с кнопкой действия или без); удаление слова, темы и книги — `deleteWithUndo`: элемент скрывается, `DELETE` уходит через 6 секунд, если не нажата «Отменить» |
 | Нижние панели | `@gorhom/bottom-sheet` (на `react-native-reanimated` + `react-native-gesture-handler`) |
 | Нативное | `expo-secure-store`, `expo-document-picker`, `expo-audio`, `expo-crypto`, `expo-application` |
 | Стили | `StyleSheet` + дизайн-токены в `shared/ui/theme` |
@@ -162,7 +163,8 @@ jobs (Procrastinate) → service
 | `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `onboarding_completed_at?` | |
 | `auth_identity` | `id`, `user_id`, `provider` (`device`), `external_id`, `secret_hash?` | unique (`provider`, `external_id`) |
 | `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
-| `ai_daily_tokens` | `day date`, `tokens bigint` | PK (`day`); глобальный счётчик токенов OpenAI за сутки UTC || `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
+| `ai_daily_tokens` | `day date`, `tokens bigint` | PK (`day`); глобальный счётчик токенов OpenAI за сутки UTC |
+| `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
 
 ### 5.2. Лексикон (общие данные)
 
@@ -376,7 +378,7 @@ job index_book:
 - Клиент делит текст абзаца на токены сам (`entities/book/lib/tokenize-paragraph.ts`): слова,
   апострофы, дефисы, пунктуация. Виды токенов: `word`, `number`, `punct`, `space`. Для каждого токена хранит
   `charStart`/`charEnd` в code points (как Python на бэкенде) — они уходят в lookup.
-- Слова в тексте не подсвечиваются.
+- Слова в тексте не подсвечиваются. Каждый абзац — нередактируемый `TextInput` (нативное выделение); выделение слова или фразы показывает нижнюю карточку «Найти значение», которая скрывается коротким тапом, прокруткой и после поиска (на iOS при этом сбрасывается и нативное выделение). Системное меню выделения скрыто только на iOS: на Android без него выделение сбрасывается.
 - `BookResponse` отдаёт `paragraph_position` (сохранённая позиция чтения) и `progress_percent`; по ним клиент
   восстанавливает место чтения и показывает прогресс.
 - `PUT /books/{id}/progress {paragraph_position}` — debounce 2 секунды на клиенте; допустимо
@@ -562,8 +564,8 @@ backend/evals/
 - Метрики: `sense_selection` — accuracy (цель ≥ 0.85); `meaning_content` — доля прошедших правила
   и judge (≥ 0.9); `book_qa` — recall@6 по эталонным абзацам (≥ 0.8), **0 спойлерных утечек**,
   корректная обработка вопросов без ответа (≥ 0.9), faithfulness по judge (≥ 0.85).
-- `book_qa`: 40 вопросов по двум демо-книгам (22 с ответом, 2 «впритык» к ответу, 8 «ловушек спойлера»,
-  8 без ответа в книге; 10 на русском). «Спойлерные утечки» = чанки дальше позиции чтения в выдаче поиска
+- `book_qa`: набор вопросов по демо-книгам (с ответом, «впритык» к ответу, «ловушки спойлера», без ответа
+  в книге, часть на русском); последний прогон — 50 кейсов, см. `docs/evals/`. «Спойлерные утечки» = чанки дальше позиции чтения в выдаче поиска
   (структурная проверка) + ответы, раскрывающие скрытый факт ловушки (judge). Faithfulness — judge по
   процитированным фрагментам.
 - Evals ходят в реальный API и в CI не запускаются. Прогон обязателен при изменении промпта, модели
