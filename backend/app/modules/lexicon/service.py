@@ -82,7 +82,7 @@ class LookupService:
         if lexeme is None or self._is_unverified_word(lexeme, target):
             typo = await self._typo_suggestion(english, target, lexeme)
         if lexeme is None:
-            provider = await ai.provider() if typo is None else None
+            provider = await ai.provider()
             if provider is not None:
                 lexeme = await sources.from_ai(provider, target)
         response = await self._respond(lexeme, target, ai, russian, typo)

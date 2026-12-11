@@ -134,20 +134,37 @@ async def test_ai_that_does_not_know_the_word_returns_an_empty_answer(
     assert body["typo_suggestion"] is None
 
 
-async def test_typo_gets_a_suggestion_and_does_not_spend_ai(
+async def test_typo_gets_a_suggestion_when_ai_does_not_know_the_word(
     client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
     beautiful = await create_lexeme(db_session, "beautiful")
     await create_meaning(db_session, beautiful, "Pleasing to look at.", 1)
-    ai = FakeAIProvider()
+    ai = FakeAIProvider(fallback=fallback_output(found=False))
     install_providers(ai=ai)
 
     body = (await lookup(client, "beautifull")).json()
 
     assert body["lexeme"] is None
     assert body["typo_suggestion"] == "beautiful"
-    assert ai.calls == []
-    assert await ai_units_spent(db_session) == 0
+    assert [name for name, _ in ai.calls] == ["generate_fallback_meanings"]
+
+
+async def test_word_missing_from_dictionaries_is_explained_by_ai_and_keeps_the_typo_hint(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    clothes = await create_lexeme(db_session, "clothes")
+    await create_meaning(db_session, clothes, "Items worn on the body.", 1)
+    ai = FakeAIProvider(
+        fallback=fallback_output("Sheets and blankets on a bed."), translations=translations_for
+    )
+    install_providers(ai=ai)
+
+    first = (await lookup(client, "bedclothes")).json()
+    second = (await lookup(client, "bedclothes")).json()
+
+    assert first["lexeme"]["lemma"] == second["lexeme"]["lemma"] == "bedclothes"
+    assert first["typo_suggestion"] == second["typo_suggestion"] == "clothes"
+    assert [name for name, _ in ai.calls] == ["generate_fallback_meanings", "translate_meanings"]
 
 
 async def test_exact_word_wins_over_a_similar_one(

@@ -289,7 +289,7 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
 4. Поиск lexeme в БД по кандидатам (приоритет: совпадение POS из spaCy)
 5. Не найдено → FreeDictionaryProvider → сохранить lexeme/meanings (source = free_dictionary)
 6. Не найдено → typo-подсказка (только для одного слова, не для фразы): pg_trgm similarity ≥ 0.35 по lexeme.normalized_text; для слова, найденного не в Wiktionary, подсказка возвращается вместе со значениями
-7. Нет и подсказки → AI fallback значений (с контекстом, если есть) → lexeme/meanings (source = ai)
+7. Не найдено → AI fallback значений (с контекстом, если есть; вызывается и при наличии typo-подсказки) → lexeme/meanings (source = ai); подсказка возвращается вместе со значениями ИИ, как и для слов из Free Dictionary (одинаково при первом и повторном поиске)
 8. Есть значения без русского перевода → AI-перевод батчем, сохранить translation (source = ai)
 9. Есть контекст и значений > 1 → выбор значения (кэш sense_selection по lexeme + sha256(контекст) + версия промпта)
 10. Ответ: lexeme (text, lemma, ipa, audio_url), recommended {meaning_id, contextual_translation, confidence}?,
