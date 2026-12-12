@@ -3,10 +3,10 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useVocabularyList, type VocabularyItem, WordRow } from '@/entities/vocabulary-item';
-import { confirmDeleteWord, useDeleteWord } from '@/features/delete-word';
+import { useDeleteWord } from '@/features/delete-word';
 import { getErrorMessage } from '@/shared/api';
 import { useWithoutHidden } from '@/shared/lib';
-import { AppText, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
+import { AppText, EmptyState, ErrorState, LoadingState, SwipeableRow } from '@/shared/ui';
 
 type Props = {
   collectionId?: string;
@@ -27,21 +27,22 @@ export function WordList({ collectionId }: Props) {
     [router],
   );
   const deleteWord = useDeleteWord();
-  const askToDelete = useCallback(
-    (item: VocabularyItem) => {
-      confirmDeleteWord(item.lexeme.text, () => {
-        deleteWord({ id: item.id, name: item.lexeme.text });
-      });
-    },
-    [deleteWord],
-  );
   const loaded = data?.pages.flatMap((page) => page.items) ?? [];
   const items = useWithoutHidden(loaded);
   const renderItem = useCallback(
     ({ item }: { item: VocabularyItem }) => (
-      <WordRow item={item} onPress={openWord} onLongPress={askToDelete} />
+      <SwipeableRow
+        rowId={item.id}
+        actionLabel="Удалить"
+        actionAccessibilityLabel={`Удалить слово «${item.lexeme.text}»`}
+        onAction={() => {
+          deleteWord({ id: item.id, name: item.lexeme.text });
+        }}
+      >
+        <WordRow item={item} onPress={openWord} />
+      </SwipeableRow>
     ),
-    [openWord, askToDelete],
+    [openWord, deleteWord],
   );
 
   if (isPending && !error) {
@@ -67,17 +68,17 @@ export function WordList({ collectionId }: Props) {
   }
   return (
     <FlashList
-        data={items}
-        keyExtractor={itemKey}
-        renderItem={renderItem}
-        ListFooterComponent={
-          isFetchingNextPage ? <AppText tone="muted">Загружаем ещё…</AppText> : null
+      data={items}
+      keyExtractor={itemKey}
+      renderItem={renderItem}
+      ListFooterComponent={
+        isFetchingNextPage ? <AppText tone="muted">Загружаем ещё…</AppText> : null
+      }
+      onEndReached={() => {
+        if (hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage();
         }
-        onEndReached={() => {
-          if (hasNextPage && !isFetchingNextPage) {
-            void fetchNextPage();
-          }
-        }}
+      }}
     />
   );
 }

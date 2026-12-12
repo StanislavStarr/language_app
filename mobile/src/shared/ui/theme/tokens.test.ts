@@ -17,6 +17,7 @@ describe('design tokens', () => {
       green: '#23684F',
       greenSoft: '#E6F2EB',
       danger: '#B03047',
+      dangerSoft: '#FCEBF0',
       disabled: '#D8D1E2',
       amber: '#865517',
       reader: '#FFFCF7',

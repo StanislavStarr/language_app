@@ -6,7 +6,7 @@ import {
   isEnrichmentInProgress,
   type VocabularyItem,
 } from '@/entities/vocabulary-item';
-import { confirmDeleteWord, useDeleteWord } from '@/features/delete-word';
+import { useDeleteWord } from '@/features/delete-word';
 import { AppText, Button, Screen } from '@/shared/ui';
 
 import { PersonalNoteEditor } from './personal-note-editor';
@@ -65,10 +65,8 @@ export function WordCardContent({ item }: Props) {
         label="Удалить слово"
         variant="secondary"
         onPress={() => {
-          confirmDeleteWord(item.lexeme.text, () => {
-            deleteWord({ id: item.id, name: item.lexeme.text });
-            router.back();
-          });
+          deleteWord({ id: item.id, name: item.lexeme.text });
+          router.back();
         }}
       />
     </Screen>

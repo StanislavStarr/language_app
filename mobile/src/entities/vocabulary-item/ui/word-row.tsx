@@ -8,10 +8,9 @@ import { EnrichmentStatusBadge } from './enrichment-status-badge';
 type Props = {
   item: VocabularyItem;
   onPress: (item: VocabularyItem) => void;
-  onLongPress?: (item: VocabularyItem) => void;
 };
 
-export function WordRow({ item, onPress, onLongPress }: Props) {
+export function WordRow({ item, onPress }: Props) {
   const { colors, spacing } = useTheme();
   const translations = item.meaning.translations.join(', ');
   const description = translations || item.meaning.gloss;
@@ -23,12 +22,6 @@ export function WordRow({ item, onPress, onLongPress }: Props) {
       onPress={() => {
         onPress(item);
       }}
-      onLongPress={
-        onLongPress &&
-        (() => {
-          onLongPress(item);
-        })
-      }
       style={[
         styles.row,
         { borderBottomColor: colors.border, paddingVertical: spacing.md, gap: spacing.md },

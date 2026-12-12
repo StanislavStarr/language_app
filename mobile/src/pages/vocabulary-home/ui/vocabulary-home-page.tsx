@@ -2,11 +2,19 @@ import { useRouter } from 'expo-router';
 
 import { useCollections } from '@/entities/collection';
 import { LevelChip } from '@/entities/user';
-import { confirmDeleteCollection, useDeleteCollection } from '@/features/manage-collection';
+import { useDeleteCollection } from '@/features/manage-collection';
 import { StudyStartButton, UnfinishedStudyBanner } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
 import { useWithoutHidden } from '@/shared/lib';
-import { AppText, Button, ErrorState, LoadingState, Screen, ScreenHeader } from '@/shared/ui';
+import {
+  AppText,
+  Button,
+  ErrorState,
+  LoadingState,
+  Screen,
+  ScreenHeader,
+  SwipeableRow,
+} from '@/shared/ui';
 
 import { CreateCollectionAction } from './create-collection-action';
 import { NavigationRow } from './navigation-row';
@@ -60,19 +68,23 @@ export function VocabularyHomePage() {
         <AppText tone="muted">Тем пока нет. Создайте первую, чтобы группировать слова.</AppText>
       ) : (
         visibleCollections.map((collection) => (
-          <NavigationRow
+          <SwipeableRow
             key={collection.id}
-            title={collection.name}
-            subtitle={`Слов: ${String(collection.item_count)}`}
-            onPress={() => {
-              router.push(`/collection/${collection.id}`);
+            rowId={collection.id}
+            actionLabel="Удалить"
+            actionAccessibilityLabel={`Удалить тему «${collection.name}»`}
+            onAction={() => {
+              deleteCollection({ id: collection.id, name: collection.name });
             }}
-            onLongPress={() => {
-              confirmDeleteCollection(collection.name, () => {
-                deleteCollection({ id: collection.id, name: collection.name });
-              });
-            }}
-          />
+          >
+            <NavigationRow
+              title={collection.name}
+              subtitle={`Слов: ${String(collection.item_count)}`}
+              onPress={() => {
+                router.push(`/collection/${collection.id}`);
+              }}
+            />
+          </SwipeableRow>
         ))
       )}
       <CreateCollectionAction />

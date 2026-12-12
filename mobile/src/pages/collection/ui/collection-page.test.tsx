@@ -1,8 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 
 import { useNoticeStore } from '@/shared/lib';
-import { finishUndoWindow, installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
+import {
+  finishUndoWindow,
+  installFakeBackend,
+  renderScreen,
+  vocabularyItem,
+} from '@/shared/testing';
 
 import { CollectionPage } from './collection-page';
 
@@ -148,9 +152,8 @@ describe('CollectionPage', () => {
     expect(backend.callsTo('PATCH /api/v1/collections/col-1')).toEqual([{ name: 'Поездки' }]);
   });
 
-  it('deletes the collection only after confirmation and goes back', async () => {
+  it('deletes the collection without a dialog and goes back', async () => {
     jest.useFakeTimers();
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/vocabulary': pageOf(),
       'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
@@ -160,12 +163,6 @@ describe('CollectionPage', () => {
     await renderPage('col-1');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Удалить тему' }));
-    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);
-    const buttons = alert.mock.calls[0]?.[2];
-    await act(async () => {
-      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-      await Promise.resolve();
-    });
 
     expect(mockBack).toHaveBeenCalled();
     expect(useNoticeStore.getState().notice?.message).toBe('Тема «Путешествия» удалена');
@@ -174,9 +171,8 @@ describe('CollectionPage', () => {
     expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toHaveLength(1);
   });
 
-  it('deletes a word from the list by long press after confirmation', async () => {
+  it('deletes a word from the list with the swipe action', async () => {
     jest.useFakeTimers();
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/vocabulary': pageOf(vocabularyItem({ id: 'item-1' })),
       'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
@@ -185,13 +181,7 @@ describe('CollectionPage', () => {
     });
     await renderPage('col-1');
 
-    await fireEvent(await screen.findByRole('button', { name: /^bank/ }), 'longPress');
-    expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toEqual([]);
-    const buttons = alert.mock.calls[0]?.[2];
-    await act(async () => {
-      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-      await Promise.resolve();
-    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Удалить слово «bank»' }));
 
     expect(screen.queryByRole('button', { name: /^bank/ })).not.toBeOnTheScreen();
     expect(backend.callsTo('DELETE /api/v1/vocabulary/item-1')).toEqual([]);
@@ -201,9 +191,6 @@ describe('CollectionPage', () => {
 
   it('brings the word back when the deletion is undone', async () => {
     jest.useFakeTimers();
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
-      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-    });
     const backend = installFakeBackend({
       'GET /api/v1/vocabulary': pageOf(vocabularyItem({ id: 'item-1' })),
       'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
@@ -212,7 +199,7 @@ describe('CollectionPage', () => {
     });
     await renderPage('col-1');
 
-    await fireEvent(await screen.findByRole('button', { name: /^bank/ }), 'longPress');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Удалить слово «bank»' }));
     expect(screen.queryByRole('button', { name: /^bank/ })).not.toBeOnTheScreen();
     await act(async () => {
       useNoticeStore.getState().notice?.onAction?.();

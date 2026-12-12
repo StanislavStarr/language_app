@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { Collection } from '@/entities/collection';
 import {
   CollectionNameDialog,
-  confirmDeleteCollection,
   useDeleteCollection,
   useRenameCollection,
 } from '@/features/manage-collection';
@@ -43,10 +42,8 @@ export function CollectionActions({ collection }: Props) {
         label="Удалить тему"
         variant="secondary"
         onPress={() => {
-          confirmDeleteCollection(collection.name, () => {
-            deleteCollection({ id: collectionId, name: collection.name });
-            router.back();
-          });
+          deleteCollection({ id: collectionId, name: collection.name });
+          router.back();
         }}
       />
       {renaming ? (

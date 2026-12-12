@@ -1,9 +1,11 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { type Book, BookCard, isBookReadable } from '@/entities/book';
-import { confirmDeleteBook, useDeleteBook } from '@/features/delete-book';
+import { useDeleteBook } from '@/features/delete-book';
+import { SPACING, SwipeableRow } from '@/shared/ui';
 
 type Props = {
   books: readonly Book[];
@@ -19,16 +21,6 @@ function bookKey(book: Book): string {
 export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) {
   const router = useRouter();
   const deleteBook = useDeleteBook();
-  const askToDelete = useCallback(
-    (book: Book) => {
-      if (!book.is_demo) {
-        confirmDeleteBook(book.title, () => {
-          deleteBook({ id: book.id, name: book.title });
-        });
-      }
-    },
-    [deleteBook],
-  );
   const openBook = useCallback(
     (book: Book) => {
       if (isBookReadable(book.status)) {
@@ -38,15 +30,28 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
     [router],
   );
   const renderBook = useCallback(
-    ({ item }: { item: Book }) => (
-      <BookCard
-        book={item}
-        onPress={openBook}
-        onLongPress={askToDelete}
-        seriesLabel={seriesLabels[item.id]}
-      />
-    ),
-    [openBook, askToDelete, seriesLabels],
+    ({ item }: { item: Book }) => {
+      const card = <BookCard book={item} onPress={openBook} seriesLabel={seriesLabels[item.id]} />;
+      return (
+        <View style={styles.item}>
+          {item.is_demo ? (
+            card
+          ) : (
+            <SwipeableRow
+              rowId={item.id}
+              actionLabel="Удалить"
+              actionAccessibilityLabel={`Удалить книгу «${item.title}»`}
+              onAction={() => {
+                deleteBook({ id: item.id, name: item.title });
+              }}
+            >
+              {card}
+            </SwipeableRow>
+          )}
+        </View>
+      );
+    },
+    [openBook, deleteBook, seriesLabels],
   );
 
   return (
@@ -60,3 +65,7 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
     />
   );
 }
+
+const styles = StyleSheet.create({
+  item: { marginBottom: SPACING.sm },
+});

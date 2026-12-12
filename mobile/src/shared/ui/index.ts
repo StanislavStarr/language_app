@@ -19,6 +19,7 @@ export { OptionList } from './option-list';
 export { ProgressBar } from './progress-bar';
 export { Screen } from './screen';
 export { ScreenHeader } from './screen-header';
+export { SwipeableRow } from './swipeable-row';
 export { TextField } from './text-field';
 export type { Colors, ColorScheme, TextVariant, Theme } from './theme';
 export {

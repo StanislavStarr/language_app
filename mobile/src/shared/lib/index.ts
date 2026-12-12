@@ -13,6 +13,8 @@ export {
   showNotice,
   useNoticeStore,
 } from './notice-store';
+export { clampSwipeOffset, shouldStayOpen } from './swipe-gesture';
+export { useSwipeStore } from './swipe-store';
 export {
   type EventName,
   type EventPayload,

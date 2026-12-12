@@ -1,5 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { finishUndoWindow, installFakeBackend, renderScreen } from '@/shared/testing';
 
@@ -39,25 +38,17 @@ describe('VocabularyHomePage', () => {
     expect(mockPush).toHaveBeenNthCalledWith(2, '/collection/all');
   });
 
-  it('deletes a collection by long press after confirmation', async () => {
+  it('deletes a collection with the swipe action', async () => {
     jest.useFakeTimers();
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({
       'GET /api/v1/collections': { status: 200, body: [TRAVEL] },
       'DELETE /api/v1/collections/col-1': { status: 204 },
     });
     await renderHome();
 
-    await fireEvent(
-      await screen.findByRole('button', { name: 'Путешествия, Слов: 3' }),
-      'longPress',
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Удалить тему «Путешествия»' }),
     );
-    expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);
-    const buttons = alert.mock.calls[0]?.[2];
-    await act(async () => {
-      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-      await Promise.resolve();
-    });
 
     expect(screen.queryByRole('button', { name: 'Путешествия, Слов: 3' })).not.toBeOnTheScreen();
     expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);

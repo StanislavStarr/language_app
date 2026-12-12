@@ -6,16 +6,13 @@ import { isBookProcessing } from '../lib/book-status';
 import { bookSummary } from '../lib/book-summary';
 import type { Book } from '../model/types';
 
-const DELETE_HINT = 'Долгое нажатие — удалить книгу';
-
 type Props = {
   book: Book;
   onPress: (book: Book) => void;
-  onLongPress: (book: Book) => void;
   seriesLabel?: string;
 };
 
-export function BookCard({ book, onPress, onLongPress, seriesLabel }: Props) {
+export function BookCard({ book, onPress, seriesLabel }: Props) {
   const { colors, radii, spacing } = useTheme();
   const summary = bookSummary(book);
   const details = [
@@ -31,13 +28,9 @@ export function BookCard({ book, onPress, onLongPress, seriesLabel }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${book.title}. ${summary}`}
-      accessibilityHint={book.is_demo ? undefined : DELETE_HINT}
       accessibilityState={{ busy: isBookProcessing(book.status) }}
       onPress={() => {
         onPress(book);
-      }}
-      onLongPress={() => {
-        onLongPress(book);
       }}
       style={[
         styles.card,
@@ -45,7 +38,6 @@ export function BookCard({ book, onPress, onLongPress, seriesLabel }: Props) {
           backgroundColor: colors.surface,
           borderColor: colors.border,
           borderRadius: radii.md,
-          marginBottom: spacing.sm,
           padding: spacing.md,
           gap: spacing.xs,
         },

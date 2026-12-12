@@ -25,9 +25,7 @@ describe('BookCard', () => {
     ['indexing', 'Готовится поиск'],
     ['ready', 'Готова'],
   ] as const)('shows the %s status', async (status, text) => {
-    await render(
-      <BookCard book={{ ...BOOK, status }} onPress={jest.fn()} onLongPress={jest.fn()} />,
-    );
+    await render(<BookCard book={{ ...BOOK, status }} onPress={jest.fn()} />);
 
     expect(screen.getByText(text)).toBeOnTheScreen();
     expect(screen.getByText('Jane Austen · EPUB')).toBeOnTheScreen();
@@ -35,25 +33,21 @@ describe('BookCard', () => {
 
   it('shows the reason when processing failed', async () => {
     const book = { ...BOOK, status: 'failed', error_code: 'not_english' } as const;
-    await render(<BookCard book={book} onPress={jest.fn()} onLongPress={jest.fn()} />);
+    await render(<BookCard book={book} onPress={jest.fn()} />);
 
     expect(screen.getByText('Книга не на английском языке.')).toBeOnTheScreen();
   });
 
-  it('marks demo books and reports a long press', async () => {
-    const onLongPress = jest.fn();
+  it('marks demo books', async () => {
     const book = { ...BOOK, is_demo: true };
-    await render(<BookCard book={book} onPress={jest.fn()} onLongPress={onLongPress} />);
+    await render(<BookCard book={book} onPress={jest.fn()} />);
 
     expect(screen.getByText('Jane Austen · EPUB · Демо')).toBeOnTheScreen();
-    await fireEvent(screen.getByRole('button', { name: 'Emma. Готова' }), 'longPress');
-
-    expect(onLongPress).toHaveBeenCalledWith(book);
   });
 
   it('reports a tap on the card', async () => {
     const onPress = jest.fn();
-    await render(<BookCard book={BOOK} onPress={onPress} onLongPress={jest.fn()} />);
+    await render(<BookCard book={BOOK} onPress={onPress} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Emma. Готова' }));
 
