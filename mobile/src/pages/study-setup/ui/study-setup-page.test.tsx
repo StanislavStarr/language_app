@@ -27,6 +27,7 @@ async function open(
   collectionId?: string,
   startResponse: { status: number; body: unknown } = { status: 201, body: studySession() },
   irregularVerbs = false,
+  itemId?: string,
 ) {
   const backend = installFakeBackend({
     [START_URL]: startResponse,
@@ -37,7 +38,7 @@ async function open(
     },
   });
   const view = await renderScreen(
-    <StudySetupPage collectionId={collectionId} irregularVerbs={irregularVerbs} />,
+    <StudySetupPage collectionId={collectionId} itemId={itemId} irregularVerbs={irregularVerbs} />,
   );
   cleanups.push(view.cleanup);
   return backend;
@@ -135,5 +136,21 @@ describe('StudySetupPage', () => {
       await screen.findByText('Для занятия нужно хотя бы два слова с готовой карточкой.'),
     ).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('starts from a single word: it is chosen up front but a second one is needed', async () => {
+    const backend = await open(undefined, undefined, false, 'a');
+
+    expect(await screen.findByText(/нужно хотя бы два слова/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Начать' })).toBeDisabled();
+    await fireEvent.press(await screen.findByRole('checkbox', { name: /bank/ }));
+    expect(screen.getByRole('button', { name: 'Начать' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+
+    await waitFor(() => {
+      expect(backend.callsTo(START_URL)).toEqual([
+        { mode: 'manual', item_ids: ['a', 'b'], size: 2 },
+      ]);
+    });
   });
 });

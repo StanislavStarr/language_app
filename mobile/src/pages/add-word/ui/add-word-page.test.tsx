@@ -57,6 +57,7 @@ async function renderPage() {
 async function search(text: string, context?: string) {
   await fireEvent.changeText(await screen.findByLabelText('Слово или выражение'), text);
   if (context !== undefined) {
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить предложение' }));
     await fireEvent.changeText(
       screen.getByLabelText('Предложение, где встретили слово (необязательно)'),
       context,
@@ -73,6 +74,48 @@ describe('AddWordPage', () => {
     jest.restoreAllMocks();
     mockPush.mockReset();
     mockBack.mockReset();
+  });
+
+  it('creates a collection right on the form and selects it', async () => {
+    const created = { id: 'c9', name: 'Работа', description: null, item_count: 0 };
+    let made = false;
+    const backend = installFakeBackend({
+      'GET /api/v1/collections': () => ({ status: 200, body: made ? [created] : [] }),
+      'POST /api/v1/collections': () => {
+        made = true;
+        return { status: 201, body: created };
+      },
+      [LOOKUP]: { status: 200, body: lookupBody() },
+    });
+    await renderPage();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить тему' }));
+    await fireEvent.changeText(screen.getByLabelText('Название новой темы'), 'Работа');
+    await fireEvent.press(screen.getByRole('button', { name: 'Создать' }));
+
+    expect(await screen.findByRole('button', { name: 'Работа' })).toBeSelected();
+    expect(backend.callsTo('POST /api/v1/collections')).toEqual([{ name: 'Работа' }]);
+  });
+
+  it('shows the context and the AI limit when nothing was found', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: {
+        status: 200,
+        body: lookupBody({
+          lexeme: null,
+          meanings: [],
+          ai_limited: true,
+          context_sentence: 'I look forward to our meeting.',
+        }),
+      },
+    });
+    await renderPage();
+    await search('look forward to', 'I look forward to our meeting.');
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(screen.getByText('I look forward to our meeting.')).toBeOnTheScreen();
+    expect(screen.getByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
   });
 
   it('does not search for an invalid word', async () => {
@@ -101,7 +144,7 @@ describe('AddWordPage', () => {
     await search('  bank ', 'They sat on the bank.');
 
     expect(await screen.findByText('В вашем контексте: берег реки')).toBeOnTheScreen();
-    expect(screen.getByText('Подходит к контексту')).toBeOnTheScreen();
+    expect(screen.getByText('Подходит к твоему предложению')).toBeOnTheScreen();
     expect(backend.callsTo(LOOKUP)).toEqual([
       { source: 'manual', text: 'bank', context_sentence: 'They sat on the bank.' },
     ]);
@@ -130,7 +173,7 @@ describe('AddWordPage', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Путешествия' }));
     await search('bank', 'I went to the bank.');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
 
     expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/vocabulary')).toEqual([
@@ -153,12 +196,12 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank');
 
-    const add = await screen.findByRole('button', { name: 'Добавить в словарь' });
+    const add = await screen.findByRole('button', { name: 'Сохранить значение' });
     expect(add).toBeDisabled();
     await fireEvent.press(
       screen.getByRole('button', { name: 'сущ., берег, The land beside a river.' }),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Добавить в словарь' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Сохранить значение' }));
 
     expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/vocabulary')).toEqual([
@@ -183,10 +226,10 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Показать ещё' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Показать ещё значения' }));
 
     expect(await screen.findByText('A row of switches.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Показать ещё' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Показать ещё значения' })).not.toBeOnTheScreen();
   });
 
   it('does not lose a meaning when the recommended one came from beyond the first three', async () => {
@@ -220,7 +263,7 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank', 'A bank of switches.');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Показать ещё' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Показать ещё значения' }));
 
     expect(await screen.findByText('A skipped sense.')).toBeOnTheScreen();
     expect(screen.getAllByText('A bank of switches.')).toHaveLength(1);
@@ -322,7 +365,7 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank');
 
-    expect(await screen.findByText('Подсказки ИИ на сегодня закончились.')).toBeOnTheScreen();
+    expect(await screen.findByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
   });
 
@@ -378,7 +421,7 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('qzxwv');
 
-    expect(await screen.findByText('Не нашли такое слово. Проверьте написание.')).toBeOnTheScreen();
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Изменить запрос' }));
     expect(screen.getByLabelText('Слово или выражение')).toHaveDisplayValue('qzxwv');
   });
@@ -407,7 +450,7 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank');
 
-    expect(await screen.findByText('Уже в словаре')).toBeOnTheScreen();
+    expect(await screen.findByText(/Уже в словаре/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Открыть карточку' }));
 
     await act(async () => {
@@ -435,7 +478,7 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
 
     expect(await screen.findByText('Значение не найдено.')).toBeOnTheScreen();
   });
@@ -465,13 +508,13 @@ describe('AddWordPage', () => {
     });
     await renderPage();
     await search('bank');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить ещё' }));
     expect(screen.getByLabelText('Слово или выражение')).toHaveDisplayValue('');
 
     await search('river');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Открыть словарь' }));
     expect(mockBack).toHaveBeenCalled();
   });

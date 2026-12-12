@@ -18,6 +18,7 @@ import { ManualWordPicker } from './manual-word-picker';
 
 type Props = {
   collectionId?: string;
+  itemId?: string;
   irregularVerbs?: boolean;
 };
 
@@ -41,14 +42,16 @@ function CollectionCaption({ collectionId }: { collectionId: string }) {
   return <AppText tone="muted">{data ? `Тема: ${data.name}` : 'Тема'}</AppText>;
 }
 
-export function StudySetupPage({ collectionId, irregularVerbs = false }: Props) {
+export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }: Props) {
   const router = useRouter();
   const start = useStartStudySession();
   const [sizeChoice, setSizeChoice] = useState(String(DEFAULT_SESSION_SIZE));
   const [customSize, setCustomSize] = useState('');
-  const [chosenMode, setMode] = useState<Mode>('random');
+  const [chosenMode, setMode] = useState<Mode>(itemId === undefined ? 'random' : 'manual');
   const mode = irregularVerbs ? 'random' : chosenMode;
-  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>(
+    itemId === undefined ? [] : [itemId],
+  );
 
   const size = sizeChoice === 'custom' ? parseCustomSize(customSize) : Number(sizeChoice);
   const choice: SetupChoice | null =
@@ -109,6 +112,9 @@ export function StudySetupPage({ collectionId, irregularVerbs = false }: Props) 
           onToggle={toggle}
         />
       )}
+      {itemId !== undefined && selectedIds.length < MIN_SESSION_SIZE ? (
+        <AppText tone="muted">Для занятия нужно хотя бы два слова: выберите ещё одно.</AppText>
+      ) : null}
       {start.error ? <FormError message={getErrorMessage(start.error)} /> : null}
       <Button
         label="Начать"

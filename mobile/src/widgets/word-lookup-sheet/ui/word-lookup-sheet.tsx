@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, ScrollView, type ScrollViewInstance } from 'react-native';
 
 import {
   type BookTarget,
@@ -8,9 +8,10 @@ import {
   type LookupTarget,
   useLookup,
 } from '@/features/add-word-to-vocabulary';
+import { useCreateCollectionByName } from '@/features/manage-collection';
 import { getErrorMessage } from '@/shared/api';
 import { showNotice } from '@/shared/lib';
-import { Button, ErrorState, LoadingState, useTheme } from '@/shared/ui';
+import { BottomSheet, Button, ErrorState, LoadingState, useTheme } from '@/shared/ui';
 
 type Props = {
   target: BookTarget | null;
@@ -18,16 +19,12 @@ type Props = {
 };
 
 export function WordLookupSheet({ target, onClose }: Props) {
-  return (
-    <Modal visible={target !== null} animationType="slide" transparent onRequestClose={onClose}>
-      {target === null ? null : (
-        <SheetContent
-          key={`${target.bookId}:${target.paragraphId}:${String(target.charStart)}`}
-          initial={target}
-          onClose={onClose}
-        />
-      )}
-    </Modal>
+  return target === null ? null : (
+    <SheetContent
+      key={`${target.bookId}:${target.paragraphId}:${String(target.charStart)}`}
+      initial={target}
+      onClose={onClose}
+    />
   );
 }
 
@@ -37,10 +34,21 @@ type ContentProps = {
 };
 
 function SheetContent({ initial, onClose }: ContentProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [target, setTarget] = useState<LookupTarget>(initial);
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
   const lookup = useLookup(target);
+  const createCollection = useCreateCollectionByName();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   const toggleCollection = (collectionId: string) => {
     setCollectionIds((current) =>
@@ -51,56 +59,52 @@ function SheetContent({ initial, onClose }: ContentProps) {
   };
 
   return (
-    <View accessibilityViewIsModal style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-      <View
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: colors.background,
-            borderTopLeftRadius: radii.lg,
-            borderTopRightRadius: radii.lg,
-            padding: spacing.md,
-          },
-        ]}
+    <BottomSheet onClose={onClose}>
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: spacing.md }}
       >
-        <ScrollView contentContainerStyle={{ gap: spacing.md }}>
-          {lookup.data === undefined && !lookup.error ? (
-            <LoadingState label="Ищем значения…" />
-          ) : null}
-          {lookup.error ? (
-            <ErrorState
-              message={getErrorMessage(lookup.error)}
-              onRetry={() => {
-                void lookup.refetch();
-              }}
-            />
-          ) : null}
-          {lookup.data ? (
-            <LookupResult
-              lookup={lookup.data}
-              target={target}
-              collectionIds={collectionIds}
-              collectionPicker={
-                <CollectionChoice selectedIds={collectionIds} onToggle={toggleCollection} />
-              }
-              onSuggestion={(text) => {
-                setTarget({ kind: 'manual', text, context: lookup.data.context_sentence });
-              }}
-              onAdded={() => {
-                onClose();
-                showNotice({ message: 'Слово добавлено' });
-              }}
-              onCardOpened={onClose}
-            />
-          ) : null}
-          <Button label="Закрыть" variant="secondary" onPress={onClose} />
-        </ScrollView>
-      </View>
-    </View>
+        {lookup.data === undefined && !lookup.error ? (
+          <LoadingState label="Ищем значения…" />
+        ) : null}
+        {lookup.error ? (
+          <ErrorState
+            message={getErrorMessage(lookup.error)}
+            onRetry={() => {
+              void lookup.refetch();
+            }}
+          />
+        ) : null}
+        {lookup.data ? (
+          <LookupResult
+            lookup={lookup.data}
+            target={target}
+            collectionIds={collectionIds}
+            collectionPicker={({ onCreated, createLabel }) => (
+              <CollectionChoice
+                selectedIds={collectionIds}
+                onToggle={toggleCollection}
+                onCreate={createCollection}
+                onCreated={onCreated}
+                createLabel={createLabel}
+              />
+            )}
+            onCollectionCreated={(collectionId) => {
+              setCollectionIds((current) => [...current, collectionId]);
+            }}
+            onSuggestion={(text) => {
+              setTarget({ kind: 'manual', text, context: lookup.data.context_sentence });
+            }}
+            onAdded={() => {
+              onClose();
+              showNotice({ message: 'Слово добавлено' });
+            }}
+            onCardOpened={onClose}
+          />
+        ) : null}
+        <Button label="Закрыть" variant="secondary" onPress={onClose} />
+      </ScrollView>
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '85%', minHeight: '40%' },
-});

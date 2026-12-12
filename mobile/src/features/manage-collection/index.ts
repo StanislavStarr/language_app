@@ -1,5 +1,7 @@
 export { useAddWordsToCollection } from './api/use-add-words-to-collection';
 export { useCreateCollection } from './api/use-create-collection';
+export type { CreateCollectionResult } from './api/use-create-collection-by-name';
+export { useCreateCollectionByName } from './api/use-create-collection-by-name';
 export { useDeleteCollection } from './api/use-delete-collection';
 export { useRenameCollection } from './api/use-rename-collection';
 export { MAX_COLLECTION_DESCRIPTION_LENGTH } from './config/limits';

@@ -4,6 +4,9 @@ export {
   useHiddenIdsStore,
   useWithoutHidden,
 } from './delete-with-undo';
+export { shouldDismissSheet } from './gestures/sheet-dismiss';
+export { clampSwipeOffset, shouldStayOpen } from './gestures/swipe-gesture';
+export { useSwipeStore } from './gestures/swipe-store';
 export {
   type Notice,
   NOTICE_DURATION_MS,
@@ -14,8 +17,6 @@ export {
   useNoticeStore,
 } from './notice-store';
 export { pluralizeRu, wordsCount } from './pluralize-ru';
-export { clampSwipeOffset, shouldStayOpen } from './swipe-gesture';
-export { useSwipeStore } from './swipe-store';
 export {
   type EventName,
   type EventPayload,

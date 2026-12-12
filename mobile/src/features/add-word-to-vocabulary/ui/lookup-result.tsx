@@ -1,17 +1,16 @@
-import type { ReactNode } from 'react';
-
 import type { components } from '@/shared/api';
-import { AppText, Button } from '@/shared/ui';
 
 import type { LookupTarget } from '../model/lookup-target';
-import { LookupHit } from './lookup-hit';
+import { type CollectionPicker, LookupHit } from './lookup-hit';
 import { LookupMiss } from './lookup-miss';
 
 type Props = {
   lookup: components['schemas']['LookupResponse'];
   target: LookupTarget;
   collectionIds: readonly string[];
-  collectionPicker?: ReactNode;
+  collectionPicker?: CollectionPicker;
+  onCollectionCreated?: (collectionId: string) => void;
+  pinned?: boolean;
   onSuggestion: (text: string) => void;
   onEdit?: () => void;
   onAdded: () => void;
@@ -23,6 +22,8 @@ export function LookupResult({
   target,
   collectionIds,
   collectionPicker,
+  onCollectionCreated,
+  pinned = false,
   onSuggestion,
   onEdit,
   onAdded,
@@ -33,13 +34,15 @@ export function LookupResult({
       <LookupMiss
         typoSuggestion={lookup.typo_suggestion}
         aiLimited={lookup.ai_limited}
+        contextSentence={lookup.context_sentence}
+        pinned={pinned}
         onSuggestion={onSuggestion}
         onEdit={onEdit}
       />
     );
   }
   const { lexeme } = lookup;
-  const hit = (
+  return (
     <LookupHit
       key={lexeme.id}
       lexeme={{ id: lexeme.id, text: lexeme.text, ipa: lexeme.ipa, audioUrl: lexeme.audio_url }}
@@ -59,26 +62,13 @@ export function LookupResult({
       contextSentence={lookup.context_sentence}
       collectionIds={collectionIds}
       collectionPicker={collectionPicker}
+      onCollectionCreated={onCollectionCreated}
+      pinned={pinned}
+      typoSuggestion={lookup.typo_suggestion}
+      onSuggestion={onSuggestion}
       onEdit={onEdit}
       onAdded={onAdded}
       onCardOpened={onCardOpened}
     />
-  );
-  if (lookup.typo_suggestion === null) {
-    return hit;
-  }
-  const suggestion = lookup.typo_suggestion;
-  return (
-    <>
-      <AppText>{`Возможно, вы имели в виду «${suggestion}»?`}</AppText>
-      <Button
-        label={`Искать «${suggestion}»`}
-        variant="secondary"
-        onPress={() => {
-          onSuggestion(suggestion);
-        }}
-      />
-      {hit}
-    </>
   );
 }

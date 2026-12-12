@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 
 import { installFakeBackend, renderScreen, studySession } from '@/shared/testing';
 
@@ -108,15 +107,26 @@ describe('starting a study session', () => {
     expect(screen.getByText('Продолжим с того же места?')).toBeOnTheScreen();
   });
 
-  it('warns that the progress is lost before starting a new session', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('warns that the progress is lost and starts a new session only when confirmed', async () => {
     await open(true, undefined, true);
     await screen.findByRole('button', { name: 'Продолжить занятие' });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Начать занятие' }));
+    expect(await screen.findByText('Есть незаконченный урок')).toBeOnTheScreen();
     expect(mockPush).not.toHaveBeenCalled();
-    const buttons = alert.mock.calls[0]?.[2] ?? [];
-    buttons.find((button) => button.text === 'Начать новый')?.onPress?.();
+    await fireEvent.press(screen.getByRole('button', { name: 'Начать новый' }));
+
     expect(mockPush).toHaveBeenCalledWith('/study/setup');
+  });
+
+  it('goes back to the unfinished session from the dialog', async () => {
+    await open(true, undefined, true);
+    await screen.findByRole('button', { name: 'Продолжить занятие' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Начать занятие' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Продолжить прежний' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/study/session-1');
+    expect(screen.queryByText('Есть незаконченный урок')).not.toBeOnTheScreen();
   });
 });

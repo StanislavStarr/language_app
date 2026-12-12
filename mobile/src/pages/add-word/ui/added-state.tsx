@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
+import { View } from 'react-native';
 
-import { AppText, Button } from '@/shared/ui';
+import { Button, EmptyState, Screen } from '@/shared/ui';
 
 type Props = {
   onAddAnother: () => void;
@@ -10,17 +11,24 @@ export function AddedState({ onAddAnother }: Props) {
   const router = useRouter();
 
   return (
-    <>
-      <AppText variant="title">Слово добавлено</AppText>
-      <AppText tone="muted">Карточка готовится — статус виден в словаре.</AppText>
-      <Button label="Добавить ещё" onPress={onAddAnother} />
-      <Button
-        label="Открыть словарь"
-        variant="secondary"
-        onPress={() => {
-          router.back();
-        }}
+    <Screen
+      footer={
+        <View>
+          <Button label="Добавить ещё" onPress={onAddAnother} />
+          <Button
+            label="Открыть словарь"
+            variant="link"
+            onPress={() => {
+              router.back();
+            }}
+          />
+        </View>
+      }
+    >
+      <EmptyState
+        title="Слово добавлено"
+        description="Карточка готовится — статус виден в словаре."
       />
-    </>
+    </Screen>
   );
 }

@@ -20,7 +20,7 @@ export function StudyIntroduction({ word, onNext }: Props) {
           <AppText variant="title">{word.text}</AppText>
           {word.ipa ? <AppText tone="muted">{word.ipa}</AppText> : null}
         </View>
-        <AudioButton url={word.audio_url} label={`Произношение: ${word.text}`} />
+        <AudioButton url={word.audio_url} label={`Произношение: ${word.text}`} compact />
       </View>
       {translationShown ? (
         <AppText>{word.translation}</AppText>

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { AppText, BORDER_WIDTH, MIN_TOUCH_TARGET, useTheme } from '@/shared/ui';
 
@@ -22,6 +22,10 @@ export function MeaningOption({
 }: Props) {
   const { colors, radii, spacing } = useTheme();
   const translations = meaning.translations.join(', ');
+  const title = translations || meaning.gloss;
+  const hint = [recommended ? 'Подходит к твоему предложению' : '', saved ? 'Уже в словаре' : '']
+    .filter(Boolean)
+    .join(' · ');
   const label = [
     PART_OF_SPEECH_LABEL[meaning.part_of_speech],
     translations,
@@ -45,37 +49,28 @@ export function MeaningOption({
         styles.option,
         {
           borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.surface : colors.background,
-          borderRadius: radii.md,
+          backgroundColor: selected ? colors.primarySoft : colors.surface,
+          borderRadius: radii.r16,
           padding: spacing.md,
           gap: spacing.xs,
         },
       ]}
     >
-      <View style={styles.header}>
+      <AppText variant="button">{title}</AppText>
+      {translations ? (
         <AppText variant="caption" tone="muted">
-          {PART_OF_SPEECH_LABEL[meaning.part_of_speech]}
+          {meaning.gloss}
         </AppText>
-        {recommended ? (
-          <AppText variant="caption" tone="muted">
-            Подходит к контексту
-          </AppText>
-        ) : null}
-        {saved ? (
-          <AppText variant="caption" tone="muted">
-            Уже в словаре
-          </AppText>
-        ) : null}
-      </View>
-      {translations ? <AppText>{translations}</AppText> : null}
-      <AppText variant="caption" tone="muted">
-        {meaning.gloss}
-      </AppText>
+      ) : null}
+      {hint ? (
+        <AppText variant="caption" tone="primary">
+          {hint}
+        </AppText>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   option: { borderWidth: BORDER_WIDTH, minHeight: MIN_TOUCH_TARGET },
-  header: { flexDirection: 'row', justifyContent: 'space-between' },
 });

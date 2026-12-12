@@ -1,74 +1,85 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 
-import { AudioButton } from '@/entities/lexeme';
+import { useBooks } from '@/entities/book';
+import { AudioButton, PART_OF_SPEECH_LABEL } from '@/entities/lexeme';
 import {
   EnrichmentStatusBadge,
   isEnrichmentInProgress,
   type VocabularyItem,
 } from '@/entities/vocabulary-item';
-import { useDeleteWord } from '@/features/delete-word';
-import { AppText, Button, Screen } from '@/shared/ui';
+import { StudyStartButton } from '@/features/start-study-session';
+import { AppText, Card, Screen } from '@/shared/ui';
 
-import { PersonalNoteEditor } from './personal-note-editor';
-import { WordCollectionsEditor } from './word-collections-editor';
+import { WordMenu } from './word-menu';
 
 type Props = {
   item: VocabularyItem;
 };
 
+function notesSummary(item: VocabularyItem): string {
+  const note = item.personal_note ? '1 заметка' : 'Заметок нет';
+  const collections = item.collections.map((collection) => collection.name).join(', ');
+  return [note, collections].filter(Boolean).join(' · ');
+}
+
 export function WordCardContent({ item }: Props) {
   const router = useRouter();
-  const deleteWord = useDeleteWord();
+  const books = useBooks();
   const preparing = isEnrichmentInProgress(item.enrichment_status);
-  const translations = item.meaning.translations.join(', ');
+  const translations = item.meaning.translations.join('; ');
+  const bookTitle = books.data?.find((book) => book.id === item.book_id)?.title;
+  const pronunciation = [item.lexeme.ipa, PART_OF_SPEECH_LABEL[item.meaning.part_of_speech]]
+    .filter(Boolean)
+    .join(' · ');
+  const definition = item.content?.definition ?? item.meaning.gloss;
 
   return (
-    <Screen scrollable>
-      <AppText variant="title">{item.lexeme.text}</AppText>
-      {item.lexeme.ipa ? <AppText tone="muted">{item.lexeme.ipa}</AppText> : null}
+    <Screen scrollable footer={<StudyStartButton itemId={item.id} label="Учить слово" />}>
+      <Stack.Screen options={{ headerRight: () => <WordMenu item={item} /> }} />
+      <AppText variant="heading">{item.lexeme.text}</AppText>
+      <AppText variant="caption" tone="muted">
+        {pronunciation}
+      </AppText>
       <AudioButton url={item.lexeme.audio_url} label={`Произношение: ${item.lexeme.text}`} />
       <EnrichmentStatusBadge status={item.enrichment_status} />
       {preparing ? <AppText tone="muted">Подготавливаем карточку…</AppText> : null}
-      {translations ? <AppText>{translations}</AppText> : null}
-      <AppText variant="caption" tone="muted">
-        {item.meaning.gloss}
-      </AppText>
-      {item.content ? (
-        <>
-          <AppText variant="caption" tone="muted">
-            Определение
-          </AppText>
-          <AppText>{item.content.definition}</AppText>
-          <AppText variant="caption" tone="muted">
-            Пример
-          </AppText>
-          <AppText>{item.content.example}</AppText>
-        </>
-      ) : null}
+      <Card>
+        <AppText variant="title">{translations || definition}</AppText>
+        {translations ? <AppText tone="muted">{definition}</AppText> : null}
+      </Card>
       {item.source_context ? (
-        <>
-          <AppText variant="caption" tone="muted">
-            Контекст
+        <Card>
+          <AppText variant="title">
+            {item.book_id === null ? 'Контекст' : 'Пример из книги'}
           </AppText>
-          <AppText>{item.source_context}</AppText>
-        </>
+          <AppText tone="muted">{item.source_context}</AppText>
+          {item.context_translation ? (
+            <AppText tone="muted">{item.context_translation}</AppText>
+          ) : null}
+        </Card>
       ) : null}
-      <PersonalNoteEditor itemId={item.id} initialNote={item.personal_note} />
-      <AppText variant="caption" tone="muted">
-        Темы
-      </AppText>
-      <WordCollectionsEditor
-        itemId={item.id}
-        memberCollectionIds={item.collections.map((collection) => collection.id)}
-      />
-      <Button
-        label="Удалить слово"
-        variant="secondary"
+      {item.content?.example ? (
+        <Card>
+          <AppText variant="title">Пример</AppText>
+          <AppText tone="muted">{item.content.example}</AppText>
+        </Card>
+      ) : null}
+      {bookTitle ? (
+        <AppText variant="caption" tone="muted">
+          {bookTitle}
+        </AppText>
+      ) : null}
+      <Card
         onPress={() => {
-          deleteWord({ id: item.id, name: item.lexeme.text });
-          router.back();
+          router.push(`/word/${item.id}/notes`);
         }}
-      />
+        accessibilityLabel="Заметка и темы"
+      >
+        <AppText variant="button">Заметка и темы</AppText>
+        <AppText variant="caption" tone="muted">
+          {notesSummary(item)}
+        </AppText>
+      </Card>
     </Screen>
   );
 }

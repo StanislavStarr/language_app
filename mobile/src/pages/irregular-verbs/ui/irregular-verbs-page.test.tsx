@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 
 import { installFakeBackend, renderScreen, studyVerb, verbSession } from '@/shared/testing';
 
@@ -74,7 +73,6 @@ describe('IrregularVerbsPage', () => {
   });
 
   it('warns before replacing an unfinished session', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await open({ status: 200, body: verbSession({ id: 'old' }) });
     await screen.findByText('went');
     await waitFor(() => {
@@ -84,10 +82,7 @@ describe('IrregularVerbsPage', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Начать занятие' }));
 
     expect(mockPush).not.toHaveBeenCalled();
-    expect(alert).toHaveBeenCalledWith(
-      'Есть незаконченный урок',
-      expect.any(String),
-      expect.any(Array),
-    );
+    expect(await screen.findByText('Есть незаконченный урок')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Начать новый' })).toBeOnTheScreen();
   });
 });

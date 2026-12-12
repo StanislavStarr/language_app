@@ -2,14 +2,23 @@ import { useAudioPlayer } from 'expo-audio';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { reportUnexpectedError } from '@/shared/api';
-import { AppText, BORDER_WIDTH, MIN_TOUCH_TARGET, useTheme } from '@/shared/ui';
+import { BORDER_WIDTH, Button, Icon, MIN_TOUCH_TARGET, useTheme } from '@/shared/ui';
 
 type Props = {
   url: string | null;
   label: string;
+  compact?: boolean;
 };
 
-function PlayableAudioButton({ url, label }: { url: string; label: string }) {
+function PlayableAudioButton({
+  url,
+  label,
+  compact,
+}: {
+  url: string;
+  label: string;
+  compact: boolean;
+}) {
   const { colors, radii } = useTheme();
   const player = useAudioPlayer(url);
 
@@ -24,27 +33,37 @@ function PlayableAudioButton({ url, label }: { url: string; label: string }) {
       });
   };
 
+  if (compact) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={play}
+        style={[styles.compact, { borderColor: colors.border, borderRadius: radii.md }]}
+      >
+        <Icon name="volume-high-outline" tone="textMuted" />
+      </Pressable>
+    );
+  }
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Button
+      label="Слушать произношение"
       accessibilityLabel={label}
+      variant="secondary"
       onPress={play}
-      style={[styles.button, { borderColor: colors.border, borderRadius: radii.md }]}
-    >
-      <AppText tone="muted">🔊</AppText>
-    </Pressable>
+    />
   );
 }
 
-export function AudioButton({ url, label }: Props) {
+export function AudioButton({ url, label, compact = false }: Props) {
   if (url === null) {
     return null;
   }
-  return <PlayableAudioButton url={url} label={label} />;
+  return <PlayableAudioButton url={url} label={label} compact={compact} />;
 }
 
 const styles = StyleSheet.create({
-  button: {
+  compact: {
     alignItems: 'center',
     borderWidth: BORDER_WIDTH,
     height: MIN_TOUCH_TARGET,

@@ -11,10 +11,9 @@ const MEANING: Meaning = {
 };
 
 describe('MeaningOption', () => {
-  it('shows the part of speech, translations and gloss', async () => {
+  it('shows the translations as the title and the gloss under it', async () => {
     await render(<MeaningOption meaning={MEANING} />);
 
-    expect(screen.getByText('сущ.')).toBeOnTheScreen();
     expect(screen.getByText('берег, бережок')).toBeOnTheScreen();
     expect(screen.getByText('The land beside a river.')).toBeOnTheScreen();
   });
@@ -22,7 +21,7 @@ describe('MeaningOption', () => {
   it('marks the meaning that fits the context', async () => {
     await render(<MeaningOption meaning={MEANING} recommended />);
 
-    expect(screen.getByText('Подходит к контексту')).toBeOnTheScreen();
+    expect(screen.getByText('Подходит к твоему предложению')).toBeOnTheScreen();
   });
 
   it('marks a meaning that is already in the vocabulary', async () => {

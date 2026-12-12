@@ -12,6 +12,7 @@ type Props = {
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  onDismiss?: () => void;
 };
 
 export function ConfirmDialog({
@@ -22,11 +23,12 @@ export function ConfirmDialog({
   loading = false,
   onConfirm,
   onCancel,
+  onDismiss,
 }: Props) {
   const { colors, radii, spacing } = useTheme();
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible transparent animationType="fade" onRequestClose={onDismiss ?? onCancel}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay, padding: spacing.s20 }]}>
         <View
           accessibilityViewIsModal

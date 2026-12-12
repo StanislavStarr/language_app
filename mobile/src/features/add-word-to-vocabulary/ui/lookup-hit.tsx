@@ -6,11 +6,12 @@ import {
   type LexemeSummary,
   type Meaning,
   MeaningOption,
+  PART_OF_SPEECH_LABEL,
   useLexemeMeanings,
 } from '@/entities/lexeme';
 import { getErrorMessage } from '@/shared/api';
 import { trackEvent } from '@/shared/lib';
-import { AppText, Button, FormError } from '@/shared/ui';
+import { AppText, Button, Card, FormError } from '@/shared/ui';
 
 import { useAddWord } from '../api/use-add-word';
 import { useAiMeanings } from '../api/use-ai-meanings';
@@ -18,6 +19,15 @@ import { MORE_MEANINGS_PAGE_SIZE } from '../config/limits';
 import { mergeMeanings } from '../lib/merge-meanings';
 import { isUsageLimit, savedItemId } from '../lib/saved-item-id';
 import type { LookupTarget } from '../model/lookup-target';
+import { PinnedActions } from './pinned-actions';
+import { SaveSummary } from './save-summary';
+
+export type CollectionPickerHelpers = {
+  onCreated: (collectionId: string) => void;
+  createLabel: string;
+};
+
+export type CollectionPicker = ReactNode | ((helpers: CollectionPickerHelpers) => ReactNode);
 
 type Props = {
   lexeme: LexemeSummary;
@@ -29,7 +39,11 @@ type Props = {
   target: LookupTarget;
   contextSentence: string | null;
   collectionIds: readonly string[];
-  collectionPicker?: ReactNode;
+  collectionPicker?: CollectionPicker;
+  onCollectionCreated?: (collectionId: string) => void;
+  pinned?: boolean;
+  typoSuggestion?: string | null;
+  onSuggestion?: (text: string) => void;
   onEdit?: () => void;
   onAdded: () => void;
   onCardOpened?: () => void;
@@ -46,6 +60,10 @@ export function LookupHit({
   contextSentence,
   collectionIds,
   collectionPicker,
+  onCollectionCreated,
+  pinned = false,
+  typoSuggestion = null,
+  onSuggestion,
   onEdit,
   onAdded,
   onCardOpened,
@@ -71,15 +89,17 @@ export function LookupHit({
   const selectedSaved = selected !== undefined && savedMeaningIds.includes(selected.id);
   const canShowMore = hasMore && (!showMore || more.hasNextPage);
 
-  const addSelected = () => {
+  const addSelected = (extraCollectionId?: string) => {
     if (selected === undefined) {
       return;
     }
+    const ids =
+      extraCollectionId === undefined ? collectionIds : [...collectionIds, extraCollectionId];
     add.mutate(
       {
         target,
         meaningId: selected.id,
-        collectionIds,
+        collectionIds: ids,
         contextTranslation:
           selected.id === recommended?.meaningId ? recommended.contextualTranslation : null,
       },
@@ -103,11 +123,46 @@ export function LookupHit({
     );
   };
 
-  return (
+  const partOfSpeech = meanings[0] ? PART_OF_SPEECH_LABEL[meanings[0].part_of_speech] : null;
+  const pronunciation = [lexeme.ipa, partOfSpeech].filter(Boolean).join(' · ');
+
+  const canSaveOnCreate = selected !== undefined && !selectedSaved;
+  const pickerHelpers: CollectionPickerHelpers = {
+    createLabel: canSaveOnCreate ? 'Создать и сохранить' : 'Создать',
+    onCreated: (collectionId) => {
+      onCollectionCreated?.(collectionId);
+      if (canSaveOnCreate) {
+        addSelected(collectionId);
+      }
+    },
+  };
+  const content = (
     <>
-      <AppText variant="title">{lexeme.text}</AppText>
-      {lexeme.ipa ? <AppText tone="muted">{lexeme.ipa}</AppText> : null}
+      {typoSuggestion !== null && onSuggestion ? (
+        <Card tone="accent">
+          <AppText variant="title">{`Возможно, вы имели в виду «${typoSuggestion}»?`}</AppText>
+          <Button
+            label={`Искать «${typoSuggestion}»`}
+            variant="link"
+            onPress={() => {
+              onSuggestion(typoSuggestion);
+            }}
+          />
+        </Card>
+      ) : null}
+      <AppText variant="heading">{lexeme.text}</AppText>
+      {pronunciation ? (
+        <AppText variant="caption" tone="muted">
+          {pronunciation}
+        </AppText>
+      ) : null}
       <AudioButton url={lexeme.audioUrl} label={`Произношение: ${lexeme.text}`} />
+      {contextSentence ? (
+        <Card>
+          <AppText variant="title">Контекст</AppText>
+          <AppText tone="muted">{contextSentence}</AppText>
+        </Card>
+      ) : null}
       {recommended?.contextualTranslation ? (
         <AppText>{`В вашем контексте: ${recommended.contextualTranslation}`}</AppText>
       ) : null}
@@ -126,8 +181,8 @@ export function LookupHit({
       {more.error ? <FormError message={getErrorMessage(more.error)} /> : null}
       {canShowMore ? (
         <Button
-          label="Показать ещё"
-          variant="secondary"
+          label="Показать ещё значения"
+          variant="link"
           loading={more.isFetching}
           onPress={() => {
             if (showMore) {
@@ -145,25 +200,39 @@ export function LookupHit({
       {ai.data === undefined && !aiLimited && !isUsageLimit(ai.error) ? (
         <Button
           label="Нет нужного значения"
-          variant="secondary"
+          variant="link"
           loading={ai.isPending}
           onPress={() => {
             ai.mutate({ lexemeId: lexeme.id, context: contextSentence });
           }}
         />
       ) : null}
-      {aiLimited ? <AppText tone="muted">Подсказки ИИ на сегодня закончились.</AppText> : null}
+      {aiLimited ? (
+        <Card>
+          <AppText variant="title">Лимит AI на сегодня исчерпан</AppText>
+          <AppText tone="muted">Попробуй найти значение в словаре или вернись завтра.</AppText>
+        </Card>
+      ) : null}
       {add.error && savedItemId(add.error) === null ? (
         <FormError message={getErrorMessage(add.error)} />
       ) : null}
-      {collectionPicker}
-      <Button
-        label={selectedSaved ? 'Открыть карточку' : 'Добавить в словарь'}
-        disabled={selected === undefined}
-        loading={add.isPending}
-        onPress={addSelected}
-      />
-      {onEdit ? <Button label="Изменить запрос" variant="secondary" onPress={onEdit} /> : null}
+      {typeof collectionPicker === 'function' ? collectionPicker(pickerHelpers) : collectionPicker}
+      <SaveSummary collectionIds={collectionIds} hasContext={Boolean(contextSentence)} />
     </>
   );
+  const actions = (
+    <>
+      <Button
+        label={selectedSaved ? 'Открыть карточку' : 'Сохранить значение'}
+        disabled={selected === undefined}
+        loading={add.isPending}
+        onPress={() => {
+          addSelected();
+        }}
+      />
+      {onEdit ? <Button label="Изменить запрос" variant="link" onPress={onEdit} /> : null}
+    </>
+  );
+
+  return <PinnedActions pinned={pinned} content={content} actions={actions} />;
 }

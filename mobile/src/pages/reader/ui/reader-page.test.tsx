@@ -211,7 +211,7 @@ describe('ReaderPage', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Найти значение' }));
 
-    expect(await screen.findByText('Не нашли такое слово. Проверьте написание.')).toBeOnTheScreen();
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
       { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 6, char_end: 11 },
     ]);

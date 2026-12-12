@@ -65,8 +65,12 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'О приложении', headerBackTitle: 'Профиль' }}
         />
         <Stack.Screen
-          name="word/[itemId]"
+          name="word/[itemId]/index"
           options={{ headerShown: true, title: 'Карточка слова', headerBackTitle: 'Назад' }}
+        />
+        <Stack.Screen
+          name="word/[itemId]/notes"
+          options={{ headerShown: true, title: 'Заметка и темы', headerBackTitle: 'Карточка' }}
         />
       </Stack.Protected>
       <Stack.Protected guard={!onboardingCompleted}>

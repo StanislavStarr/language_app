@@ -5,25 +5,42 @@ import { BORDER_WIDTH, useTheme } from './theme';
 
 const CHIP_HEIGHT = 34;
 
+type Palette = {
+  background: 'surface' | 'primarySoft' | 'primary';
+  border: 'border' | 'primarySoft' | 'primary';
+  tone: 'default' | 'primary' | 'onPrimary';
+};
+
+function chipPalette(selected: boolean, soft: boolean): Palette {
+  if (!selected) {
+    return { background: 'surface', border: 'border', tone: 'default' };
+  }
+  return soft
+    ? { background: 'primarySoft', border: 'primarySoft', tone: 'primary' }
+    : { background: 'primary', border: 'primary', tone: 'onPrimary' };
+}
+
 type Props = {
   label: string;
   selected?: boolean;
+  soft?: boolean;
   onPress?: () => void;
 };
 
-export function Chip({ label, selected = false, onPress }: Props) {
+export function Chip({ label, selected = false, soft = false, onPress }: Props) {
   const { colors, radii, spacing } = useTheme();
+  const palette = chipPalette(selected, soft);
   const style = [
     styles.chip,
     {
-      backgroundColor: selected ? colors.primary : colors.surface,
-      borderColor: selected ? colors.primary : colors.border,
+      backgroundColor: colors[palette.background],
+      borderColor: colors[palette.border],
       borderRadius: radii.r32,
       paddingHorizontal: spacing.s12,
     },
   ];
   const text = (
-    <AppText variant="label" tone={selected ? 'onPrimary' : 'default'}>
+    <AppText variant="label" tone={palette.tone}>
       {label}
     </AppText>
   );
