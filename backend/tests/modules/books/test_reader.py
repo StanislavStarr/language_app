@@ -204,3 +204,28 @@ async def test_the_reader_endpoints_require_authentication(client: AsyncClient) 
     assert (await client.get(f"{BOOKS_URL}/{book}/toc")).status_code == 401
     assert (await client.get(f"{BOOKS_URL}/{book}/chapters/0")).status_code == 401
     assert (await client.put(f"{BOOKS_URL}/{book}/progress", json={})).status_code == 401
+
+
+async def test_book_reports_when_it_was_last_read_only_to_its_reader(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    first = await new_headers(client)
+    second = await new_headers(client)
+    demo = await readable_book(db_session, None)
+    unread = await client.get(f"{BOOKS_URL}/{demo.id}", headers=first)
+
+    await client.put(
+        f"{BOOKS_URL}/{demo.id}/progress", json={"paragraph_position": 1}, headers=first
+    )
+
+    assert unread.json()["last_read_at"] is None
+    assert (await client.get(f"{BOOKS_URL}/{demo.id}", headers=first)).json()[
+        "last_read_at"
+    ] is not None
+    assert (await client.get(f"{BOOKS_URL}/{demo.id}", headers=second)).json()[
+        "last_read_at"
+    ] is None
+    listed = (await client.get(BOOKS_URL, headers=first)).json()
+    assert [book["last_read_at"] is not None for book in listed if book["id"] == str(demo.id)] == [
+        True
+    ]

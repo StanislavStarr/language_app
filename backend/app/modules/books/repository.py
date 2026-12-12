@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
@@ -72,6 +73,20 @@ class BookRepository:
             )
         )
         return dict(rows.all())
+
+    async def reading_states(
+        self, user_id: UUID, book_ids: list[UUID]
+    ) -> dict[UUID, tuple[int, datetime]]:
+        if not book_ids:
+            return {}
+        rows = await self._session.execute(
+            select(
+                ReadingProgress.book_id,
+                ReadingProgress.paragraph_position,
+                ReadingProgress.updated_at,
+            ).where(ReadingProgress.user_id == user_id, ReadingProgress.book_id.in_(book_ids))
+        )
+        return {book_id: (position, read_at) for book_id, position, read_at in rows.all()}
 
     def add(self, book: Book, upload: BookUpload) -> None:
         self._session.add(book)

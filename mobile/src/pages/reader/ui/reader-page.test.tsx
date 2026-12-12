@@ -30,6 +30,7 @@ const BOOK = {
   is_demo: false,
   paragraph_position: 0,
   progress_percent: 0,
+  last_read_at: null,
 };
 const TOC = [
   { chapter_index: 0, title: 'Chapter One', start_position: 0, paragraph_count: 2 },

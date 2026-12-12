@@ -602,6 +602,8 @@ export interface components {
       id: string;
       /** Is Demo */
       is_demo: boolean;
+      /** Last Read At */
+      last_read_at: string | null;
       /** Paragraph Count */
       paragraph_count: number;
       /** Paragraph Position */

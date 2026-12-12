@@ -27,6 +27,7 @@ const READY_BOOK = {
   is_demo: false,
   paragraph_position: 40,
   progress_percent: 40,
+  last_read_at: null,
 };
 const OLD_QUESTION = {
   id: 'q0',

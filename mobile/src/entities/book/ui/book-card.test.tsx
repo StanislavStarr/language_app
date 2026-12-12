@@ -16,6 +16,7 @@ const BOOK: Book = {
   is_demo: false,
   paragraph_position: 0,
   progress_percent: 0,
+  last_read_at: null,
 };
 
 describe('BookCard', () => {
@@ -28,21 +29,22 @@ describe('BookCard', () => {
     await render(<BookCard book={{ ...BOOK, status }} onPress={jest.fn()} />);
 
     expect(screen.getByText(text)).toBeOnTheScreen();
-    expect(screen.getByText('Jane Austen · EPUB')).toBeOnTheScreen();
+    expect(screen.getByText('Jane Austen')).toBeOnTheScreen();
   });
 
   it('shows the reason when processing failed', async () => {
     const book = { ...BOOK, status: 'failed', error_code: 'not_english' } as const;
     await render(<BookCard book={book} onPress={jest.fn()} />);
 
-    expect(screen.getByText('Книга не на английском языке.')).toBeOnTheScreen();
+    expect(screen.getByText('Ошибка')).toBeOnTheScreen();
+    expect(screen.getByText('Не на английском')).toBeOnTheScreen();
   });
 
   it('marks demo books', async () => {
     const book = { ...BOOK, is_demo: true };
     await render(<BookCard book={book} onPress={jest.fn()} />);
 
-    expect(screen.getByText('Jane Austen · EPUB · Демо')).toBeOnTheScreen();
+    expect(screen.getByText('Jane Austen · Демо')).toBeOnTheScreen();
   });
 
   it('reports a tap on the card', async () => {
@@ -52,5 +54,11 @@ describe('BookCard', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Emma. Готова' }));
 
     expect(onPress).toHaveBeenCalledWith(BOOK);
+  });
+
+  it('shows a spinner while the book is being processed', async () => {
+    await render(<BookCard book={{ ...BOOK, status: 'parsing' }} onPress={jest.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Emma. Обрабатывается' })).toBeBusy();
   });
 });

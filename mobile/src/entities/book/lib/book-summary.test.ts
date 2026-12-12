@@ -14,6 +14,7 @@ const BOOK: Book = {
   is_demo: false,
   paragraph_position: 0,
   progress_percent: 0,
+  last_read_at: null,
 };
 
 describe('bookSummary', () => {
@@ -35,7 +36,7 @@ describe('bookSummary', () => {
 
   it('explains why processing failed', () => {
     expect(bookSummary({ ...BOOK, status: 'failed', error_code: 'not_english' })).toBe(
-      'Книга не на английском языке.',
+      'Не на английском',
     );
   });
 

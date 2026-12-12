@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +19,7 @@ class BookResponse(BaseModel):
     is_demo: bool
     paragraph_position: int
     progress_percent: int
+    last_read_at: datetime | None
 
 
 class TocEntry(BaseModel):

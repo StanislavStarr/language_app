@@ -14,6 +14,12 @@ export function isBookProcessing(status: BookStatus): boolean {
   return status === 'uploaded' || status === 'parsing' || status === 'indexing';
 }
 
+const FINISHED_PERCENT = 100;
+
+export function isBookFinished(book: { progress_percent: number }): boolean {
+  return book.progress_percent >= FINISHED_PERCENT;
+}
+
 export function isBookReadable(status: BookStatus): boolean {
   return status === 'indexing' || status === 'ready';
 }

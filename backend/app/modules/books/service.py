@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID, uuid4
 
@@ -37,7 +38,14 @@ class UploadResult:
     created: bool
 
 
-def to_response(book: Book, paragraph_position: int) -> BookResponse:
+def _reading_state(
+    states: dict[UUID, tuple[int, datetime]], book: Book
+) -> tuple[int, datetime | None]:
+    state = states.get(book.id)
+    return (0, None) if state is None else state
+
+
+def to_response(book: Book, paragraph_position: int, last_read_at: datetime | None) -> BookResponse:
     return BookResponse(
         id=book.id,
         title=book.title,
@@ -51,6 +59,7 @@ def to_response(book: Book, paragraph_position: int) -> BookResponse:
         is_demo=book.owner_user_id is None,
         paragraph_position=paragraph_position,
         progress_percent=progress_percent(paragraph_position, book.paragraph_count),
+        last_read_at=last_read_at,
     )
 
 
@@ -99,21 +108,23 @@ class BookService:
             return await self._existing_upload(user_id, raced)
         await self._scheduler.schedule_parse(book.id)
         await self._events.record(user_id, EventName.BOOK_UPLOADED, {"book_id": str(book.id)})
-        return UploadResult(to_response(book, 0), created=True)
+        return UploadResult(to_response(book, 0, None), created=True)
 
     async def _existing_upload(self, user_id: UUID, book: Book) -> UploadResult:
-        positions = await self._repository.progress_positions(user_id, [book.id])
-        return UploadResult(to_response(book, positions.get(book.id, 0)), created=False)
+        return UploadResult(await self._with_progress(user_id, book), created=False)
 
     async def list_books(self, user_id: UUID) -> list[BookResponse]:
         books = await self._repository.list_visible(user_id, LIST_LIMIT)
-        positions = await self._repository.progress_positions(user_id, [book.id for book in books])
-        return [to_response(book, positions.get(book.id, 0)) for book in books]
+        states = await self._repository.reading_states(user_id, [book.id for book in books])
+        return [to_response(book, *_reading_state(states, book)) for book in books]
 
     async def get_book(self, user_id: UUID, book_id: UUID) -> BookResponse:
         book = await self._require_visible(user_id, book_id)
-        positions = await self._repository.progress_positions(user_id, [book.id])
-        return to_response(book, positions.get(book.id, 0))
+        return await self._with_progress(user_id, book)
+
+    async def _with_progress(self, user_id: UUID, book: Book) -> BookResponse:
+        states = await self._repository.reading_states(user_id, [book.id])
+        return to_response(book, *_reading_state(states, book))
 
     async def delete_book(self, user_id: UUID, book_id: UUID) -> None:
         book = await self._require_visible(user_id, book_id)

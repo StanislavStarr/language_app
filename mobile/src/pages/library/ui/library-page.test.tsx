@@ -27,6 +27,7 @@ const EMMA = {
   is_demo: false,
   paragraph_position: 40,
   progress_percent: 40,
+  last_read_at: null,
 };
 const DEMO = { ...EMMA, id: 'b2', title: 'Alice', is_demo: true };
 const cleanups: (() => void)[] = [];
@@ -53,7 +54,44 @@ describe('LibraryPage', () => {
     expect(
       await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Jane Austen · EPUB · Демо')).toBeOnTheScreen();
+    expect(screen.getByText('Jane Austen · Демо')).toBeOnTheScreen();
+    expect(screen.getByText('Демо-книги')).toBeOnTheScreen();
+  });
+
+  it('offers to continue the book that was read last', async () => {
+    const last = { ...EMMA, last_read_at: '2026-12-10T10:00:00Z' };
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [last, DEMO] } });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Читать дальше: Emma' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/books/b1/read');
+  });
+
+  it('has nothing to continue until a book was opened', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [EMMA] } });
+    await renderLibrary();
+
+    await screen.findByRole('button', { name: 'Emma. Готова · Прочитано 40%' });
+
+    expect(screen.queryByText('ПРОДОЛЖИТЬ')).not.toBeOnTheScreen();
+  });
+
+  it('switches to the series with the chip', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [EMMA] } });
+    await renderLibrary();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Серии' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/series');
+  });
+
+  it('says that the library is loading', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [EMMA] } });
+    await renderLibrary();
+
+    expect(screen.getByText('Загружаем библиотеку')).toBeOnTheScreen();
+    expect(screen.getByText('Подожди немного — книги скоро появятся.')).toBeOnTheScreen();
   });
 
   it('invites to add the first book', async () => {
@@ -112,9 +150,11 @@ describe('LibraryPage', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
 
-    expect(
-      await screen.findByText('Формат не поддерживается. Нужен EPUB, FB2 или TXT.'),
-    ).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe(
+        'Формат не поддерживается. Нужен EPUB, FB2 или TXT.',
+      );
+    });
     expect(backend.callsTo('POST /api/v1/books')).toHaveLength(0);
   });
 
@@ -134,9 +174,11 @@ describe('LibraryPage', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
 
-    expect(
-      await screen.findByText('Достигнут предел количества книг. Удалите ненужную книгу.'),
-    ).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe(
+        'Достигнут предел количества книг. Удалите ненужную книгу.',
+      );
+    });
   });
 
   it('does nothing when the picker is cancelled', async () => {

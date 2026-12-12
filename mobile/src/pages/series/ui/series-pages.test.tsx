@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
@@ -28,6 +27,7 @@ const book = (id: string, title: string, status = 'ready') => ({
   is_demo: false,
   paragraph_position: 0,
   progress_percent: 0,
+  last_read_at: null,
 });
 const BOOKS = [
   book('b1', 'One'),
@@ -53,7 +53,10 @@ const cleanups: (() => void)[] = [];
 type Routes = Parameters<typeof installFakeBackend>[0];
 
 async function openList(series: unknown[]) {
-  const backend = installFakeBackend({ [SERIES_URL]: { status: 200, body: series } });
+  const backend = installFakeBackend({
+    [BOOKS_URL]: { status: 200, body: BOOKS },
+    [SERIES_URL]: { status: 200, body: series },
+  });
   const view = await renderScreen(<SeriesListPage />);
   cleanups.push(view.cleanup);
   return backend;
@@ -74,6 +77,19 @@ async function press(name: string) {
   await fireEvent.press(await screen.findByRole('button', { name }));
 }
 
+async function confirmDelete() {
+  const buttons = screen.getAllByRole('button', { name: 'Удалить серию' });
+  expect(buttons).toHaveLength(2);
+  for (const button of buttons.slice(0, 1)) {
+    await fireEvent.press(button);
+  }
+}
+
+async function addBook(title: string) {
+  await press('Добавить книгу');
+  await press(`Добавить: ${title}`);
+}
+
 describe('series pages', () => {
   afterEach(() => {
     cleanups.splice(0).forEach((cleanup) => {
@@ -84,20 +100,28 @@ describe('series pages', () => {
     mockBack.mockReset();
   });
 
-  it('lists the series with the number of volumes and opens one', async () => {
+  it('lists the series with the reading progress and opens the editor', async () => {
     await openList([SAGA]);
 
-    expect(await screen.findByText('Томов: 2')).toBeOnTheScreen();
-    await press('Saga, томов: 2');
+    expect(await screen.findByText('Том 1 из 2 · прочитано 0%')).toBeOnTheScreen();
+    await press('Изменить: Saga');
 
     expect(mockPush).toHaveBeenCalledWith('/series/s1');
+  });
+
+  it('continues with the first volume', async () => {
+    await openList([SAGA]);
+
+    await press('Продолжить первый том');
+
+    expect(mockPush).toHaveBeenCalledWith('/books/b1/read');
   });
 
   it('invites to create the first series', async () => {
     await openList([]);
 
     expect(await screen.findByText('Серий пока нет')).toBeOnTheScreen();
-    await press('Новая серия');
+    await press('Создать серию');
 
     expect(mockPush).toHaveBeenCalledWith('/series/new');
   });
@@ -108,10 +132,10 @@ describe('series pages', () => {
     });
 
     await fireEvent.changeText(await screen.findByLabelText('Название серии'), ' Saga ');
-    await press('Добавить: One');
-    await press('Добавить: Two');
+    await addBook('One');
+    await addBook('Two');
     await press('Выше: Two');
-    await press('Сохранить');
+    await press('Создать серию');
 
     await waitFor(() => {
       expect(backend.callsTo('POST /api/v1/book-series')).toEqual([
@@ -124,6 +148,8 @@ describe('series pages', () => {
   it('offers only books that are ready or being indexed and are not in another series', async () => {
     await openEditor('new', [OTHER]);
 
+    await press('Добавить книгу');
+
     expect(await screen.findByRole('button', { name: 'Добавить: One' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Добавить: Three' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Добавить: Parsing' })).toBeNull();
@@ -133,11 +159,11 @@ describe('series pages', () => {
     await openEditor('new', []);
 
     await screen.findByLabelText('Название серии');
-    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Создать серию' })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Название серии'), 'Saga');
-    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
-    await press('Добавить: One');
-    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Создать серию' })).toBeDisabled();
+    await addBook('One');
+    expect(screen.getByRole('button', { name: 'Создать серию' })).toBeEnabled();
   });
 
   it('edits a series: removes a volume and saves with PUT', async () => {
@@ -145,9 +171,9 @@ describe('series pages', () => {
       'PUT /api/v1/book-series/s1': { status: 200, body: SAGA },
     });
 
-    expect(await screen.findByText('Том 1: One')).toBeOnTheScreen();
+    expect(await screen.findByText('1 · One')).toBeOnTheScreen();
     await press('Убрать: One');
-    await press('Сохранить');
+    await press('Сохранить порядок');
 
     await waitFor(() => {
       expect(backend.callsTo('PUT /api/v1/book-series/s1')).toEqual([
@@ -161,9 +187,9 @@ describe('series pages', () => {
       'PUT /api/v1/book-series/s1': { status: 200, body: SAGA },
     });
 
-    await screen.findByText('Том 1: One');
+    await screen.findByText('1 · One');
     await press('Ниже: One');
-    await press('Сохранить');
+    await press('Сохранить порядок');
 
     await waitFor(() => {
       expect(backend.callsTo('PUT /api/v1/book-series/s1')).toEqual([
@@ -181,28 +207,39 @@ describe('series pages', () => {
     });
 
     await fireEvent.changeText(await screen.findByLabelText('Название серии'), 'Saga');
-    await press('Добавить: One');
-    await press('Сохранить');
+    await addBook('One');
+    await press('Создать серию');
 
     expect(await screen.findByText('Эта книга уже входит в другую серию.')).toBeOnTheScreen();
     expect(mockBack).not.toHaveBeenCalled();
   });
 
-  it('deletes a series after a confirmation', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
-      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-    });
+  it('deletes a series only after the dialog is confirmed', async () => {
     const backend = await openEditor('s1', [SAGA], {
       'DELETE /api/v1/book-series/s1': { status: 204 },
     });
 
     await press('Удалить серию');
+    expect(await screen.findByText('Удалить серию «Saga»?')).toBeOnTheScreen();
+    expect(backend.callsTo('DELETE /api/v1/book-series/s1')).toEqual([]);
+    await confirmDelete();
 
     await waitFor(() => {
       expect(backend.callsTo('DELETE /api/v1/book-series/s1')).toHaveLength(1);
     });
-    expect(alert).toHaveBeenCalled();
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('keeps the series when the dialog is cancelled', async () => {
+    const backend = await openEditor('s1', [SAGA], {
+      'DELETE /api/v1/book-series/s1': { status: 204 },
+    });
+
+    await press('Удалить серию');
+    await press('Отмена');
+
+    expect(screen.queryByText('Удалить серию «Saga»?')).not.toBeOnTheScreen();
+    expect(backend.callsTo('DELETE /api/v1/book-series/s1')).toEqual([]);
   });
 
   it('says when the series does not exist any more', async () => {
@@ -221,7 +258,7 @@ describe('series pages', () => {
     };
     await openEditor('s1', [withFailed]);
 
-    expect(await screen.findByText('Том 2: Broken')).toBeOnTheScreen();
+    expect(await screen.findByText('2 · Broken')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Убрать: Broken' })).toBeOnTheScreen();
   });
 
@@ -229,20 +266,19 @@ describe('series pages', () => {
     await openEditor('s1', [SAGA, OTHER]);
 
     await press('Убрать: One');
+    await press('Добавить книгу');
 
     expect(await screen.findByRole('button', { name: 'Добавить: One' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Добавить: Three' })).toBeNull();
   });
 
   it('reloads the series after saving and never flashes "not found" after deleting', async () => {
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
-      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-    });
     const backend = await openEditor('s1', [SAGA], {
       'DELETE /api/v1/book-series/s1': { status: 204 },
     });
 
     await press('Удалить серию');
+    await confirmDelete();
 
     await waitFor(() => {
       expect(backend.callsTo(SERIES_URL).length).toBeGreaterThan(1);
@@ -260,10 +296,26 @@ describe('series pages', () => {
     cleanups.push(view.cleanup);
 
     for (let index = 0; index < 20; index += 1) {
-      await press(`Добавить: Book ${index}`);
+      await addBook(`Book ${index}`);
     }
 
-    expect(screen.getByText('В серии не больше 20 книг.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Добавить: Book 20' })).toBeNull();
+    expect(screen.getByText('В серии не больше 20 книг')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Добавить книгу' })).toBeDisabled();
+  });
+
+  it('says when there is no book to add', async () => {
+    await openEditor('new', [
+      {
+        id: 's9',
+        title: 'All',
+        books: BOOKS.map((b, i) => ({ id: b.id, title: b.title, status: b.status, volume: i + 1 })),
+      },
+    ]);
+
+    await press('Добавить книгу');
+
+    expect(
+      await screen.findByText('Нет книг для добавления. Загрузите книгу и вернитесь сюда.'),
+    ).toBeOnTheScreen();
   });
 });

@@ -1,15 +1,29 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { useBooks } from '@/entities/book';
+import { type Book, useBooks } from '@/entities/book';
 import { seriesLabels, useSeriesList } from '@/entities/book-line';
 import { LevelChip } from '@/entities/user';
 import { UploadBookButton } from '@/features/upload-book';
 import { getErrorMessage } from '@/shared/api';
 import { useWithoutHidden } from '@/shared/lib';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, ScreenHeader } from '@/shared/ui';
+import {
+  Chip,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Screen,
+  ScreenHeader,
+  SPACING,
+} from '@/shared/ui';
 
+import { pickContinueBook } from '../lib/continue-book';
 import { BookList } from './book-list';
+import { ContinueReadingCard } from './continue-reading-card';
+
+const HEADER_RIGHT = <LevelChip />;
+const SHELF_ACTION = <UploadBookButton />;
 
 export function LibraryPage() {
   const router = useRouter();
@@ -17,46 +31,83 @@ export function LibraryPage() {
   const series = useSeriesList();
   const visibleBooks = useWithoutHidden(books ?? []);
   const labels = useMemo(() => seriesLabels(series.data ?? []), [series.data]);
+  const continueBook = useMemo(() => pickContinueBook(visibleBooks), [visibleBooks]);
 
   if (isPending && !error) {
-    return <LoadingState />;
+    return (
+      <Screen>
+        <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
+        <LoadingState
+          label="Загружаем библиотеку"
+          message="Подожди немного — книги скоро появятся."
+        />
+      </Screen>
+    );
   }
   if (books === undefined) {
     return (
-      <ErrorState
-        message={getErrorMessage(error)}
-        onRetry={() => {
-          void refetch();
-        }}
-      />
+      <Screen>
+        <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
+        <ErrorState
+          message={getErrorMessage(error)}
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      </Screen>
     );
   }
-  return (
-    <Screen>
-      <ScreenHeader title="Библиотека" right={<LevelChip />} />
-      <UploadBookButton />
-      <Button
-        label="Серии"
-        variant="secondary"
-        onPress={() => {
-          router.push('/series');
-        }}
-      />
-      {visibleBooks.length === 0 ? (
+  if (visibleBooks.length === 0) {
+    return (
+      <Screen>
+        <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
         <EmptyState
           title="Библиотека пуста"
           description="Добавьте книгу в формате EPUB, FB2 или TXT до 10 МБ."
         />
-      ) : (
-        <BookList
-          books={visibleBooks}
-          seriesLabels={labels}
-          refreshing={isRefetching}
-          onRefresh={() => {
-            void refetch();
+        <UploadBookButton />
+      </Screen>
+    );
+  }
+  const header = (
+    <>
+      <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
+      {continueBook ? (
+        <ContinueReadingCard
+          book={continueBook}
+          onContinue={(book: Book) => {
+            router.push(`/books/${book.id}/read`);
           }}
         />
-      )}
+      ) : null}
+      <View style={styles.chips}>
+        <Chip label="Мои книги" selected />
+        <Chip
+          label="Серии"
+          onPress={() => {
+            router.push('/series');
+          }}
+        />
+      </View>
+    </>
+  );
+
+  return (
+    <Screen>
+      <BookList
+        books={visibleBooks}
+        seriesLabels={labels}
+        refreshing={isRefetching}
+        onRefresh={() => {
+          void refetch();
+        }}
+        header={header}
+        shelfAction={SHELF_ACTION}
+      />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', gap: SPACING.sm },
+});

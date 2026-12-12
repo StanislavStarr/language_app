@@ -3,9 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { AppText } from './app-text';
 import { type Colors, CONTROL_HEIGHT, PRESSED_SCALE, useTheme } from './theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'success' | 'link';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'destructive' | 'success' | 'link' | 'destructiveLink';
 
-type Tone = 'onPrimary' | 'primary' | 'green' | 'muted';
+type Tone = 'onPrimary' | 'primary' | 'green' | 'muted' | 'danger';
 
 type Look = { background: keyof Colors | null; tone: Tone };
 
@@ -15,6 +16,7 @@ const LOOK: Record<ButtonVariant, Look> = {
   destructive: { background: 'danger', tone: 'onPrimary' },
   success: { background: 'greenSoft', tone: 'green' },
   link: { background: null, tone: 'primary' },
+  destructiveLink: { background: null, tone: 'danger' },
 };
 
 const DISABLED_LOOK: Look = { background: 'disabled', tone: 'muted' };
@@ -24,6 +26,7 @@ const SPINNER_COLOR: Record<Tone, keyof Colors> = {
   primary: 'primary',
   green: 'green',
   muted: 'textMuted',
+  danger: 'danger',
 };
 
 type Props = {
@@ -47,7 +50,7 @@ export function Button({
 }: Props) {
   const { colors, radii, spacing } = useTheme();
   const inactive = disabled || loading;
-  const look = disabled && variant !== 'link' ? DISABLED_LOOK : LOOK[variant];
+  const look = disabled && LOOK[variant].background !== null ? DISABLED_LOOK : LOOK[variant];
 
   return (
     <Pressable
@@ -69,7 +72,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={colors[SPINNER_COLOR[look.tone]]} />
       ) : (
-        <AppText variant="button" tone={disabled && variant === 'link' ? 'muted' : look.tone}>
+        <AppText variant="button" tone={disabled && look.background === null ? 'muted' : look.tone}>
           {label}
         </AppText>
       )}

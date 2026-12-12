@@ -1,18 +1,16 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { useState } from 'react';
 
 import { getErrorMessage } from '@/shared/api';
-import { Button, FormError } from '@/shared/ui';
+import { showNotice } from '@/shared/lib';
+import { Button } from '@/shared/ui';
 
 import { useUploadBook } from '../api/use-upload-book';
 import { validateBookFile } from '../lib/validate-book-file';
 
 export function UploadBookButton() {
   const upload = useUploadBook();
-  const [pickError, setPickError] = useState<string | null>(null);
 
   const pickAndUpload = async () => {
-    setPickError(null);
     const picked = await DocumentPicker.getDocumentAsync({
       type: '*/*',
       copyToCacheDirectory: true,
@@ -25,24 +23,25 @@ export function UploadBookButton() {
     const file = { uri: asset.uri, name: asset.name, size: asset.size ?? null };
     const invalid = validateBookFile(file);
     if (invalid !== null) {
-      setPickError(getErrorMessage(invalid));
+      showNotice({ message: getErrorMessage(invalid) });
       return;
     }
-    upload.mutate(file);
+    upload.mutate(file, {
+      onError: (error) => {
+        showNotice({ message: getErrorMessage(error) });
+      },
+    });
   };
 
-  const message = pickError ?? (upload.error ? getErrorMessage(upload.error) : null);
-
   return (
-    <>
-      <Button
-        label="Добавить книгу"
-        loading={upload.isPending}
-        onPress={() => {
-          void pickAndUpload();
-        }}
-      />
-      {message === null ? null : <FormError message={message} />}
-    </>
+    <Button
+      label="Добавить"
+      accessibilityLabel="Добавить книгу"
+      variant="link"
+      loading={upload.isPending}
+      onPress={() => {
+        void pickAndUpload();
+      }}
+    />
   );
 }

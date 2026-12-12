@@ -5,6 +5,7 @@ import { useTheme } from '@/shared/ui';
 
 import { stackScreenOptions } from './navigation-options';
 import { readerScreenOptions } from './reader-screen-options';
+import { seriesEditorTitle } from './series-editor-title';
 
 export function RootNavigator() {
   const theme = useTheme();
@@ -37,11 +38,15 @@ export function RootNavigator() {
         />
         <Stack.Screen
           name="series/index"
-          options={{ headerShown: true, title: 'Серии', headerBackTitle: 'Библиотека' }}
+          options={{ headerShown: true, title: 'Серии книг', headerBackTitle: 'Библиотека' }}
         />
         <Stack.Screen
           name="series/[seriesId]"
-          options={{ headerShown: true, title: 'Серия', headerBackTitle: 'Серии' }}
+          options={({ route }) => ({
+            headerShown: true,
+            title: seriesEditorTitle(route.params),
+            headerBackTitle: 'Серии',
+          })}
         />
         <Stack.Screen
           name="irregular-verbs"

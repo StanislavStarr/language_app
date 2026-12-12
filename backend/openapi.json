@@ -149,6 +149,18 @@
             "title": "Is Demo",
             "type": "boolean"
           },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At"
+          },
           "paragraph_count": {
             "title": "Paragraph Count",
             "type": "integer"
@@ -185,7 +197,8 @@
           "word_count",
           "is_demo",
           "paragraph_position",
-          "progress_percent"
+          "progress_percent",
+          "last_read_at"
         ],
         "title": "BookResponse",
         "type": "object"
@@ -4934,6 +4947,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 200,
                   "type": "string"
                 },
                 {

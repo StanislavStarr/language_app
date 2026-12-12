@@ -1,26 +1,42 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { type Book, BookCard, isBookReadable } from '@/entities/book';
 import { useDeleteBook } from '@/features/delete-book';
-import { SPACING, SwipeableRow } from '@/shared/ui';
+import { AppText, SPACING, SwipeableRow } from '@/shared/ui';
+
+import { type ShelfRow, shelfRows } from '../lib/shelf-rows';
 
 type Props = {
   books: readonly Book[];
   refreshing: boolean;
   onRefresh: () => void;
   seriesLabels: Readonly<Record<string, string>>;
+  header: ReactNode;
+  shelfAction: ReactNode;
 };
 
-function bookKey(book: Book): string {
-  return book.id;
+function rowKey(row: ShelfRow): string {
+  return row.id;
 }
 
-export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) {
+function rowType(row: ShelfRow): string {
+  return row.kind;
+}
+
+export function BookList({
+  books,
+  refreshing,
+  onRefresh,
+  seriesLabels,
+  header,
+  shelfAction,
+}: Props) {
   const router = useRouter();
   const deleteBook = useDeleteBook();
+  const rows = useMemo(() => shelfRows(books), [books]);
   const openBook = useCallback(
     (book: Book) => {
       if (isBookReadable(book.status)) {
@@ -29,20 +45,36 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
     },
     [router],
   );
-  const renderBook = useCallback(
-    ({ item }: { item: Book }) => {
-      const card = <BookCard book={item} onPress={openBook} seriesLabel={seriesLabels[item.id]} />;
+  const renderRow = useCallback(
+    ({ item }: { item: ShelfRow }) => {
+      if (item.kind === 'section') {
+        return (
+          <View style={styles.section}>
+            <AppText variant="title">{item.title}</AppText>
+            {item.withAction ? shelfAction : null}
+          </View>
+        );
+      }
+      if (item.kind === 'empty') {
+        return (
+          <AppText tone="muted">
+            На полке пока пусто. Добавьте книгу в формате EPUB, FB2 или TXT до 10 МБ.
+          </AppText>
+        );
+      }
+      const { book } = item;
+      const card = <BookCard book={book} onPress={openBook} seriesLabel={seriesLabels[book.id]} />;
       return (
         <View style={styles.item}>
-          {item.is_demo ? (
+          {book.is_demo ? (
             card
           ) : (
             <SwipeableRow
-              rowId={item.id}
+              rowId={book.id}
               actionLabel="Удалить"
-              actionAccessibilityLabel={`Удалить книгу «${item.title}»`}
+              actionAccessibilityLabel={`Удалить книгу «${book.title}»`}
               onAction={() => {
-                deleteBook({ id: item.id, name: item.title });
+                deleteBook({ id: book.id, name: book.title });
               }}
             >
               {card}
@@ -51,14 +83,16 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
         </View>
       );
     },
-    [openBook, deleteBook, seriesLabels],
+    [openBook, deleteBook, seriesLabels, shelfAction],
   );
 
   return (
     <FlashList
-      data={books}
-      keyExtractor={bookKey}
-      renderItem={renderBook}
+      data={rows}
+      keyExtractor={rowKey}
+      getItemType={rowType}
+      renderItem={renderRow}
+      ListHeaderComponent={<View style={styles.header}>{header}</View>}
       refreshing={refreshing}
       onRefresh={onRefresh}
       extraData={seriesLabels}
@@ -67,5 +101,12 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
 }
 
 const styles = StyleSheet.create({
+  header: { gap: SPACING.md, paddingBottom: SPACING.md },
+  section: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.sm,
+  },
   item: { marginBottom: SPACING.sm },
 });

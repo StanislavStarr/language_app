@@ -44,6 +44,7 @@ const BOOK = {
   is_demo: false,
   paragraph_position: 5,
   progress_percent: 50,
+  last_read_at: null,
 } as const;
 
 describe('ReaderScreen', () => {

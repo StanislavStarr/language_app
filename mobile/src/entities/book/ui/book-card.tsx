@@ -1,10 +1,13 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, BORDER_WIDTH, MIN_TOUCH_TARGET, useTheme } from '@/shared/ui';
+import { AppText, BORDER_WIDTH, useTheme } from '@/shared/ui';
 
 import { isBookProcessing } from '../lib/book-status';
 import { bookSummary } from '../lib/book-summary';
 import type { Book } from '../model/types';
+import { BookCover } from './book-cover';
+
+const CARD_PADDING_VERTICAL = 10;
 
 type Props = {
   book: Book;
@@ -15,12 +18,8 @@ type Props = {
 export function BookCard({ book, onPress, seriesLabel }: Props) {
   const { colors, radii, spacing } = useTheme();
   const summary = bookSummary(book);
-  const details = [
-    book.author,
-    book.format.toUpperCase(),
-    book.is_demo ? 'Демо' : null,
-    seriesLabel,
-  ]
+  const failed = book.status === 'failed';
+  const details = [book.author, book.is_demo ? 'Демо' : null, seriesLabel]
     .filter(Boolean)
     .join(' · ');
 
@@ -37,25 +36,47 @@ export function BookCard({ book, onPress, seriesLabel }: Props) {
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          borderRadius: radii.md,
-          padding: spacing.md,
-          gap: spacing.xs,
+          borderRadius: radii.r16,
+          paddingHorizontal: spacing.s12,
+          paddingVertical: CARD_PADDING_VERTICAL,
+          gap: spacing.md,
         },
       ]}
     >
-      <View>
-        <AppText>{book.title}</AppText>
-        <AppText variant="caption" tone="muted">
-          {details}
-        </AppText>
+      <BookCover title={book.title} />
+      <View style={[styles.details, { gap: spacing.sm }]}>
+        <AppText variant="title">{book.title}</AppText>
+        {details ? (
+          <AppText variant="caption" tone="muted">
+            {details}
+          </AppText>
+        ) : null}
+        {failed ? (
+          <View>
+            <AppText variant="caption" tone="danger">
+              Ошибка
+            </AppText>
+            <AppText variant="caption" tone="danger">
+              {summary}
+            </AppText>
+          </View>
+        ) : (
+          <View style={[styles.status, { gap: spacing.sm }]}>
+            {isBookProcessing(book.status) ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : null}
+            <AppText variant="caption" tone="primary">
+              {summary}
+            </AppText>
+          </View>
+        )}
       </View>
-      <AppText variant="caption" tone={book.status === 'failed' ? 'danger' : 'muted'}>
-        {summary}
-      </AppText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: BORDER_WIDTH, minHeight: MIN_TOUCH_TARGET },
+  card: { borderWidth: BORDER_WIDTH, flexDirection: 'row' },
+  details: { flex: 1 },
+  status: { flexDirection: 'row', alignItems: 'center' },
 });

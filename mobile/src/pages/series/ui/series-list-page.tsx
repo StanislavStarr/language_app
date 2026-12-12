@@ -1,70 +1,77 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useBooks } from '@/entities/book';
 import { useSeriesList } from '@/entities/book-line';
 import { getErrorMessage } from '@/shared/api';
-import {
-  AppText,
-  Button,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Screen,
-  SPACING,
-} from '@/shared/ui';
+import { AppText, Button, Card, EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
+
+import { SeriesCard } from './series-card';
 
 export function SeriesListPage() {
   const router = useRouter();
   const { data: series, error, refetch } = useSeriesList();
+  const books = useBooks();
 
-  if (series === undefined) {
-    return error ? (
+  if (series === undefined || books.data === undefined) {
+    const failure = error ?? books.error;
+    return failure ? (
       <ErrorState
-        message={getErrorMessage(error)}
+        message={getErrorMessage(failure)}
         onRetry={() => {
           void refetch();
+          void books.refetch();
         }}
       />
     ) : (
       <LoadingState />
     );
   }
-  return (
-    <Screen>
-      <Button
-        label="Новая серия"
-        onPress={() => {
-          router.push('/series/new');
-        }}
-      />
-      {series.length === 0 ? (
+  const createButton = (
+    <Button
+      label="Создать серию"
+      variant={series.length === 0 ? 'primary' : 'secondary'}
+      onPress={() => {
+        router.push('/series/new');
+      }}
+    />
+  );
+  if (series.length === 0) {
+    return (
+      <Screen>
         <EmptyState
           title="Серий пока нет"
-          description="Объедините книги в серию, и вопрос к новому тому сможет опираться на предыдущие."
+          description="Объедини книги в серию, чтобы читать историю по порядку."
         />
-      ) : (
-        <ScrollView contentContainerStyle={styles.list}>
-          {series.map((item) => (
-            <View key={item.id}>
-              <Button
-                label={item.title}
-                accessibilityLabel={`${item.title}, томов: ${item.books.length}`}
-                variant="secondary"
-                onPress={() => {
-                  router.push(`/series/${item.id}`);
-                }}
-              />
-              <AppText variant="caption" tone="muted">
-                {`Томов: ${item.books.length}`}
-              </AppText>
-            </View>
-          ))}
-        </ScrollView>
-      )}
+        {createButton}
+      </Screen>
+    );
+  }
+  return (
+    <Screen scrollable>
+      <AppText variant="heading">Твои серии</AppText>
+      <AppText variant="caption" tone="muted">
+        Истории по порядку — от первого тома.
+      </AppText>
+      {series.map((item) => (
+        <SeriesCard
+          key={item.id}
+          series={item}
+          books={books.data}
+          onContinue={(bookId) => {
+            router.push(`/books/${bookId}/read`);
+          }}
+          onEdit={(seriesId) => {
+            router.push(`/series/${seriesId}`);
+          }}
+        />
+      ))}
+      <Card>
+        <AppText variant="title">Вопросы по всей истории</AppText>
+        <AppText tone="muted">
+          Предыдущие тома учитываются целиком. Текущий — до места чтения; следующие исключены.
+        </AppText>
+      </Card>
+      {createButton}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  list: { gap: SPACING.md, paddingTop: SPACING.md },
-});

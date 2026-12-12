@@ -9,7 +9,7 @@
 | `Input/Default`, `Focused`, `NeedsReview`, `Password` | `TextField` | готово | T7.2 |
 | `Choice/*`, `Choice/Language level` | `OptionList` | готово | T7.2 |
 | `Chip`, `Card`, `ProgressBar`, `Icon` | те же имена | готово | T7.2 |
-| `Book/Cover`, `Book/List item`, `Book/Processing`, `Book/Error` | `entities/book` | переделать | T7.6 |
+| `Book/Cover`, `Book/List item`, `Book/Processing`, `Book/Error` | `BookCover`, `BookCard` (`entities/book`) | готово | T7.6 |
 | `Vocabulary/Row` | `entities/vocabulary` | переделать | T7.7 |
 | `List/*swipe` | нет | нет | T7.5 |
 | `Feedback/Toast` | `BottomNotice`, `widgets/notice-host` | переделать | T7.4 |
