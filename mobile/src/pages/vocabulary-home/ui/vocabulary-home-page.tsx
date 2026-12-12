@@ -1,93 +1,134 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { useCollections } from '@/entities/collection';
 import { LevelChip } from '@/entities/user';
-import { useDeleteCollection } from '@/features/manage-collection';
-import { StudyStartButton, UnfinishedStudyBanner } from '@/features/start-study-session';
+import { useVocabularyCount, useVocabularyList } from '@/entities/vocabulary-item';
+import { StudyHeroCard } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
-import { useWithoutHidden } from '@/shared/lib';
+import { useHiddenIdsStore, useWithoutHidden } from '@/shared/lib';
 import {
   AppText,
   Button,
+  Chip,
+  EmptyState,
   ErrorState,
   LoadingState,
   Screen,
   ScreenHeader,
-  SwipeableRow,
+  SPACING,
 } from '@/shared/ui';
+import { WordList } from '@/widgets/word-list';
 
-import { CreateCollectionAction } from './create-collection-action';
-import { NavigationRow } from './navigation-row';
+import { CollectionsSection } from './collections-section';
+
+type VocabularyView = 'all' | 'themes';
+
+const HEADER_RIGHT = <LevelChip />;
+const EMPTY_WORDS = (
+  <EmptyState
+    title="Слов пока нет"
+    description="Сохрани слово во время чтения или добавь его самостоятельно."
+  />
+);
 
 export function VocabularyHomePage() {
   const router = useRouter();
-  const { data: collections, isPending, error, refetch } = useCollections();
-  const deleteCollection = useDeleteCollection();
-  const visibleCollections = useWithoutHidden(collections ?? []);
+  const [view, setView] = useState<VocabularyView>('all');
+  const count = useVocabularyCount();
+  const collections = useCollections();
+  const list = useVocabularyList({});
+  const hiddenIds = useHiddenIdsStore((state) => state.hiddenIds);
+  const visibleCollections = useWithoutHidden(collections.data ?? []);
 
-  if (isPending && !error) {
-    return <LoadingState />;
-  }
-  if (collections === undefined) {
-    return (
+  if (count.data === undefined || collections.data === undefined) {
+    const error = count.error ?? collections.error;
+    return error ? (
       <ErrorState
         message={getErrorMessage(error)}
         onRetry={() => {
-          void refetch();
+          void count.refetch();
+          void collections.refetch();
         }}
       />
+    ) : (
+      <LoadingState />
     );
   }
-  return (
-    <Screen scrollable>
-      <ScreenHeader title="Словарь" right={<LevelChip />} />
-      <UnfinishedStudyBanner />
-      <StudyStartButton />
-      <Button
-        label="Добавить слово"
-        onPress={() => {
-          router.push('/add-word');
-        }}
-      />
-      <NavigationRow
-        title="Все слова"
-        onPress={() => {
-          router.push('/collection/all');
-        }}
-      />
-      <NavigationRow
-        title="Неправильные глаголы"
-        onPress={() => {
-          router.push('/irregular-verbs');
-        }}
-      />
-      <AppText variant="caption" tone="muted">
-        Темы
-      </AppText>
-      {visibleCollections.length === 0 ? (
-        <AppText tone="muted">Тем пока нет. Создайте первую, чтобы группировать слова.</AppText>
-      ) : (
-        visibleCollections.map((collection) => (
-          <SwipeableRow
-            key={collection.id}
-            rowId={collection.id}
-            actionLabel="Удалить"
-            actionAccessibilityLabel={`Удалить тему «${collection.name}»`}
-            onAction={() => {
-              deleteCollection({ id: collection.id, name: collection.name });
+  const loaded = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const pendingDelete = loaded.filter((item) => hiddenIds.includes(item.id)).length;
+  const total = Math.max(0, count.data.total - pendingDelete);
+
+  if (total === 0 && visibleCollections.length === 0) {
+    return (
+      <Screen>
+        <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
+        {EMPTY_WORDS}
+        <Button
+          label="Добавить слово"
+          onPress={() => {
+            router.push('/add-word');
+          }}
+        />
+      </Screen>
+    );
+  }
+  const header = (
+    <>
+      <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
+      <StudyHeroCard wordCount={total} />
+      <View style={styles.chips}>
+        <Chip
+          label={`Все · ${String(total)}`}
+          selected={view === 'all'}
+          onPress={() => {
+            setView('all');
+          }}
+        />
+        <Chip
+          label="Темы"
+          selected={view === 'themes'}
+          onPress={() => {
+            setView('themes');
+          }}
+        />
+        <Chip
+          label="Глаголы"
+          onPress={() => {
+            router.push('/irregular-verbs');
+          }}
+        />
+      </View>
+      <View style={styles.section}>
+        <AppText variant="title">{view === 'all' ? 'Недавно добавлены' : 'Темы'}</AppText>
+        {view === 'all' ? (
+          <Button
+            label="Добавить"
+            accessibilityLabel="Добавить слово"
+            variant="link"
+            onPress={() => {
+              router.push('/add-word');
             }}
-          >
-            <NavigationRow
-              title={collection.name}
-              subtitle={`Слов: ${String(collection.item_count)}`}
-              onPress={() => {
-                router.push(`/collection/${collection.id}`);
-              }}
-            />
-          </SwipeableRow>
-        ))
-      )}
-      <CreateCollectionAction />
+          />
+        ) : null}
+      </View>
+    </>
+  );
+
+  return view === 'all' ? (
+    <Screen>
+      <WordList header={header} empty={EMPTY_WORDS} />
+    </Screen>
+  ) : (
+    <Screen scrollable>
+      {header}
+      <CollectionsSection collections={visibleCollections} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', gap: SPACING.sm },
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+});

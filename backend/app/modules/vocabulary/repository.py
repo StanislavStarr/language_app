@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Boolean, literal_column, select, tuple_, update
+from sqlalchemy import Boolean, func, literal_column, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -135,6 +135,14 @@ class VocabularyRepository:
             ).limit(limit)
         )
         return [StudyCandidate(item_id, count) for item_id, count in rows]
+
+    async def count_owned(self, user_id: UUID) -> int:
+        total = await self._session.scalar(
+            select(func.count())
+            .select_from(UserVocabularyItem)
+            .where(UserVocabularyItem.user_id == user_id)
+        )
+        return total or 0
 
     async def list_owned(self, user_id: UUID, item_ids: Sequence[UUID]) -> list[UserVocabularyItem]:
         if not item_ids:

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { useNoticeStore } from '@/shared/lib';
 import {
@@ -15,12 +15,32 @@ const mockBack = jest.fn();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
+  Stack: {
+    Screen: ({ options }: { options?: { headerRight?: () => unknown } }) =>
+      options?.headerRight?.() ?? null,
+  },
 }));
 
 const TRAVEL = { id: 'col-1', name: 'Путешествия', description: null, item_count: 1 };
 const cleanups: (() => void)[] = [];
 
-async function renderPage(collectionId?: string) {
+function bodyFor(url: string) {
+  if (url.includes('/vocabulary')) {
+    return { items: [], next_cursor: null };
+  }
+  return url.includes('/books') ? [] : TRAVEL;
+}
+
+const DEFAULTS = {
+  'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
+  'GET /api/v1/books': { status: 200, body: [] },
+  'GET /api/v1/study-sessions/active': {
+    status: 404,
+    body: { error: { code: 'study_session_not_found', message: 'x' } },
+  },
+};
+
+async function renderPage(collectionId = 'col-1') {
   const view = await renderScreen(<CollectionPage collectionId={collectionId} />);
   cleanups.push(view.cleanup);
 }
@@ -40,8 +60,9 @@ describe('CollectionPage', () => {
     mockBack.mockReset();
   });
 
-  it('shows all words with their translation and card status and opens a card', async () => {
+  it('shows the words with their translation and card status and opens a card', async () => {
     installFakeBackend({
+      ...DEFAULTS,
       'GET /api/v1/vocabulary': pageOf(
         vocabularyItem({ id: 'item-1', enrichment_status: 'ready' }),
         vocabularyItem({
@@ -66,7 +87,7 @@ describe('CollectionPage', () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const request = new Request(input);
       urls.push(request.url);
-      const body = request.url.includes('/vocabulary') ? { items: [], next_cursor: null } : TRAVEL;
+      const body = bodyFor(request.url);
       return Promise.resolve(
         new Response(JSON.stringify(body), {
           status: 200,
@@ -76,19 +97,20 @@ describe('CollectionPage', () => {
     });
     await renderPage('col-1');
 
-    expect(await screen.findByText('Слов пока нет')).toBeOnTheScreen();
+    expect(await screen.findByText('В этой теме пока нет слов')).toBeOnTheScreen();
     expect(urls.some((url) => url.includes('collection_id=col-1'))).toBe(true);
   });
 
-  it('explains an empty list', async () => {
-    installFakeBackend({ 'GET /api/v1/vocabulary': pageOf() });
+  it('explains an empty collection', async () => {
+    installFakeBackend({ ...DEFAULTS, 'GET /api/v1/vocabulary': pageOf() });
     await renderPage();
 
-    expect(await screen.findByText('Слов пока нет')).toBeOnTheScreen();
+    expect(await screen.findByText('В этой теме пока нет слов')).toBeOnTheScreen();
   });
 
   it('shows an error with a retry', async () => {
     installFakeBackend({
+      ...DEFAULTS,
       'GET /api/v1/vocabulary': {
         status: 500,
         body: { error: { code: 'internal_error', message: 'x' } },
@@ -104,6 +126,7 @@ describe('CollectionPage', () => {
     jest.useFakeTimers();
     let requests = 0;
     installFakeBackend({
+      ...DEFAULTS,
       'GET /api/v1/vocabulary': () => {
         requests += 1;
         return pageOf(vocabularyItem({ enrichment_status: requests < 2 ? 'enriching' : 'ready' }));
@@ -113,7 +136,7 @@ describe('CollectionPage', () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText('Готовится')).toBeOnTheScreen();
+    expect(await screen.findByText('Готовится')).toBeOnTheScreen();
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(2_900);
@@ -144,12 +167,14 @@ describe('CollectionPage', () => {
     });
     await renderPage('col-1');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Переименовать' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Меню темы' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Переименовать' }));
     await fireEvent.changeText(screen.getByLabelText('Название темы'), 'Поездки');
     await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
 
-    expect(await screen.findByText('Поездки')).toBeOnTheScreen();
-    expect(backend.callsTo('PATCH /api/v1/collections/col-1')).toEqual([{ name: 'Поездки' }]);
+    await waitFor(() => {
+      expect(backend.callsTo('PATCH /api/v1/collections/col-1')).toEqual([{ name: 'Поездки' }]);
+    });
   });
 
   it('deletes the collection without a dialog and goes back', async () => {
@@ -162,7 +187,8 @@ describe('CollectionPage', () => {
     });
     await renderPage('col-1');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Удалить тему' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Меню темы' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Удалить тему' }));
 
     expect(mockBack).toHaveBeenCalled();
     expect(useNoticeStore.getState().notice?.message).toBe('Тема «Путешествия» удалена');
@@ -222,5 +248,50 @@ describe('CollectionPage', () => {
 
     expect(await screen.findByText('Тема не найдена.')).toBeOnTheScreen();
     expect(screen.queryByText('Слов пока нет')).not.toBeOnTheScreen();
+  });
+
+  it('adds the chosen words of the vocabulary to the collection', async () => {
+    const backend = installFakeBackend({
+      'GET /api/v1/vocabulary': pageOf(
+        vocabularyItem({ id: 'item-1' }),
+        vocabularyItem({
+          id: 'item-2',
+          lexeme: { id: 2, text: 'river', ipa: null, audio_url: null },
+          collections: [{ id: 'col-1', name: 'Путешествия' }],
+        }),
+      ),
+      'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
+      'GET /api/v1/books': { status: 200, body: [] },
+      'POST /api/v1/collections/col-1/items': { status: 204 },
+      'GET /api/v1/collections': { status: 200, body: [] },
+    });
+    await renderPage('col-1');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить слова' }));
+    expect(screen.queryByRole('checkbox', { name: 'river' })).not.toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'bank' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить (1)' }));
+
+    await waitFor(() => {
+      expect(backend.callsTo('POST /api/v1/collections/col-1/items')).toEqual([
+        { vocabulary_item_id: 'item-1' },
+      ]);
+    });
+  });
+
+  it('offers to study only a collection that has words', async () => {
+    installFakeBackend({
+      'GET /api/v1/vocabulary': pageOf(vocabularyItem({ id: 'item-1' })),
+      'GET /api/v1/collections/col-1': { status: 200, body: TRAVEL },
+      'GET /api/v1/books': { status: 200, body: [] },
+      'GET /api/v1/study-sessions/active': {
+        status: 404,
+        body: { error: { code: 'study_session_not_found', message: 'x' } },
+      },
+    });
+    await renderPage('col-1');
+
+    expect(await screen.findByRole('button', { name: 'Учить слова' })).toBeOnTheScreen();
+    expect(screen.getByText('1 слово')).toBeOnTheScreen();
   });
 });

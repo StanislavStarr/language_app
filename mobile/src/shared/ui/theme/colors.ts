@@ -33,7 +33,7 @@ export const COLORS: Record<ColorScheme, Colors> = {
     onPrimary: '#FFFFFF',
     danger: '#B03047',
     dangerSoft: '#FCEBF0',
-    overlay: 'rgba(0, 0, 0, 0.5)',
+    overlay: 'rgba(41, 35, 50, 0.32)',
     primarySoft: '#EEE7FA',
     peach: '#FBE8DB',
     green: '#23684F',

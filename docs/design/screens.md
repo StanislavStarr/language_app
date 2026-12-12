@@ -79,3 +79,4 @@
 | 68 | `108:1436` | О приложении | pages/about | T7.12 |
 | 69 | `108:1480` | Ошибка входа | pages/sign-in-error | T7.12 |
 | 70 | `108:1516` | Сервер просыпается | widgets/server-wake-banner | T7.12 |
+| 71 | `126:1448` | Диалог «Прекратить урок?» | features/start-study-session | T7.7 |

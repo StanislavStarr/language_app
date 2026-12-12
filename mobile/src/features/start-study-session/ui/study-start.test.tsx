@@ -1,10 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { installFakeBackend, renderScreen, studySession } from '@/shared/testing';
 
+import { StudyHeroCard } from './study-hero-card';
 import { StudyStartButton } from './study-start-button';
-import { UnfinishedStudyBanner } from './unfinished-study-banner';
 
 const mockPush = jest.fn();
 
@@ -15,7 +15,7 @@ jest.mock('expo-router', () => ({
 const ACTIVE_URL = 'GET /api/v1/study-sessions/active';
 const cleanups: (() => void)[] = [];
 
-async function open(hasActive: boolean, collectionId?: string) {
+async function open(hasActive: boolean, collectionId?: string, withCard = false) {
   let present = hasActive;
   const backend = installFakeBackend({
     'POST /api/v1/study-sessions/session-1/abandon': () => {
@@ -29,7 +29,7 @@ async function open(hasActive: boolean, collectionId?: string) {
   });
   const view = await renderScreen(
     <>
-      <UnfinishedStudyBanner />
+      {withCard ? <StudyHeroCard wordCount={3} /> : null}
       <StudyStartButton collectionId={collectionId} />
     </>,
   );
@@ -66,44 +66,54 @@ describe('starting a study session', () => {
     });
   });
 
-  it('shows a banner that continues the unfinished session and can be collapsed', async () => {
-    await open(true);
+  it('continues the unfinished session from the card and names its stage', async () => {
+    await open(true, undefined, true);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Продолжить' }));
+    expect(await screen.findByText('Продолжим с того же места?')).toBeOnTheScreen();
+    expect(screen.getByText(/этап \d из 4/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Продолжить занятие' }));
+
     expect(mockPush).toHaveBeenCalledWith('/study/session-1');
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Есть незаконченный урок' }));
-    expect(screen.queryByRole('button', { name: 'Продолжить' })).toBeNull();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Есть незаконченный урок' }));
-    expect(screen.getByRole('button', { name: 'Продолжить' })).toBeTruthy();
   });
 
-  it('stops the unfinished session only after confirmation and hides the banner', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const backend = await open(true);
+  it('invites to study the words when nothing is unfinished', async () => {
+    await open(false, undefined, true);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Прекратить' }));
+    expect(await screen.findByText('Из книги — в память')).toBeOnTheScreen();
+    expect(screen.getByText('3 слова из твоего чтения')).toBeOnTheScreen();
+  });
+
+  it('stops the unfinished session only after the dialog is confirmed', async () => {
+    const backend = await open(true, undefined, true);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Прекратить занятие' }));
+    expect(await screen.findByText('Прекратить урок?')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/study-sessions/session-1/abandon')).toEqual([]);
-    const buttons = alert.mock.calls[0]?.[2] ?? [];
-    await act(async () => {
-      buttons.find((button) => button.style === 'destructive')?.onPress?.();
-      await Promise.resolve();
-    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Прекратить' }));
 
-    expect(backend.callsTo('POST /api/v1/study-sessions/session-1/abandon')).toHaveLength(1);
     await waitFor(() => {
-      expect(screen.queryByText('Есть незаконченный урок')).toBeNull();
+      expect(backend.callsTo('POST /api/v1/study-sessions/session-1/abandon')).toHaveLength(1);
     });
+    expect(await screen.findByText('Из книги — в память')).toBeOnTheScreen();
+  });
+
+  it('keeps the session when the dialog is cancelled', async () => {
+    const backend = await open(true, undefined, true);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Прекратить занятие' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Отмена' }));
+
+    expect(screen.queryByText('Прекратить урок?')).not.toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/study-sessions/session-1/abandon')).toEqual([]);
+    expect(screen.getByText('Продолжим с того же места?')).toBeOnTheScreen();
   });
 
   it('warns that the progress is lost before starting a new session', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    await open(true);
-    await screen.findByRole('button', { name: 'Продолжить' });
+    await open(true, undefined, true);
+    await screen.findByRole('button', { name: 'Продолжить занятие' });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Начать занятие' }));
-
     expect(mockPush).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0]?.[2] ?? [];
     buttons.find((button) => button.text === 'Начать новый')?.onPress?.();

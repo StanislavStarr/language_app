@@ -85,6 +85,10 @@ class VocabularyItemResponse(BaseModel):
     created_at: datetime
 
 
+class VocabularyCount(BaseModel):
+    total: int
+
+
 class VocabularyPage(BaseModel):
     items: list[VocabularyItemResponse]
     next_cursor: str | None

@@ -13,6 +13,7 @@ export {
   showNotice,
   useNoticeStore,
 } from './notice-store';
+export { pluralizeRu, wordsCount } from './pluralize-ru';
 export { clampSwipeOffset, shouldStayOpen } from './swipe-gesture';
 export { useSwipeStore } from './swipe-store';
 export {

@@ -1,0 +1,58 @@
+import { Modal, StyleSheet, View } from 'react-native';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { useTheme } from './theme';
+
+type Props = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  loading?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  cancelLabel = 'Отмена',
+  loading = false,
+  onConfirm,
+  onCancel,
+}: Props) {
+  const { colors, radii, spacing } = useTheme();
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={[styles.backdrop, { backgroundColor: colors.overlay, padding: spacing.s20 }]}>
+        <View
+          accessibilityViewIsModal
+          accessibilityRole="alert"
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: radii.r24,
+            padding: spacing.lg,
+            gap: spacing.md,
+          }}
+        >
+          <AppText variant="heading">{title}</AppText>
+          <AppText>{message}</AppText>
+          <Button label={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} />
+          <Button
+            label={confirmLabel}
+            variant="destructive"
+            loading={loading}
+            onPress={onConfirm}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'center' },
+});

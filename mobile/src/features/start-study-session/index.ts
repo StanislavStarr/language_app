@@ -6,5 +6,5 @@ export {
   SIZE_PRESETS,
 } from './config/limits';
 export { parseCustomSize } from './lib/parse-custom-size';
+export { StudyHeroCard } from './ui/study-hero-card';
 export { StudyStartButton } from './ui/study-start-button';
-export { UnfinishedStudyBanner } from './ui/unfinished-study-banner';

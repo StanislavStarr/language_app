@@ -1,4 +1,6 @@
 export { ActionBar } from './action-bar';
+export type { SheetAction } from './action-sheet';
+export { ActionSheet } from './action-sheet';
 export { AppText } from './app-text';
 export { BottomNotice, NOTICE_ENTER_MS, NOTICE_EXIT_MS } from './bottom-notice';
 export type { ButtonVariant } from './button';
@@ -6,6 +8,7 @@ export { Button } from './button';
 export type { CardTone } from './card';
 export { Card } from './card';
 export { Chip } from './chip';
+export { ConfirmDialog } from './confirm-dialog';
 export { EmptyState } from './empty-state';
 export { ErrorState } from './error-state';
 export type { FeedbackKind } from './feedback';

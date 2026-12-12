@@ -7,7 +7,8 @@ export function useCreateCollection() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (name: string) => unwrap(apiClient.POST('/api/v1/collections', { body: { name } })),
+    mutationFn: ({ name, description }: { name: string; description?: string }) =>
+      unwrap(apiClient.POST('/api/v1/collections', { body: { name, description } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: collectionKeys.all() }),
   });
 }

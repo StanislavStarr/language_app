@@ -28,6 +28,7 @@ from app.modules.vocabulary.repository import (
 from app.modules.vocabulary.schemas import (
     ManualVocabularyCreate,
     VocabularyContent,
+    VocabularyCount,
     VocabularyCreate,
     VocabularyItemResponse,
     VocabularyLexeme,
@@ -101,6 +102,9 @@ class VocabularyService:
     async def get_item(self, user: User, item_id: UUID) -> VocabularyItemResponse:
         item = await self._require(user, item_id)
         return (await self._responses(user, [item]))[0]
+
+    async def count_items(self, user: User) -> VocabularyCount:
+        return VocabularyCount(total=await self._repository.count_owned(user.id))
 
     async def list_items(self, user: User, query: VocabularyListQuery) -> VocabularyPage:
         if query.collection_id is not None:

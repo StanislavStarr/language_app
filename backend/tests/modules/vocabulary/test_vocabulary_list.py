@@ -141,3 +141,22 @@ async def test_cursor_without_a_timezone_is_rejected(client: AsyncClient) -> Non
     response = await client.get(VOCABULARY_URL, params={"cursor": naive}, headers=headers)
 
     assert response.json()["error"]["code"] == "invalid_cursor"
+
+
+async def test_count_holds_only_the_callers_saved_words(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    mine = await new_headers(client)
+    other = await new_headers(client)
+    await save_words(client, db_session, mine, ["a1", "b2", "c3"])
+    await save_words(client, db_session, other, ["d4"])
+
+    assert (await client.get(f"{VOCABULARY_URL}/count", headers=mine)).json() == {"total": 3}
+    assert (await client.get(f"{VOCABULARY_URL}/count", headers=other)).json() == {"total": 1}
+
+
+async def test_count_is_zero_without_words_and_needs_a_session(client: AsyncClient) -> None:
+    headers = await new_headers(client)
+
+    assert (await client.get(f"{VOCABULARY_URL}/count", headers=headers)).json() == {"total": 0}
+    assert (await client.get(f"{VOCABULARY_URL}/count")).status_code == 401

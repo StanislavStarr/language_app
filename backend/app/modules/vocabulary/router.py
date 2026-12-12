@@ -7,6 +7,7 @@ from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
 from app.modules.vocabulary.dependencies import VocabularyServiceDep
 from app.modules.vocabulary.schemas import (
+    VocabularyCount,
     VocabularyCreate,
     VocabularyItemResponse,
     VocabularyListQuery,
@@ -29,6 +30,11 @@ async def list_vocabulary(
     query: Annotated[VocabularyListQuery, Query()],
 ) -> VocabularyPage:
     return await service.list_items(user, query)
+
+
+@router.get("/count")
+async def count_vocabulary(user: RateLimitedUser, service: VocabularyServiceDep) -> VocabularyCount:
+    return await service.count_items(user)
 
 
 @router.post(

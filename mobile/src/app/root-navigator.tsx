@@ -21,8 +21,8 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Тема', headerBackTitle: 'Словарь' }}
         />
         <Stack.Screen
-          name="collection/all"
-          options={{ headerShown: true, title: 'Все слова', headerBackTitle: 'Словарь' }}
+          name="collection/new"
+          options={{ headerShown: true, title: 'Новая тема', headerBackTitle: 'Словарь' }}
         />
         <Stack.Screen
           name="add-word"

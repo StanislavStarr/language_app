@@ -13,6 +13,7 @@ export {
   matchingIsComplete,
 } from './lib/study-selectors';
 export { studySessionReducer } from './lib/study-session-reducer';
+export { STUDY_STAGE_LABEL, studyStageStep } from './lib/study-stage-step';
 export { toProgress } from './lib/to-progress';
 export { toVerbProgress } from './lib/to-verb-progress';
 export { expectedForms } from './lib/verb-answers';
