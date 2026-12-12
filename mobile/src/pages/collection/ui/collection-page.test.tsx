@@ -168,7 +168,7 @@ describe('CollectionPage', () => {
     });
 
     expect(mockBack).toHaveBeenCalled();
-    expect(useNoticeStore.getState().notice?.message).toBe('Тема удалена');
+    expect(useNoticeStore.getState().notice?.message).toBe('Тема «Путешествия» удалена');
     expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toEqual([]);
     await finishUndoWindow();
     expect(backend.callsTo('DELETE /api/v1/collections/col-1')).toHaveLength(1);

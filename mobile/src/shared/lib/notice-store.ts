@@ -7,26 +7,47 @@ export type NoticeInput = {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  onShow?: () => void;
+  immediate?: boolean;
 };
 
 export type Notice = NoticeInput & { id: number };
 
 type NoticeState = {
   notice: Notice | null;
+  queue: readonly Notice[];
   show: (input: NoticeInput) => void;
   hide: () => void;
 };
 
 let nextId = 0;
 
-export const useNoticeStore = create<NoticeState>((set) => ({
+export const useNoticeStore = create<NoticeState>((set, get) => ({
   notice: null,
+  queue: [],
   show: (input) => {
     nextId += 1;
-    set({ notice: { ...input, id: nextId } });
+    const notice = { ...input, id: nextId };
+    const current = get().notice;
+    if (current === null || input.immediate === true) {
+      set({ notice });
+      notice.onShow?.();
+      return;
+    }
+    const last = get().queue.at(-1) ?? current;
+    if (
+      input.onAction === undefined &&
+      last.onAction === undefined &&
+      last.message === input.message
+    ) {
+      return;
+    }
+    set((state) => ({ queue: [...state.queue, notice] }));
   },
   hide: () => {
-    set({ notice: null });
+    const [next, ...rest] = get().queue;
+    set({ notice: next ?? null, queue: rest });
+    next?.onShow?.();
   },
 }));
 

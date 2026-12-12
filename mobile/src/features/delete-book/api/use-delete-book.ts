@@ -6,7 +6,7 @@ import { seriesKeys } from '@/entities/book-line';
 import { apiClient, unwrap } from '@/shared/api';
 import { deleteWithUndo } from '@/shared/lib';
 
-export function useDeleteBook(): (bookId: string) => void {
+export function useDeleteBook(): (target: { id: string; name: string }) => void {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
     mutationFn: (bookId: string) =>
@@ -24,8 +24,8 @@ export function useDeleteBook(): (bookId: string) => void {
   });
 
   return useCallback(
-    (bookId) => {
-      deleteWithUndo({ id: bookId, message: 'Книга удалена', commit: () => mutateAsync(bookId) });
+    ({ id, name }) => {
+      deleteWithUndo({ id, message: `Книга «${name}» удалена`, commit: () => mutateAsync(id) });
     },
     [mutateAsync],
   );

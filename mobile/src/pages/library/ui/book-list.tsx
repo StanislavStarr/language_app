@@ -23,7 +23,7 @@ export function BookList({ books, refreshing, onRefresh, seriesLabels }: Props) 
     (book: Book) => {
       if (!book.is_demo) {
         confirmDeleteBook(book.title, () => {
-          deleteBook(book.id);
+          deleteBook({ id: book.id, name: book.title });
         });
       }
     },

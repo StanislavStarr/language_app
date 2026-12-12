@@ -69,7 +69,7 @@ export function VocabularyHomePage() {
             }}
             onLongPress={() => {
               confirmDeleteCollection(collection.name, () => {
-                deleteCollection(collection.id);
+                deleteCollection({ id: collection.id, name: collection.name });
               });
             }}
           />

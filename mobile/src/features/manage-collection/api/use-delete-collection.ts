@@ -6,7 +6,7 @@ import { vocabularyKeys } from '@/entities/vocabulary-item';
 import { apiClient, unwrap } from '@/shared/api';
 import { deleteWithUndo } from '@/shared/lib';
 
-export function useDeleteCollection(): (collectionId: string) => void {
+export function useDeleteCollection(): (target: { id: string; name: string }) => void {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
     mutationFn: (collectionId: string) =>
@@ -26,11 +26,11 @@ export function useDeleteCollection(): (collectionId: string) => void {
   });
 
   return useCallback(
-    (collectionId) => {
+    ({ id, name }) => {
       deleteWithUndo({
-        id: collectionId,
-        message: 'Тема удалена',
-        commit: () => mutateAsync(collectionId),
+        id,
+        message: `Тема «${name}» удалена`,
+        commit: () => mutateAsync(id),
       });
     },
     [mutateAsync],

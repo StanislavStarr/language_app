@@ -20,3 +20,4 @@ export {
   resetTrackedEvents,
   trackEvent,
 } from './track-event';
+export { useReduceMotion } from './use-reduce-motion';

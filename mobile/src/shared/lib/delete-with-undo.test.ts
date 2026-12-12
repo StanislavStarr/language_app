@@ -13,6 +13,7 @@ async function advance(ms: number): Promise<void> {
 describe('deleteWithUndo', () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    useNoticeStore.setState({ notice: null, queue: [] });
   });
 
   it('hides the item and offers to undo, deleting only after the window', async () => {
@@ -55,5 +56,23 @@ describe('deleteWithUndo', () => {
     expect(useHiddenIdsStore.getState().hiddenIds).toEqual([]);
     expect(useNoticeStore.getState().notice?.message).toEqual(expect.any(String));
     expect(useNoticeStore.getState().notice?.actionLabel).toBeUndefined();
+  });
+
+  it('starts the undo window only when the notice is shown', async () => {
+    const commit = jest.fn().mockResolvedValue(undefined);
+    deleteWithUndo({ id: 'a', message: 'Слово удалено', commit });
+    deleteWithUndo({ id: 'b', message: 'Слово удалено', commit });
+
+    await advance(UNDO_WINDOW_MS);
+    expect(commit).toHaveBeenCalledTimes(1);
+
+    await act(() => {
+      useNoticeStore.getState().hide();
+    });
+    await advance(UNDO_WINDOW_MS - 1);
+    expect(commit).toHaveBeenCalledTimes(1);
+
+    await advance(1);
+    expect(commit).toHaveBeenCalledTimes(2);
   });
 });

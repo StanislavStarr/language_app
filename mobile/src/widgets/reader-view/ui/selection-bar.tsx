@@ -1,4 +1,4 @@
-import { BottomNotice } from '@/shared/ui';
+import { ActionBar } from '@/shared/ui';
 
 import {
   MAX_SELECTION_CHARS,
@@ -15,7 +15,7 @@ export function SelectionBar({ selection, onLookup }: Props) {
   const tooLong = !selection.withinLimits;
 
   return (
-    <BottomNotice
+    <ActionBar
       message={
         tooLong
           ? `Выделите не больше ${String(MAX_SELECTION_WORDS)} слов и ${String(MAX_SELECTION_CHARS)} символов`

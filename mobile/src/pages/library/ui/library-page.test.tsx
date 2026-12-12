@@ -174,6 +174,7 @@ describe('LibraryPage', () => {
 
     expect(await screen.findByText('Библиотека пуста')).toBeOnTheScreen();
     expect(backend.callsTo('DELETE /api/v1/books/b1')).toEqual([]);
+    expect(useNoticeStore.getState().notice?.message).toBe('Книга «Emma» удалена');
     await finishUndoWindow();
     expect(alert).toHaveBeenCalledWith('Удалить книгу?', expect.stringContaining('Emma'), [
       expect.objectContaining({ text: 'Отмена' }),

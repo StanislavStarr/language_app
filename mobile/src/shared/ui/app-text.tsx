@@ -3,7 +3,8 @@ import { StyleSheet, Text } from 'react-native';
 
 import { type Colors, type TextVariant, useTheme } from './theme';
 
-type Tone = 'default' | 'muted' | 'danger' | 'onPrimary' | 'primary' | 'green' | 'amber';
+type Tone =
+  'default' | 'muted' | 'danger' | 'onPrimary' | 'primary' | 'green' | 'amber' | 'inverse';
 
 const TONE_COLOR: Record<Tone, keyof Colors> = {
   default: 'text',
@@ -13,6 +14,7 @@ const TONE_COLOR: Record<Tone, keyof Colors> = {
   primary: 'primary',
   green: 'green',
   amber: 'amber',
+  inverse: 'darkText',
 };
 
 type Props = {

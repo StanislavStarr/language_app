@@ -66,7 +66,7 @@ export function WordCardContent({ item }: Props) {
         variant="secondary"
         onPress={() => {
           confirmDeleteWord(item.lexeme.text, () => {
-            deleteWord(item.id);
+            deleteWord({ id: item.id, name: item.lexeme.text });
             router.back();
           });
         }}

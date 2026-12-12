@@ -44,7 +44,7 @@ export function CollectionActions({ collection }: Props) {
         variant="secondary"
         onPress={() => {
           confirmDeleteCollection(collection.name, () => {
-            deleteCollection(collectionId);
+            deleteCollection({ id: collectionId, name: collection.name });
             router.back();
           });
         }}

@@ -1,5 +1,6 @@
+export { ActionBar } from './action-bar';
 export { AppText } from './app-text';
-export { BottomNotice } from './bottom-notice';
+export { BottomNotice, NOTICE_ENTER_MS, NOTICE_EXIT_MS } from './bottom-notice';
 export type { ButtonVariant } from './button';
 export { Button } from './button';
 export type { CardTone } from './card';

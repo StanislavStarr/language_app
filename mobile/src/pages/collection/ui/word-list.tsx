@@ -30,7 +30,7 @@ export function WordList({ collectionId }: Props) {
   const askToDelete = useCallback(
     (item: VocabularyItem) => {
       confirmDeleteWord(item.lexeme.text, () => {
-        deleteWord(item.id);
+        deleteWord({ id: item.id, name: item.lexeme.text });
       });
     },
     [deleteWord],
