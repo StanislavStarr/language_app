@@ -95,6 +95,13 @@ DictionaryProvider. Statuses and codes are defined in `docs/ARCHITECTURE.md` —
 - Tests for the behaviour added; `*-check` green?
 - Docs/plan updated if behaviour or decisions changed? Nothing unrelated changed?
 
+## Figma
+
+Макеты в Figma — источник дизайна. Файлы Figma только читаются (`get_metadata`, `get_design_context`, `get_screenshot`,
+`get_variable_defs`, `get_comments`). Изменять макеты нельзя: не вызывать `use_figma`, `generate_figma_design`,
+`send_code_to_figma`, `upload_assets` и другие записывающие инструменты. Разрешено только оставлять комментарии
+с вопросами; отвечает пользователь там же. Исключение — явная просьба пользователя изменить конкретный файл.
+
 ## Git
 
 Conventional commits with task id: `feat(books): EPUB parser with zip-bomb guard [T3.2]`.
