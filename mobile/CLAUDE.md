@@ -101,6 +101,18 @@ Create only the segments the slice needs.
 - No inline style objects in JSX except values that are truly dynamic (then memoize).
 - Light/dark theme through `useTheme()`; never read `Appearance` directly in components.
 
+## Design system
+
+Source: Figma file `qEaGuSkejfdkDqiGHvXMT1` (read-only). Docs: `docs/design/` (`README.md`, `tokens.md`,
+`components.md`, `screens.md`), decision: ADR-022.
+
+- Colors, radii, spacing and text styles come from `useTheme()` only; no hex values, magic sizes or `fontFamily`
+  strings in components. Weight is chosen by text variant (`AppText`), never by `fontWeight`.
+- A new screen is built from `shared/ui` components. Read its Figma node from `docs/design/screens.md` before coding;
+  if there is no mockup, follow `docs/design/missing-screens.md` and do not invent visual decisions.
+- The app is always light. Dark scheme exists only inside the reader through `SchemeOverrideProvider`.
+- Fonts load in `FontGate`; keep new fonts there. Icons: `@expo/vector-icons`.
+
 ## Performance
 
 - Long lists: `FlashList` with stable `keyExtractor` and `estimatedItemSize` where needed.

@@ -10,19 +10,35 @@ export type Colors = {
   onPrimary: string;
   danger: string;
   overlay: string;
+  primarySoft: string;
+  peach: string;
+  green: string;
+  greenSoft: string;
+  disabled: string;
+  reader: string;
+  dark: string;
+  darkText: string;
 };
 
 export const COLORS: Record<ColorScheme, Colors> = {
   light: {
-    background: '#FFFFFF',
-    surface: '#F3F4F6',
-    border: '#D1D5DB',
-    text: '#111827',
-    textMuted: '#6B7280',
-    primary: '#2563EB',
+    background: '#F8F7FB',
+    surface: '#FFFFFF',
+    border: '#E4DFEB',
+    text: '#292332',
+    textMuted: '#746C7F',
+    primary: '#7552C8',
     onPrimary: '#FFFFFF',
-    danger: '#DC2626',
+    danger: '#B03047',
     overlay: 'rgba(0, 0, 0, 0.5)',
+    primarySoft: '#EEE7FA',
+    peach: '#FBE8DB',
+    green: '#23684F',
+    greenSoft: '#E6F2EB',
+    disabled: '#D8D1E2',
+    reader: '#FFFCF7',
+    dark: '#25212C',
+    darkText: '#F2EDF8',
   },
   dark: {
     background: '#0B0F19',
@@ -34,5 +50,13 @@ export const COLORS: Record<ColorScheme, Colors> = {
     onPrimary: '#0B0F19',
     danger: '#F87171',
     overlay: 'rgba(0, 0, 0, 0.7)',
+    primarySoft: '#1E2A44',
+    peach: '#3A2F2A',
+    green: '#6FCF9F',
+    greenSoft: '#16281F',
+    disabled: '#2B3342',
+    reader: '#0B0F19',
+    dark: '#25212C',
+    darkText: '#F2EDF8',
   },
 };

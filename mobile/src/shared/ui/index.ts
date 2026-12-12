@@ -14,8 +14,11 @@ export {
   BORDER_WIDTH,
   COLORS,
   DISABLED_OPACITY,
+  FONT_FAMILY,
   MIN_TOUCH_TARGET,
+  RADII,
   SchemeOverrideProvider,
   SPACING,
+  TYPOGRAPHY,
   useTheme,
 } from './theme';

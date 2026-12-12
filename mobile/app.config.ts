@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'light',
   scheme: 'english-reader',
   runtimeVersion: { policy: 'appVersion' },
   ios: {

@@ -1,4 +1,5 @@
 import { FlashList, type ViewToken } from '@shopify/flash-list';
+import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
@@ -170,6 +171,7 @@ export function ReaderView({
 
   return (
     <SchemeOverrideProvider value={theme}>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <View style={[styles.reader, { backgroundColor: colors.background }]}>
         <View style={styles.toolbar}>
           <View style={styles.toolbarRow}>

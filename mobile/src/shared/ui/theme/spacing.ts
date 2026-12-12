@@ -4,6 +4,8 @@ export const SPACING = {
   md: 16,
   lg: 24,
   xl: 32,
+  s12: 12,
+  s20: 20,
 } as const;
 
 export const MIN_TOUCH_TARGET = 44;

@@ -24,7 +24,7 @@ export function AppText({ children, variant = 'body', tone = 'default' }: Props)
   return (
     <Text
       style={[styles.base, typography[variant], { color: colors[TONE_COLOR[tone]] }]}
-      accessibilityRole={variant === 'title' ? 'header' : undefined}
+      accessibilityRole={variant === 'heading' || variant === 'title' ? 'header' : undefined}
     >
       {children}
     </Text>

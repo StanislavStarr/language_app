@@ -5,6 +5,7 @@ import { ServerWakeBanner } from '@/widgets/server-wake-banner';
 
 import { AppProviders } from './app-providers';
 import { configureApiAuthorization } from './configure-api-authorization';
+import { FontGate } from './font-gate';
 import { ProfileGate } from './profile-gate';
 import { RootNavigator } from './root-navigator';
 import { SessionGate } from './session-gate';
@@ -14,14 +15,16 @@ configureApiAuthorization();
 export function RootLayout() {
   return (
     <AppProviders>
-      <StatusBar style="auto" />
-      <ServerWakeBanner />
-      <SessionGate>
-        <ProfileGate>
-          <RootNavigator />
-        </ProfileGate>
-      </SessionGate>
-      <NoticeHost />
+      <FontGate>
+        <StatusBar style="dark" />
+        <ServerWakeBanner />
+        <SessionGate>
+          <ProfileGate>
+            <RootNavigator />
+          </ProfileGate>
+        </SessionGate>
+        <NoticeHost />
+      </FontGate>
     </AppProviders>
   );
 }

@@ -1,5 +1,4 @@
 import { createContext, useContext } from 'react';
-import { useColorScheme } from 'react-native';
 
 import { COLORS, type Colors, type ColorScheme } from './colors';
 import { RADII } from './radii';
@@ -18,8 +17,6 @@ const SchemeOverrideContext = createContext<ColorScheme | null>(null);
 export const SchemeOverrideProvider = SchemeOverrideContext.Provider;
 
 export function useTheme(): Theme {
-  const override = useContext(SchemeOverrideContext);
-  const system = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const scheme = override ?? system;
+  const scheme = useContext(SchemeOverrideContext) ?? 'light';
   return { colors: COLORS[scheme], spacing: SPACING, radii: RADII, typography: TYPOGRAPHY };
 }
