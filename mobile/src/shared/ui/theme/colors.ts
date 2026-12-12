@@ -15,6 +15,7 @@ export type Colors = {
   green: string;
   greenSoft: string;
   disabled: string;
+  amber: string;
   reader: string;
   dark: string;
   darkText: string;
@@ -36,6 +37,7 @@ export const COLORS: Record<ColorScheme, Colors> = {
     green: '#23684F',
     greenSoft: '#E6F2EB',
     disabled: '#D8D1E2',
+    amber: '#865517',
     reader: '#FFFCF7',
     dark: '#25212C',
     darkText: '#F2EDF8',
@@ -55,6 +57,7 @@ export const COLORS: Record<ColorScheme, Colors> = {
     green: '#6FCF9F',
     greenSoft: '#16281F',
     disabled: '#2B3342',
+    amber: '#E0A458',
     reader: '#0B0F19',
     dark: '#25212C',
     darkText: '#F2EDF8',

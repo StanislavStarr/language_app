@@ -12,4 +12,10 @@ export const MIN_TOUCH_TARGET = 44;
 
 export const BORDER_WIDTH = 1;
 
+export const CONTROL_HEIGHT = 52;
+
+export const PRESSED_SCALE = 0.98;
+
+export const FOCUSED_BORDER_WIDTH = 2;
+
 export const DISABLED_OPACITY = 0.5;

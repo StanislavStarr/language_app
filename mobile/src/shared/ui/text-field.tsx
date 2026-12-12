@@ -1,13 +1,23 @@
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from './app-text';
-import { BORDER_WIDTH, MIN_TOUCH_TARGET, SPACING, useTheme } from './theme';
+import {
+  BORDER_WIDTH,
+  CONTROL_HEIGHT,
+  FOCUSED_BORDER_WIDTH,
+  MIN_TOUCH_TARGET,
+  SPACING,
+  useTheme,
+} from './theme';
 
 type Props = {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
   error?: string;
+  needsReview?: boolean;
+  password?: boolean;
   placeholder?: string;
   multiline?: boolean;
   maxLength?: number;
@@ -23,6 +33,8 @@ export function TextField({
   value,
   onChangeText,
   error,
+  needsReview = false,
+  password = false,
   placeholder,
   multiline = false,
   maxLength,
@@ -33,39 +45,75 @@ export function TextField({
   inputAccessoryViewID,
 }: Props) {
   const { colors, radii, spacing, typography } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const borderColor = error
+    ? colors.danger
+    : needsReview
+      ? colors.amber
+      : focused
+        ? colors.primary
+        : colors.border;
+  const highlighted = focused || needsReview || Boolean(error);
 
   return (
     <View style={styles.field}>
-      <AppText variant="caption" tone="muted">
+      <AppText variant="label" tone="muted">
         {label}
       </AppText>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        multiline={multiline}
-        maxLength={maxLength}
-        autoFocus={autoFocus}
-        onSubmitEditing={onSubmitEditing}
-        autoCorrect={!plainInput}
-        spellCheck={!plainInput}
-        autoCapitalize={plainInput ? 'none' : undefined}
-        keyboardType={numeric ? 'number-pad' : 'default'}
-        inputAccessoryViewID={inputAccessoryViewID}
-        placeholderTextColor={colors.textMuted}
+      <View
         style={[
-          styles.input,
+          styles.box,
           multiline && styles.multiline,
-          typography.body,
           {
-            color: colors.text,
-            borderColor: error ? colors.danger : colors.border,
-            borderRadius: radii.md,
+            backgroundColor: colors.surface,
+            borderColor,
+            borderWidth: highlighted ? FOCUSED_BORDER_WIDTH : BORDER_WIDTH,
+            borderRadius: radii.r16,
             paddingHorizontal: spacing.md,
           },
         ]}
-      />
+      >
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={needsReview ? 'Нужна проверка' : undefined}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={() => {
+            setFocused(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
+          placeholder={placeholder}
+          multiline={multiline}
+          maxLength={maxLength}
+          autoFocus={autoFocus}
+          onSubmitEditing={onSubmitEditing}
+          secureTextEntry={password && !revealed}
+          autoCorrect={!plainInput && !password}
+          spellCheck={!plainInput && !password}
+          autoCapitalize={plainInput || password ? 'none' : undefined}
+          keyboardType={numeric ? 'number-pad' : 'default'}
+          inputAccessoryViewID={inputAccessoryViewID}
+          placeholderTextColor={colors.textMuted}
+          style={[styles.input, typography.body, { color: colors.text }]}
+        />
+        {password ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? 'Скрыть пароль' : 'Показать пароль'}
+            style={styles.reveal}
+            onPress={() => {
+              setRevealed((current) => !current);
+            }}
+          >
+            <AppText variant="label" tone="primary">
+              {revealed ? 'Скрыть' : 'Показать'}
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
       {error ? (
         <View accessibilityLiveRegion="polite">
           <AppText variant="caption" tone="danger">
@@ -79,6 +127,8 @@ export function TextField({
 
 const styles = StyleSheet.create({
   field: { gap: SPACING.xs },
-  input: { minHeight: MIN_TOUCH_TARGET, borderWidth: BORDER_WIDTH },
-  multiline: { minHeight: MIN_TOUCH_TARGET * 2, textAlignVertical: 'top' },
+  box: { minHeight: CONTROL_HEIGHT, flexDirection: 'row', alignItems: 'center' },
+  reveal: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  input: { flex: 1, paddingVertical: SPACING.sm },
+  multiline: { minHeight: CONTROL_HEIGHT * 2, alignItems: 'flex-start' },
 });

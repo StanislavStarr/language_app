@@ -28,7 +28,7 @@ export function OptionList<Value extends string>({
 
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.group}>
-      <AppText variant="caption" tone="muted">
+      <AppText variant="label" tone="muted">
         {title}
       </AppText>
       {options.map((option) => {
@@ -48,16 +48,16 @@ export function OptionList<Value extends string>({
               styles.option,
               {
                 borderColor: selected ? colors.primary : colors.border,
-                backgroundColor: selected ? colors.surface : colors.background,
-                borderRadius: radii.md,
+                backgroundColor: selected ? colors.primarySoft : colors.surface,
+                borderRadius: radii.r16,
                 padding: spacing.md,
                 opacity: disabled ? DISABLED_OPACITY : 1,
               },
             ]}
           >
-            <AppText>{option.label}</AppText>
+            <AppText variant="button">{option.label}</AppText>
             {option.hint ? (
-              <AppText variant="caption" tone="muted">
+              <AppText variant="label" tone="muted">
                 {option.hint}
               </AppText>
             ) : null}

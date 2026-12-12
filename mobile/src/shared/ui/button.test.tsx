@@ -37,3 +37,23 @@ describe('Button', () => {
     expect(screen.queryByText('Сохранить')).not.toBeOnTheScreen();
   });
 });
+
+describe('Button variants', () => {
+  it.each(['primary', 'secondary', 'destructive', 'success', 'link'] as const)(
+    'renders and presses the %s variant',
+    async (variant) => {
+      const onPress = jest.fn();
+      await render(<Button label="Продолжить" variant={variant} onPress={onPress} />);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Продолжить' }));
+
+      expect(onPress).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('marks a disabled destructive button as disabled', async () => {
+    await render(<Button label="Удалить" variant="destructive" onPress={jest.fn()} disabled />);
+
+    expect(screen.getByRole('button', { name: 'Удалить' })).toBeDisabled();
+  });
+});

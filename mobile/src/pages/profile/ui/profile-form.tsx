@@ -39,6 +39,15 @@ export function ProfileForm({ user }: Props) {
           router.push('/about');
         }}
       />
+      {__DEV__ ? (
+        <Button
+          label="Компоненты (dev)"
+          variant="link"
+          onPress={() => {
+            router.push('/dev-components');
+          }}
+        />
+      ) : null}
       <DeleteAccountButton />
     </Screen>
   );

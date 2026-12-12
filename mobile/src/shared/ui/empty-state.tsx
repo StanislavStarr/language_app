@@ -1,5 +1,5 @@
-import { AppText } from './app-text';
 import { CenteredState } from './centered-state';
+import { Feedback } from './feedback';
 
 type Props = {
   title: string;
@@ -9,8 +9,7 @@ type Props = {
 export function EmptyState({ title, description }: Props) {
   return (
     <CenteredState>
-      <AppText variant="title">{title}</AppText>
-      {description ? <AppText tone="muted">{description}</AppText> : null}
+      <Feedback kind="empty" title={title} message={description} />
     </CenteredState>
   );
 }

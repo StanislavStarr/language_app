@@ -1,12 +1,35 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { AppText } from './app-text';
-import { BORDER_WIDTH, DISABLED_OPACITY, MIN_TOUCH_TARGET, useTheme } from './theme';
+import { type Colors, CONTROL_HEIGHT, PRESSED_SCALE, useTheme } from './theme';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'success' | 'link';
+
+type Tone = 'onPrimary' | 'primary' | 'green' | 'muted';
+
+type Look = { background: keyof Colors | null; tone: Tone };
+
+const LOOK: Record<ButtonVariant, Look> = {
+  primary: { background: 'primary', tone: 'onPrimary' },
+  secondary: { background: 'primarySoft', tone: 'primary' },
+  destructive: { background: 'danger', tone: 'onPrimary' },
+  success: { background: 'greenSoft', tone: 'green' },
+  link: { background: null, tone: 'primary' },
+};
+
+const DISABLED_LOOK: Look = { background: 'disabled', tone: 'muted' };
+
+const SPINNER_COLOR: Record<Tone, keyof Colors> = {
+  onPrimary: 'onPrimary',
+  primary: 'primary',
+  green: 'green',
+  muted: 'textMuted',
+};
 
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
   selected?: boolean;
@@ -23,8 +46,8 @@ export function Button({
   accessibilityLabel,
 }: Props) {
   const { colors, radii, spacing } = useTheme();
-  const isPrimary = variant === 'primary';
   const inactive = disabled || loading;
+  const look = disabled && variant !== 'link' ? DISABLED_LOOK : LOOK[variant];
 
   return (
     <Pressable
@@ -33,21 +56,22 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading, selected }}
       disabled={inactive}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: isPrimary ? colors.primary : colors.surface,
-          borderColor: isPrimary ? colors.primary : colors.border,
-          borderRadius: radii.md,
+          backgroundColor: look.background ? colors[look.background] : 'transparent',
+          borderRadius: radii.r16,
           paddingHorizontal: spacing.lg,
-          opacity: inactive ? DISABLED_OPACITY : 1,
         },
+        pressed && styles.pressed,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? colors.onPrimary : colors.text} />
+        <ActivityIndicator color={colors[SPINNER_COLOR[look.tone]]} />
       ) : (
-        <AppText tone={isPrimary ? 'onPrimary' : 'default'}>{label}</AppText>
+        <AppText variant="button" tone={disabled && variant === 'link' ? 'muted' : look.tone}>
+          {label}
+        </AppText>
       )}
     </Pressable>
   );
@@ -55,9 +79,9 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: CONTROL_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: BORDER_WIDTH,
   },
+  pressed: { transform: [{ scale: PRESSED_SCALE }] },
 });

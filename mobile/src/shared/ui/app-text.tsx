@@ -3,13 +3,16 @@ import { StyleSheet, Text } from 'react-native';
 
 import { type Colors, type TextVariant, useTheme } from './theme';
 
-type Tone = 'default' | 'muted' | 'danger' | 'onPrimary';
+type Tone = 'default' | 'muted' | 'danger' | 'onPrimary' | 'primary' | 'green' | 'amber';
 
 const TONE_COLOR: Record<Tone, keyof Colors> = {
   default: 'text',
   muted: 'textMuted',
   danger: 'danger',
   onPrimary: 'onPrimary',
+  primary: 'primary',
+  green: 'green',
+  amber: 'amber',
 };
 
 type Props = {
