@@ -17,6 +17,7 @@ export type { Option } from './option-list';
 export { OptionList } from './option-list';
 export { ProgressBar } from './progress-bar';
 export { Screen } from './screen';
+export { ScreenHeader } from './screen-header';
 export { TextField } from './text-field';
 export type { Colors, ColorScheme, TextVariant, Theme } from './theme';
 export {
@@ -30,6 +31,7 @@ export {
   RADII,
   SchemeOverrideProvider,
   SPACING,
+  TAB_BAR_HEIGHT,
   TYPOGRAPHY,
   useTheme,
 } from './theme';

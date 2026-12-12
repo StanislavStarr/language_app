@@ -1,10 +1,15 @@
 import { useRouter } from 'expo-router';
 
-import { AnswerLanguagePicker, CefrLevelPicker, type UserProfile } from '@/entities/user';
+import {
+  AnswerLanguagePicker,
+  CefrLevelPicker,
+  LevelChip,
+  type UserProfile,
+} from '@/entities/user';
 import { DeleteAccountButton } from '@/features/delete-account';
 import { useUpdateProfile } from '@/features/update-profile';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, FormError, Screen } from '@/shared/ui';
+import { Button, FormError, Screen, ScreenHeader } from '@/shared/ui';
 
 type Props = {
   user: UserProfile;
@@ -16,7 +21,7 @@ export function ProfileForm({ user }: Props) {
 
   return (
     <Screen scrollable>
-      <AppText variant="title">Профиль</AppText>
+      <ScreenHeader title="Профиль" right={<LevelChip />} />
       <CefrLevelPicker
         value={user.cefr_level}
         onChange={(cefrLevel) => {

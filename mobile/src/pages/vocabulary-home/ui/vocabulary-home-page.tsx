@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 
 import { useCollections } from '@/entities/collection';
+import { LevelChip } from '@/entities/user';
 import { confirmDeleteCollection, useDeleteCollection } from '@/features/manage-collection';
 import { StudyStartButton, UnfinishedStudyBanner } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
 import { useWithoutHidden } from '@/shared/lib';
-import { AppText, Button, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { AppText, Button, ErrorState, LoadingState, Screen, ScreenHeader } from '@/shared/ui';
 
 import { CreateCollectionAction } from './create-collection-action';
 import { NavigationRow } from './navigation-row';
@@ -31,7 +32,7 @@ export function VocabularyHomePage() {
   }
   return (
     <Screen scrollable>
-      <AppText variant="title">Словарь</AppText>
+      <ScreenHeader title="Словарь" right={<LevelChip />} />
       <UnfinishedStudyBanner />
       <StudyStartButton />
       <Button

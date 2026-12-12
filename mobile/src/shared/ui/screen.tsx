@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SPACING, useTheme } from './theme';
@@ -7,25 +7,46 @@ import { SPACING, useTheme } from './theme';
 type Props = {
   children: ReactNode;
   scrollable?: boolean;
+  footer?: ReactNode;
 };
 
-export function Screen({ children, scrollable = false }: Props) {
+export function Screen({ children, scrollable = false, footer }: Props) {
   const { colors, spacing } = useTheme();
 
   return (
     <SafeAreaView
-      style={[styles.screen, { backgroundColor: colors.background, padding: spacing.md }]}
+      style={[
+        styles.screen,
+        { backgroundColor: colors.background, paddingHorizontal: spacing.s20 },
+      ]}
     >
-      {scrollable ? (
-        <ScrollView contentContainerStyle={styles.scrollContent}>{children}</ScrollView>
-      ) : (
-        children
-      )}
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {scrollable ? (
+          <ScrollView
+            style={styles.screen}
+            contentContainerStyle={[styles.scrollContent, footer ? styles.withFooter : null]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[styles.screen, styles.content]}>{children}</View>
+        )}
+        {footer ? (
+          <View style={[styles.footer, { paddingBottom: spacing.md }]}>{footer}</View>
+        ) : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { gap: SPACING.md, paddingBottom: SPACING.xl },
+  content: { paddingVertical: SPACING.md },
+  scrollContent: { gap: SPACING.md, paddingTop: SPACING.md, paddingBottom: SPACING.xl },
+  withFooter: { paddingBottom: 0 },
+  footer: { paddingTop: SPACING.sm },
 });

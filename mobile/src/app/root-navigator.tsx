@@ -1,15 +1,18 @@
 import { Stack } from 'expo-router';
 
 import { isOnboardingCompleted, useCurrentUser } from '@/entities/user';
+import { useTheme } from '@/shared/ui';
 
+import { stackScreenOptions } from './navigation-options';
 import { readerScreenOptions } from './reader-screen-options';
 
 export function RootNavigator() {
+  const theme = useTheme();
   const { data: user } = useCurrentUser();
   const onboardingCompleted = user !== undefined && isOnboardingCompleted(user);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={stackScreenOptions(theme)}>
       <Stack.Protected guard={onboardingCompleted}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen

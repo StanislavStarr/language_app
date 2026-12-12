@@ -9,6 +9,7 @@ export {
   MIN_TOUCH_TARGET,
   PRESSED_SCALE,
   SPACING,
+  TAB_BAR_HEIGHT,
 } from './spacing';
 export type { TextVariant } from './typography';
 export { FONT_FAMILY, TYPOGRAPHY } from './typography';

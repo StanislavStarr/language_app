@@ -14,6 +14,8 @@ export const BORDER_WIDTH = 1;
 
 export const CONTROL_HEIGHT = 52;
 
+export const TAB_BAR_HEIGHT = 72;
+
 export const PRESSED_SCALE = 0.98;
 
 export const FOCUSED_BORDER_WIDTH = 2;

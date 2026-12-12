@@ -3,10 +3,11 @@ import { useMemo } from 'react';
 
 import { useBooks } from '@/entities/book';
 import { seriesLabels, useSeriesList } from '@/entities/book-line';
+import { LevelChip } from '@/entities/user';
 import { UploadBookButton } from '@/features/upload-book';
 import { getErrorMessage } from '@/shared/api';
 import { useWithoutHidden } from '@/shared/lib';
-import { AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { Button, EmptyState, ErrorState, LoadingState, Screen, ScreenHeader } from '@/shared/ui';
 
 import { BookList } from './book-list';
 
@@ -32,7 +33,7 @@ export function LibraryPage() {
   }
   return (
     <Screen>
-      <AppText variant="title">Библиотека</AppText>
+      <ScreenHeader title="Библиотека" right={<LevelChip />} />
       <UploadBookButton />
       <Button
         label="Серии"
