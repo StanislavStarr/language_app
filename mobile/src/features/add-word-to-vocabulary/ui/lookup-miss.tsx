@@ -1,6 +1,4 @@
-import { AppText, Button, Card } from '@/shared/ui';
-
-import { PinnedActions } from './pinned-actions';
+import { AppText, Button, Card, PinnedLayout } from '@/shared/ui';
 
 type Props = {
   typoSuggestion: string | null;
@@ -65,5 +63,5 @@ export function LookupMiss({
     </>
   );
 
-  return <PinnedActions pinned={pinned} content={content} actions={actions} />;
+  return <PinnedLayout pinned={pinned} content={content} actions={actions} />;
 }

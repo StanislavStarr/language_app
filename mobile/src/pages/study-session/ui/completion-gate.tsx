@@ -49,6 +49,7 @@ export function CompletionGate({ session, finished, children }: Props) {
   }
   return (
     <StudySummary
+      session={session}
       studiedCount={complete.data?.studied_count ?? studiedCount(session)}
       onDone={() => {
         router.back();

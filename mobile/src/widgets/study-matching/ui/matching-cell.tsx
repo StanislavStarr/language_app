@@ -1,13 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import {
-  AppText,
-  BORDER_WIDTH,
-  DISABLED_OPACITY,
-  MIN_TOUCH_TARGET,
-  SPACING,
-  useTheme,
-} from '@/shared/ui';
+import { AppText, BORDER_WIDTH, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 type Props = {
   label: string;
@@ -18,25 +11,31 @@ type Props = {
 
 export function MatchingCell({ label, selected, matched, onPress }: Props) {
   const { colors, radii } = useTheme();
+  const text = matched ? `${label} · верно` : label;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={text}
       accessibilityState={{ selected, disabled: matched }}
       disabled={matched}
       onPress={onPress}
       style={[
         styles.cell,
         {
-          borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.surface : colors.background,
-          borderRadius: radii.md,
-          opacity: matched ? DISABLED_OPACITY : 1,
+          borderColor: matched ? colors.green : selected ? colors.primary : colors.border,
+          backgroundColor: matched
+            ? colors.greenSoft
+            : selected
+              ? colors.primarySoft
+              : colors.surface,
+          borderRadius: radii.r16,
         },
       ]}
     >
-      <AppText tone={matched ? 'muted' : 'default'}>{label}</AppText>
+      <AppText variant="button" tone={matched ? 'green' : 'default'}>
+        {text}
+      </AppText>
     </Pressable>
   );
 }
@@ -45,7 +44,7 @@ const styles = StyleSheet.create({
   cell: {
     borderWidth: BORDER_WIDTH,
     justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    padding: SPACING.sm,
+    minHeight: MIN_TOUCH_TARGET + SPACING.lg,
+    padding: SPACING.md,
   },
 });

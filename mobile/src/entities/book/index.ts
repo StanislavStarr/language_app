@@ -5,6 +5,7 @@ export { useChapter } from './api/use-chapter';
 export { useFreshBook } from './api/use-fresh-book';
 export { useToc } from './api/use-toc';
 export { isBookFinished, isBookProcessing, isBookReadable } from './lib/book-status';
+export { pickContinueBook } from './lib/continue-book';
 export { chapterIndexAt, paragraphIndexAt } from './lib/reading-position';
 export type { Token } from './lib/tokenize-paragraph';
 export { tokenizeParagraph } from './lib/tokenize-paragraph';

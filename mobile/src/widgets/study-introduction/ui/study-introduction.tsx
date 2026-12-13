@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AudioButton } from '@/entities/lexeme';
 import type { StudyItem } from '@/entities/study-session';
-import { AppText, Button, SPACING } from '@/shared/ui';
+import { AppText, Button, Card, PinnedLayout, SPACING } from '@/shared/ui';
 
 type Props = {
   word: StudyItem;
@@ -13,35 +13,39 @@ type Props = {
 export function StudyIntroduction({ word, onNext }: Props) {
   const [translationShown, setTranslationShown] = useState(false);
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.heading}>
-        <View style={styles.text}>
-          <AppText variant="title">{word.text}</AppText>
-          {word.ipa ? <AppText tone="muted">{word.ipa}</AppText> : null}
-        </View>
-        <AudioButton url={word.audio_url} label={`Произношение: ${word.text}`} compact />
+  const content = (
+    <Card>
+      <View style={styles.card}>
+        <AppText variant="heading">{word.text}</AppText>
+        {word.ipa ? (
+          <AppText variant="caption" tone="muted">
+            {word.ipa}
+          </AppText>
+        ) : null}
+        <AudioButton url={word.audio_url} label={`Произношение: ${word.text}`} title="Послушать" />
+        {word.definition ? <AppText>{word.definition}</AppText> : null}
+        {word.example ? (
+          <AppText variant="reader" tone="muted">{`“${word.example}”`}</AppText>
+        ) : null}
+        {translationShown ? (
+          <AppText variant="title">{word.translation}</AppText>
+        ) : (
+          <Button
+            label="Показать перевод"
+            variant="secondary"
+            onPress={() => {
+              setTranslationShown(true);
+            }}
+          />
+        )}
       </View>
-      {translationShown ? (
-        <AppText>{word.translation}</AppText>
-      ) : (
-        <Button
-          label="Показать перевод"
-          variant="secondary"
-          onPress={() => {
-            setTranslationShown(true);
-          }}
-        />
-      )}
-      {word.definition ? <AppText>{word.definition}</AppText> : null}
-      {word.example ? <AppText tone="muted">{word.example}</AppText> : null}
-      <Button label="Дальше" onPress={onNext} />
-    </View>
+    </Card>
   );
+  const actions = <Button label="Следующее слово" onPress={onNext} />;
+
+  return <PinnedLayout content={content} actions={actions} />;
 }
 
 const styles = StyleSheet.create({
-  container: { gap: SPACING.md },
-  heading: { alignItems: 'center', flexDirection: 'row', gap: SPACING.md },
-  text: { flex: 1 },
+  card: { gap: SPACING.md },
 });

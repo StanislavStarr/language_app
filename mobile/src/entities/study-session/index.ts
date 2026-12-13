@@ -3,8 +3,15 @@ export { useActiveStudySession } from './api/use-active-study-session';
 export { useStudySession } from './api/use-study-session';
 export { MAX_ATTEMPTS } from './config/stages';
 export { checkAnswer } from './lib/check-answer';
+export { choiceOptions } from './lib/choice-options';
 export { createStudyState } from './lib/create-study-state';
 export { createVerbState } from './lib/create-verb-state';
+export {
+  DEFAULT_EXPLANATION,
+  explainMistake,
+  type MistakeExplanation,
+} from './lib/explain-mistake';
+export { hintPattern, letterCount } from './lib/hint-pattern';
 export {
   attemptsLeft,
   canAdvance,

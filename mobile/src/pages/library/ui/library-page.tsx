@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { type Book, useBooks } from '@/entities/book';
+import { type Book, pickContinueBook, useBooks } from '@/entities/book';
 import { seriesLabels, useSeriesList } from '@/entities/book-line';
 import { LevelChip } from '@/entities/user';
 import { UploadBookButton } from '@/features/upload-book';
@@ -18,7 +18,6 @@ import {
   SPACING,
 } from '@/shared/ui';
 
-import { pickContinueBook } from '../lib/continue-book';
 import { BookList } from './book-list';
 import { ContinueReadingCard } from './continue-reading-card';
 

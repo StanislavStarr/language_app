@@ -2,6 +2,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { FormError } from './form-error';
 import { useTheme } from './theme';
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
   confirmLabel: string;
   cancelLabel?: string;
   loading?: boolean;
+  error?: string;
   onConfirm: () => void;
   onCancel: () => void;
   onDismiss?: () => void;
@@ -21,6 +23,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Отмена',
   loading = false,
+  error,
   onConfirm,
   onCancel,
   onDismiss,
@@ -42,6 +45,7 @@ export function ConfirmDialog({
         >
           <AppText variant="heading">{title}</AppText>
           <AppText>{message}</AppText>
+          {error ? <FormError message={error} /> : null}
           <Button label={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} />
           <Button
             label={confirmLabel}

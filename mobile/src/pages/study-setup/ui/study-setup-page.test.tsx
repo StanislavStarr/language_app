@@ -32,6 +32,7 @@ async function open(
   const backend = installFakeBackend({
     [START_URL]: startResponse,
     'GET /api/v1/vocabulary': { status: 200, body: { items: words, next_cursor: null } },
+    'GET /api/v1/vocabulary/count': { status: 200, body: { total: 3 } },
     'GET /api/v1/collections/col-1': {
       status: 200,
       body: { id: 'col-1', name: 'Путешествия', description: null, item_count: 3 },
@@ -56,7 +57,7 @@ describe('StudySetupPage', () => {
   it('starts a random session of the default size and opens it', async () => {
     const backend = await open();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/study/session-1');
@@ -67,11 +68,12 @@ describe('StudySetupPage', () => {
   it('limits the session to the chosen collection and size', async () => {
     const backend = await open('col-1');
 
-    expect(await screen.findByText('Тема: Путешествия')).toBeTruthy();
+    expect(await screen.findByText('Путешествия')).toBeTruthy();
+    expect(screen.getByText('3 слова в теме')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: '5 слов' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
 
-    await screen.findByRole('button', { name: 'Начать' });
+    await screen.findByRole('button', { name: /^Начать/ });
     expect(backend.callsTo(START_URL)).toEqual([
       { mode: 'random', size: 5, collection_id: 'col-1' },
     ]);
@@ -83,13 +85,13 @@ describe('StudySetupPage', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Своё количество' }));
     await fireEvent.changeText(screen.getByLabelText(/Количество слов/), '1');
 
-    expect(screen.getByRole('button', { name: 'Начать' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('button', { name: /^Начать/ }).props.accessibilityState).toMatchObject({
       disabled: true,
     });
 
     await fireEvent.changeText(screen.getByLabelText(/Количество слов/), '7');
 
-    expect(screen.getByRole('button', { name: 'Начать' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('button', { name: /^Начать/ }).props.accessibilityState).toMatchObject({
       disabled: false,
     });
   });
@@ -99,14 +101,14 @@ describe('StudySetupPage', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Выбрать самому' }));
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'apple' }));
-    expect(screen.getByRole('button', { name: 'Начать' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('button', { name: /^Начать/ }).props.accessibilityState).toMatchObject({
       disabled: true,
     });
     await fireEvent.press(screen.getByRole('checkbox', { name: 'bank' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'cat' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
 
-    await screen.findByRole('button', { name: 'Начать' });
+    await screen.findByRole('button', { name: /^Начать/ });
     expect(backend.callsTo(START_URL)).toEqual([{ mode: 'manual', size: 2, item_ids: ['a', 'b'] }]);
   });
 
@@ -116,7 +118,7 @@ describe('StudySetupPage', () => {
     expect(screen.queryByRole('radio', { name: 'Выбрать самому' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Своё количество' }));
     await fireEvent.changeText(screen.getByLabelText(/Количество слов/), '20');
-    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/study/session-1');
@@ -130,7 +132,7 @@ describe('StudySetupPage', () => {
       body: { error: { code: 'not_enough_words', message: 'x' } },
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
 
     expect(
       await screen.findByText('Для занятия нужно хотя бы два слова с готовой карточкой.'),
@@ -142,15 +144,35 @@ describe('StudySetupPage', () => {
     const backend = await open(undefined, undefined, false, 'a');
 
     expect(await screen.findByText(/нужно хотя бы два слова/)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Начать' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Начать/ })).toBeDisabled();
     await fireEvent.press(await screen.findByRole('checkbox', { name: /bank/ }));
-    expect(screen.getByRole('button', { name: 'Начать' })).toBeEnabled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
+    expect(screen.getByRole('button', { name: /^Начать/ })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
 
     await waitFor(() => {
       expect(backend.callsTo(START_URL)).toEqual([
         { mode: 'manual', item_ids: ['a', 'b'], size: 2 },
       ]);
     });
+  });
+
+  it('shows the size on the start button', async () => {
+    await open();
+
+    expect(screen.getByRole('button', { name: 'Начать · 10 слов' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('radio', { name: '5 слов' }));
+
+    expect(screen.getByRole('button', { name: 'Начать · 5 слов' })).toBeEnabled();
+  });
+
+  it('filters the words to choose from by text or translation', async () => {
+    await open();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Выбрать самому' }));
+    await fireEvent.changeText(await screen.findByLabelText('Поиск'), 'ban');
+
+    expect(screen.getByRole('checkbox', { name: 'bank' })).toBeOnTheScreen();
+    expect(screen.queryByRole('checkbox', { name: 'apple' })).not.toBeOnTheScreen();
+    expect(screen.getByText(/Выбрано 0 · доступно 2/)).toBeOnTheScreen();
   });
 });

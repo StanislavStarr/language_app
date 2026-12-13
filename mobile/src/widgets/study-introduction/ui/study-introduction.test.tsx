@@ -10,7 +10,7 @@ describe('StudyIntroduction', () => {
 
     expect(screen.queryByText('банк')).toBeNull();
     expect(screen.getByText('A place for money.')).toBeTruthy();
-    expect(screen.getByText('She went to the bank.')).toBeTruthy();
+    expect(screen.getByText('“She went to the bank.”')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Показать перевод' }));
 
@@ -21,7 +21,7 @@ describe('StudyIntroduction', () => {
     const onNext = jest.fn();
     await render(<StudyIntroduction word={studyItem()} onNext={onNext} />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Дальше' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Следующее слово' }));
 
     expect(onNext).toHaveBeenCalledTimes(1);
   });

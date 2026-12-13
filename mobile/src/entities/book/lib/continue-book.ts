@@ -1,4 +1,5 @@
-import { type Book, isBookFinished, isBookReadable } from '@/entities/book';
+import type { Book } from '../model/types';
+import { isBookFinished, isBookReadable } from './book-status';
 
 export function pickContinueBook(books: readonly Book[]): Book | null {
   let latest: Book | null = null;

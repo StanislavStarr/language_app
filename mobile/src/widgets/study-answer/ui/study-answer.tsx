@@ -1,8 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { AnswerStatus, StudyItem } from '@/entities/study-session';
-import { AppText, Button, SPACING, TextField } from '@/shared/ui';
+import {
+  type AnswerStatus,
+  DEFAULT_EXPLANATION,
+  explainMistake,
+  hintPattern,
+  letterCount,
+  MAX_ATTEMPTS,
+  type StudyItem,
+} from '@/entities/study-session';
+import { AppText, Button, Card, PinnedLayout, SPACING, TextField } from '@/shared/ui';
 
 type Props = {
   stage: 'sentence' | 'definition';
@@ -14,6 +22,8 @@ type Props = {
   onSubmit: (answer: string) => void;
   onNext: () => void;
 };
+
+const HINT_FROM_ATTEMPT = MAX_ATTEMPTS - 1;
 
 function promptFor(stage: Props['stage'], word: StudyItem): string {
   if (stage === 'sentence') {
@@ -33,49 +43,90 @@ export function StudyAnswer({
   onNext,
 }: Props) {
   const [answer, setAnswer] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const [translationShown, setTranslationShown] = useState(false);
   const answering = status === 'answering';
   const failedBefore = answering && attempts > 0;
+  const explanation =
+    failedBefore || status === 'revealed' ? explainMistake(expected, submitted) : null;
+  const shownExplanation = failedBefore ? (explanation ?? DEFAULT_EXPLANATION) : explanation;
+  const hinted = failedBefore && attempts >= HINT_FROM_ATTEMPT;
+  const blank = answer.trim() === '';
 
-  return (
-    <View style={styles.container}>
-      <AppText tone="muted">
-        {stage === 'sentence' ? 'Вставьте пропущенное слово' : 'Напишите слово по определению'}
-      </AppText>
-      <AppText variant="title">{promptFor(stage, word)}</AppText>
-      <AppText tone="muted">{`Перевод: ${word.translation}`}</AppText>
-      <TextField
-        label="Ваш ответ"
-        value={answer}
-        onChangeText={setAnswer}
-        autoFocus
-        plainInput
-        onSubmitEditing={() => {
-          if (answering) {
-            onSubmit(answer);
-          }
-        }}
-      />
-      <View accessibilityLiveRegion="polite">
-        {failedBefore ? (
-          <AppText tone="danger">{`Неверно. Осталось попыток: ${String(attemptsLeft)}`}</AppText>
-        ) : null}
-        {status === 'correct' ? <AppText>Верно</AppText> : null}
-        {status === 'revealed' ? (
-          <AppText tone="danger">{`Правильный ответ: ${expected}`}</AppText>
-        ) : null}
-      </View>
-      {answering ? (
+  const submit = () => {
+    if (answering && !blank) {
+      setSubmitted(answer);
+      onSubmit(answer);
+    }
+  };
+
+  const content = (
+    <>
+      <AppText variant="heading">{promptFor(stage, word)}</AppText>
+      {translationShown ? (
+        <AppText tone="muted">{`Перевод: ${word.translation}`}</AppText>
+      ) : (
         <Button
-          label="Проверить"
+          label="Показать перевод"
+          variant="link"
           onPress={() => {
-            onSubmit(answer);
+            setTranslationShown(true);
           }}
         />
-      ) : (
-        <Button label="Дальше" onPress={onNext} />
       )}
-    </View>
+      <TextField
+        label="Твой ответ"
+        value={answer}
+        onChangeText={setAnswer}
+        needsReview={failedBefore}
+        autoFocus
+        plainInput
+        onSubmitEditing={submit}
+      />
+      <View accessibilityLiveRegion="polite" style={styles.feedback}>
+        {failedBefore && shownExplanation ? (
+          <Card tone="warning">
+            <AppText variant="title">{shownExplanation.title}</AppText>
+            <AppText tone="muted">{shownExplanation.body}</AppText>
+            <AppText variant="caption" tone="amber">
+              {`Попытка ${String(attempts)} · осталось ${String(attemptsLeft)}`}
+            </AppText>
+            {hinted ? (
+              <AppText variant="title" tone="amber">
+                {`${String(letterCount(expected))} букв · ${hintPattern(expected)}`}
+              </AppText>
+            ) : null}
+          </Card>
+        ) : null}
+        {status === 'correct' ? (
+          <Card tone="success">
+            <AppText variant="title" tone="green">
+              Верно
+            </AppText>
+          </Card>
+        ) : null}
+        {status === 'revealed' ? (
+          <Card tone="warning">
+            {explanation ? <AppText variant="title">{explanation.title}</AppText> : null}
+            <AppText variant="title" tone="amber">{`Правильный ответ: ${expected}`}</AppText>
+          </Card>
+        ) : null}
+      </View>
+    </>
   );
+  const actions = answering ? (
+    <Button
+      label={failedBefore ? 'Исправить ответ' : 'Проверить'}
+      disabled={blank}
+      onPress={submit}
+    />
+  ) : (
+    <Button label="Дальше" onPress={onNext} />
+  );
+
+  return <PinnedLayout content={content} actions={actions} />;
 }
 
-const styles = StyleSheet.create({ container: { gap: SPACING.md } });
+const styles = StyleSheet.create({
+  feedback: { gap: SPACING.sm },
+});

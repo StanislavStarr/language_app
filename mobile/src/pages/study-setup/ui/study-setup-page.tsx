@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useCollection } from '@/entities/collection';
+import { useVocabularyCount } from '@/entities/vocabulary-item';
 import {
   DEFAULT_SESSION_SIZE,
   MAX_SESSION_SIZE,
@@ -11,7 +12,8 @@ import {
   useStartStudySession,
 } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, FormError, OptionList, Screen, TextField } from '@/shared/ui';
+import { wordsCount } from '@/shared/lib';
+import { AppText, Button, Card, FormError, Screen, Segmented, TextField } from '@/shared/ui';
 
 import { buildRequest, type SetupChoice } from '../lib/build-request';
 import { ManualWordPicker } from './manual-word-picker';
@@ -24,22 +26,44 @@ type Props = {
 
 type Mode = SetupChoice['mode'];
 
-const SIZE_OPTIONS = [
-  ...SIZE_PRESETS.map((size) => ({
-    value: String(size),
-    label: `${String(size)} слов`,
-  })),
-  { value: 'custom' as const, label: 'Своё количество' },
-];
-
 const MODE_OPTIONS = [
-  { value: 'random' as const, label: 'Случайно', hint: 'Сначала слова, которые ещё не изучали' },
+  { value: 'random' as const, label: 'Подобрать' },
   { value: 'manual' as const, label: 'Выбрать самому' },
 ];
 
-function CollectionCaption({ collectionId }: { collectionId: string }) {
-  const { data } = useCollection(collectionId);
-  return <AppText tone="muted">{data ? `Тема: ${data.name}` : 'Тема'}</AppText>;
+const SIZE_OPTIONS = [
+  ...SIZE_PRESETS.map((size) => ({
+    value: String(size),
+    label: String(size),
+    accessibilityLabel: `${String(size)} слов`,
+  })),
+  { value: 'custom', label: 'Своё', accessibilityLabel: 'Своё количество' },
+];
+
+function AllWordsCard() {
+  const total = useVocabularyCount();
+
+  return (
+    <Card tone="accent">
+      <AppText variant="title">Все слова</AppText>
+      <AppText variant="caption" tone="muted">
+        {total.data ? `${wordsCount(total.data.total)} в словаре` : 'Весь словарь'}
+      </AppText>
+    </Card>
+  );
+}
+
+function CollectionCard({ collectionId }: { collectionId: string }) {
+  const collection = useCollection(collectionId);
+
+  return (
+    <Card tone="accent">
+      <AppText variant="title">{collection.data?.name ?? 'Тема'}</AppText>
+      <AppText variant="caption" tone="muted">
+        {collection.data ? `${wordsCount(collection.data.item_count)} в теме` : 'Тема'}
+      </AppText>
+    </Card>
+  );
 }
 
 export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }: Props) {
@@ -62,29 +86,74 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
       : size === null
         ? null
         : { mode, size, collectionId, irregularVerbs };
+  const count = mode === 'manual' ? selectedIds.length : size;
+  const startLabel = choice === null || count === null ? 'Начать' : `Начать · ${wordsCount(count)}`;
 
-  const toggle = (itemId: string) => {
+  const toggle = (id: string) => {
     setSelectedIds((ids) =>
-      ids.includes(itemId) ? ids.filter((id) => id !== itemId) : [...ids, itemId],
+      ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
     );
   };
 
   return (
-    <Screen scrollable>
-      <AppText variant="title">Занятие</AppText>
-      {irregularVerbs ? (
-        <AppText tone="muted">Неправильные глаголы</AppText>
-      ) : collectionId === undefined ? (
-        <AppText tone="muted">Все слова вперемешку</AppText>
+    <Screen
+      scrollable
+      footer={
+        <Button
+          label={startLabel}
+          accessibilityLabel={startLabel}
+          disabled={choice === null}
+          loading={start.isPending}
+          onPress={() => {
+            if (choice !== null) {
+              start.mutate(buildRequest(choice), {
+                onSuccess: (session) => {
+                  router.replace(`/study/${session.id}`);
+                },
+              });
+            }
+          }}
+        />
+      }
+    >
+      {mode === 'manual' ? (
+        <AppText variant="heading">Выбор слов</AppText>
       ) : (
-        <CollectionCaption collectionId={collectionId} />
+        <AppText variant="heading">
+          {irregularVerbs ? 'Неправильные глаголы' : 'Небольшое занятие из твоих слов'}
+        </AppText>
       )}
-      {irregularVerbs ? null : (
-        <OptionList title="Режим" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+      {irregularVerbs ? (
+        <AppText tone="muted">Три формы: Base, Past Simple, Past Participle.</AppText>
+      ) : (
+        <>
+          {mode === 'random' ? (
+            collectionId === undefined ? (
+              <AllWordsCard />
+            ) : (
+              <CollectionCard collectionId={collectionId} />
+            )
+          ) : null}
+          <Segmented
+            title="Как подобрать слова"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={setMode}
+          />
+          {mode === 'random' ? (
+            <AppText variant="caption" tone="muted">
+              Сначала слова, которые ещё не изучал.
+            </AppText>
+          ) : null}
+        </>
       )}
+      {itemId !== undefined && selectedIds.length < MIN_SESSION_SIZE ? (
+        <AppText tone="muted">Для занятия нужно хотя бы два слова: выберите ещё одно.</AppText>
+      ) : null}
       {mode === 'random' ? (
         <>
-          <OptionList
+          <AppText variant="title">Сколько слов</AppText>
+          <Segmented
             title="Сколько слов"
             options={SIZE_OPTIONS}
             value={sizeChoice}
@@ -103,6 +172,19 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
               }
             />
           ) : null}
+          {irregularVerbs ? null : (
+            <>
+              <Card>
+                <AppText variant="title">Что будет в занятии</AppText>
+                <AppText tone="muted">
+                  Знакомство → пары → предложение → слово по определению.
+                </AppText>
+              </Card>
+              <AppText variant="caption" tone="muted">
+                Для выражений этап с предложением пропускается.
+              </AppText>
+            </>
+          )}
         </>
       ) : (
         <ManualWordPicker
@@ -112,24 +194,7 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
           onToggle={toggle}
         />
       )}
-      {itemId !== undefined && selectedIds.length < MIN_SESSION_SIZE ? (
-        <AppText tone="muted">Для занятия нужно хотя бы два слова: выберите ещё одно.</AppText>
-      ) : null}
       {start.error ? <FormError message={getErrorMessage(start.error)} /> : null}
-      <Button
-        label="Начать"
-        disabled={choice === null}
-        loading={start.isPending}
-        onPress={() => {
-          if (choice !== null) {
-            start.mutate(buildRequest(choice), {
-              onSuccess: (session) => {
-                router.replace(`/study/${session.id}`);
-              },
-            });
-          }
-        }}
-      />
     </Screen>
   );
 }

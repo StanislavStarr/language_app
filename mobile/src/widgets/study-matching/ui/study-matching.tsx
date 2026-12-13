@@ -1,9 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { MatchingSelection, PairResult, StudyItem } from '@/entities/study-session';
-import { AppText, Button, SPACING } from '@/shared/ui';
+import { pluralizeRu } from '@/shared/lib';
+import { AppText, Button, Card, PinnedLayout, SPACING } from '@/shared/ui';
 
 import { MatchingCell } from './matching-cell';
+
+const PAIR_FORMS = { one: 'пара', few: 'пары', many: 'пар' };
 
 type Props = {
   words: readonly StudyItem[];
@@ -15,11 +18,6 @@ type Props = {
   onSelectLeft: (id: string) => void;
   onSelectRight: (id: string) => void;
   onNext: () => void;
-};
-
-const PAIR_MESSAGE: Record<PairResult, string> = {
-  matched: 'Верно',
-  mismatch: 'Не та пара, попробуйте ещё раз',
 };
 
 function translationsInOrder(
@@ -41,9 +39,18 @@ export function StudyMatching({
   onSelectRight,
   onNext,
 }: Props) {
-  return (
-    <View style={styles.container}>
-      <AppText tone="muted">Найдите пары: слово и его перевод</AppText>
+  const selectedWord = words.find((word) => word.id === selection.leftId);
+  const left = words.length - matchedIds.length;
+  const hint = selectedWord
+    ? `Выбрано: ${selectedWord.text}. Теперь найди перевод.`
+    : 'Выбери слово и найди его перевод.';
+
+  const content = (
+    <>
+      <AppText variant="heading">Соедини слово с его значением</AppText>
+      <AppText variant="caption" tone="primary">
+        {hint}
+      </AppText>
       <View style={styles.columns}>
         <View style={styles.column}>
           {words.map((word) => (
@@ -72,20 +79,33 @@ export function StudyMatching({
           ))}
         </View>
       </View>
-      {pairResult ? (
-        <View accessibilityLiveRegion="polite">
-          <AppText tone={pairResult === 'matched' ? 'default' : 'danger'}>
-            {PAIR_MESSAGE[pairResult]}
+      <View accessibilityLiveRegion="polite">
+        {pairResult === 'mismatch' ? (
+          <AppText tone="danger">Не та пара, попробуй ещё раз.</AppText>
+        ) : null}
+      </View>
+      {matchedIds.length > 0 ? (
+        <Card tone="success">
+          <AppText variant="title">
+            {complete
+              ? 'Все пары найдены'
+              : `Найдено: ${String(matchedIds.length)} ${pluralizeRu(matchedIds.length, PAIR_FORMS)}`}
           </AppText>
-        </View>
+          <AppText tone="muted">
+            {complete
+              ? 'Переходим к предложениям.'
+              : `Осталось ${String(left)} — и перейдём к предложениям.`}
+          </AppText>
+        </Card>
       ) : null}
-      {complete ? <Button label="Дальше" onPress={onNext} /> : null}
-    </View>
+    </>
   );
+  const actions = <Button label="Продолжить" disabled={!complete} onPress={onNext} />;
+
+  return <PinnedLayout content={content} actions={actions} />;
 }
 
 const styles = StyleSheet.create({
-  container: { gap: SPACING.md },
-  columns: { flexDirection: 'row', gap: SPACING.md },
+  columns: { flexDirection: 'row', gap: SPACING.s12 },
   column: { flex: 1, gap: SPACING.sm },
 });

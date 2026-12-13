@@ -8,16 +8,19 @@ type Props = {
   url: string | null;
   label: string;
   compact?: boolean;
+  title?: string;
 };
 
 function PlayableAudioButton({
   url,
   label,
   compact,
+  title,
 }: {
   url: string;
   label: string;
   compact: boolean;
+  title: string;
 }) {
   const { colors, radii } = useTheme();
   const player = useAudioPlayer(url);
@@ -45,21 +48,19 @@ function PlayableAudioButton({
       </Pressable>
     );
   }
-  return (
-    <Button
-      label="Слушать произношение"
-      accessibilityLabel={label}
-      variant="secondary"
-      onPress={play}
-    />
-  );
+  return <Button label={title} accessibilityLabel={label} variant="secondary" onPress={play} />;
 }
 
-export function AudioButton({ url, label, compact = false }: Props) {
+export function AudioButton({
+  url,
+  label,
+  compact = false,
+  title = 'Слушать произношение',
+}: Props) {
   if (url === null) {
     return null;
   }
-  return <PlayableAudioButton url={url} label={label} compact={compact} />;
+  return <PlayableAudioButton url={url} label={label} compact={compact} title={title} />;
 }
 
 const styles = StyleSheet.create({

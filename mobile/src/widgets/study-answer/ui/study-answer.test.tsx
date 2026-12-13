@@ -26,7 +26,7 @@ describe('StudyAnswer', () => {
     const { onSubmit } = await renderAnswer();
 
     expect(screen.getByText('She went to the _____.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Ваш ответ'), 'bank');
+    await fireEvent.changeText(screen.getByLabelText('Твой ответ'), 'bank');
     await fireEvent.press(screen.getByRole('button', { name: 'Проверить' }));
 
     expect(onSubmit).toHaveBeenCalledWith('bank');
@@ -41,7 +41,7 @@ describe('StudyAnswer', () => {
   it('tells how many attempts are left after a mistake', async () => {
     await renderAnswer({ attempts: 1, attemptsLeft: 2 });
 
-    expect(screen.getByText('Неверно. Осталось попыток: 2')).toBeTruthy();
+    expect(screen.getByText('Попытка 1 · осталось 2')).toBeTruthy();
   });
 
   it('confirms a correct answer and waits for the next step', async () => {
@@ -59,5 +59,57 @@ describe('StudyAnswer', () => {
 
     expect(screen.getByText('Правильный ответ: bank')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Дальше' })).toBeTruthy();
+  });
+
+  it('explains a near miss after the attempt is counted', async () => {
+    const onSubmit = jest.fn();
+    const props = {
+      stage: 'sentence' as const,
+      word: studyItem(),
+      attemptsLeft: 3,
+      expected: 'bank',
+      onSubmit,
+      onNext: jest.fn(),
+    };
+    const view = await render(<StudyAnswer {...props} status="answering" attempts={0} />);
+
+    await fireEvent.changeText(screen.getByLabelText('Твой ответ'), 'bonk');
+    await fireEvent.press(screen.getByRole('button', { name: 'Проверить' }));
+    await view.rerender(
+      <StudyAnswer {...props} status="answering" attempts={1} attemptsLeft={2} />,
+    );
+
+    expect(screen.getByText('Почти верно')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Исправить ответ' })).toBeTruthy();
+  });
+
+  it('shows the letters of the word on the last attempt', async () => {
+    await renderAnswer({ attempts: 2, attemptsLeft: 1 });
+
+    expect(screen.getByText('4 букв · b _ _ k')).toBeTruthy();
+  });
+
+  it('does not show the hint on the first mistake', async () => {
+    await renderAnswer({ attempts: 1, attemptsLeft: 2 });
+
+    expect(screen.queryByText(/букв ·/)).toBeNull();
+  });
+
+  it('does not count an empty answer', async () => {
+    const { onSubmit } = await renderAnswer();
+
+    expect(screen.getByRole('button', { name: 'Проверить' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Проверить' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows the translation only on request', async () => {
+    await renderAnswer();
+
+    expect(screen.queryByText(/Перевод:/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Показать перевод' }));
+
+    expect(screen.getByText('Перевод: банк')).toBeTruthy();
   });
 });

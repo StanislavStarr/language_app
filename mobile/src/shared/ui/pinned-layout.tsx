@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { SPACING, useTheme } from '@/shared/ui';
+import { SPACING, useTheme } from './theme';
 
 type Props = {
-  pinned: boolean;
+  pinned?: boolean;
   content: ReactNode;
   actions: ReactNode;
 };
 
-export function PinnedActions({ pinned, content, actions }: Props) {
+export function PinnedLayout({ pinned = true, content, actions }: Props) {
   const { spacing } = useTheme();
 
   if (!pinned) {

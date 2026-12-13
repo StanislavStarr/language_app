@@ -1,5 +1,4 @@
-import type { Book } from '@/entities/book';
-
+import type { Book } from '../model/types';
 import { pickContinueBook } from './continue-book';
 
 const BASE: Book = {

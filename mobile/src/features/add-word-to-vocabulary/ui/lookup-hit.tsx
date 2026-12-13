@@ -11,7 +11,7 @@ import {
 } from '@/entities/lexeme';
 import { getErrorMessage } from '@/shared/api';
 import { trackEvent } from '@/shared/lib';
-import { AppText, Button, Card, FormError } from '@/shared/ui';
+import { AppText, Button, Card, FormError, PinnedLayout } from '@/shared/ui';
 
 import { useAddWord } from '../api/use-add-word';
 import { useAiMeanings } from '../api/use-ai-meanings';
@@ -19,7 +19,6 @@ import { MORE_MEANINGS_PAGE_SIZE } from '../config/limits';
 import { mergeMeanings } from '../lib/merge-meanings';
 import { isUsageLimit, savedItemId } from '../lib/saved-item-id';
 import type { LookupTarget } from '../model/lookup-target';
-import { PinnedActions } from './pinned-actions';
 import { SaveSummary } from './save-summary';
 
 export type CollectionPickerHelpers = {
@@ -234,5 +233,5 @@ export function LookupHit({
     </>
   );
 
-  return <PinnedActions pinned={pinned} content={content} actions={actions} />;
+  return <PinnedLayout pinned={pinned} content={content} actions={actions} />;
 }

@@ -20,6 +20,7 @@ describe('design tokens', () => {
       dangerSoft: '#FCEBF0',
       disabled: '#D8D1E2',
       amber: '#865517',
+      amberSoft: '#FFF1D9',
       reader: '#FFFCF7',
       dark: '#25212C',
       darkText: '#F2EDF8',

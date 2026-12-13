@@ -3,12 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BORDER_WIDTH, type Colors, useTheme } from './theme';
 
-export type CardTone = 'default' | 'accent' | 'success';
+export type CardTone = 'default' | 'accent' | 'success' | 'warning';
 
 const TONE_COLORS: Record<CardTone, { background: keyof Colors; border: keyof Colors }> = {
   default: { background: 'surface', border: 'border' },
   accent: { background: 'primarySoft', border: 'primarySoft' },
   success: { background: 'greenSoft', border: 'green' },
+  warning: { background: 'amberSoft', border: 'amberSoft' },
 };
 
 type Props = {

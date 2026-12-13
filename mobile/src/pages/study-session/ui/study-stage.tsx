@@ -2,13 +2,14 @@ import type { Dispatch } from 'react';
 
 import {
   attemptsLeft,
+  choiceOptions,
   currentWord,
   expectedAnswer,
   matchingIsComplete,
   type StudyAction,
   type StudyState,
 } from '@/entities/study-session';
-import { StudyAnswer } from '@/widgets/study-answer';
+import { StudyAnswer, StudyChoice } from '@/widgets/study-answer';
 import { StudyIntroduction } from '@/widgets/study-introduction';
 import { StudyMatching } from '@/widgets/study-matching';
 
@@ -45,6 +46,19 @@ export function StudyStage({ state, dispatch }: Props) {
         />
       );
     case 'sentence':
+      return word ? (
+        <StudyChoice
+          key={`sentence:${word.id}`}
+          word={word}
+          options={choiceOptions(state.words, word, expectedAnswer(state) ?? word.text)}
+          expected={expectedAnswer(state) ?? word.text}
+          status={state.answerStatus}
+          onChoose={(answer) => {
+            dispatch({ type: 'submit', answer });
+          }}
+          onNext={next}
+        />
+      ) : null;
     case 'definition':
       return word ? (
         <StudyAnswer

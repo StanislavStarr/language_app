@@ -7,11 +7,12 @@ import {
   type VerbAction,
   type VerbState,
 } from '@/entities/study-session';
-import { AppText } from '@/shared/ui';
+import { AppText, Screen } from '@/shared/ui';
 import { StudyVerbExercise, StudyVerbIntroduction } from '@/widgets/study-verbs';
 
 import { useVerbFlow } from '../model/use-verb-flow';
 import { CompletionGate } from './completion-gate';
+import { StudyMenu } from './study-menu';
 
 type Props = {
   session: StudySession;
@@ -50,8 +51,11 @@ export function VerbFlow({ session }: Props) {
 
   return (
     <CompletionGate session={session} finished={state.finished}>
-      <AppText tone="muted">{`Глагол ${String(state.itemIndex + 1)} из ${String(state.verbs.length)}`}</AppText>
-      <VerbStage state={state} dispatch={dispatch} />
+      <Screen scrollable>
+        <StudyMenu sessionId={session.id} />
+        <AppText tone="muted">{`Глагол ${String(state.itemIndex + 1)} из ${String(state.verbs.length)}`}</AppText>
+        <VerbStage state={state} dispatch={dispatch} />
+      </Screen>
     </CompletionGate>
   );
 }

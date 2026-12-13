@@ -1,3 +1,4 @@
+export { useAbandonStudySession } from './api/use-abandon-study-session';
 export { useStartStudySession } from './api/use-start-study-session';
 export {
   DEFAULT_SESSION_SIZE,

@@ -39,25 +39,25 @@ describe('StudyMatching', () => {
 
     const labels = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
 
-    expect(labels.slice(3)).toEqual(['ждать с нетерпением', 'банк', 'река']);
+    expect(labels.slice(3, 6)).toEqual(['ждать с нетерпением', 'банк', 'река']);
   });
 
   it('disables matched pairs and says when a pair is wrong', async () => {
     await renderMatching({ matchedIds: ['w1'], pairResult: 'mismatch' });
 
     expect(
-      screen.getAllByRole('button', { name: /^(bank|банк)$/ })[0]?.props.accessibilityState,
+      screen.getAllByRole('button', { name: /^(bank|банк) · верно$/ })[0]?.props.accessibilityState,
     ).toMatchObject({ disabled: true });
-    expect(screen.getByText('Не та пара, попробуйте ещё раз')).toBeTruthy();
+    expect(screen.getByText('Не та пара, попробуй ещё раз.')).toBeTruthy();
   });
 
   it('offers to go on only when every pair is found', async () => {
     const first = await renderMatching();
-    expect(screen.queryByRole('button', { name: 'Дальше' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Продолжить' })).toBeDisabled();
     first.view.unmount();
 
     const { onNext } = await renderMatching({ complete: true });
-    await fireEvent.press(screen.getByRole('button', { name: 'Дальше' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Продолжить' }));
 
     expect(onNext).toHaveBeenCalledTimes(1);
   });

@@ -1,6 +1,6 @@
 import { useStudySession } from '@/entities/study-session';
 import { getErrorMessage } from '@/shared/api';
-import { ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { ErrorState, LoadingState } from '@/shared/ui';
 
 import { StudyFlow } from './study-flow';
 
@@ -24,9 +24,5 @@ export function StudySessionPage({ sessionId }: Props) {
       />
     );
   }
-  return (
-    <Screen scrollable>
-      <StudyFlow session={session} />
-    </Screen>
-  );
+  return <StudyFlow session={session} />;
 }
