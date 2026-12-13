@@ -12,6 +12,7 @@ describe('selectionToSpan', () => {
     expect(select('summer')).toEqual({
       span: { paragraphId: 7, charStart: 34, charEnd: 40 },
       preview: 'summer',
+      sentence: 'The old man looked forward to the summer, and he smiled.',
       wordCount: 1,
       withinLimits: true,
     });
@@ -74,5 +75,15 @@ describe('selectionToSpan', () => {
 
   it('copes with a selection given from the end to the start', () => {
     expect(selectionToSpan(7, TEXT, 40, 34)).toBeNull();
+  });
+
+  it('finds the sentence after characters outside the basic plane', () => {
+    const text = 'Hi 😀 there. We were often bored. Bye.';
+    const start = text.indexOf('bored');
+
+    expect(selectionToSpan(7, text, start, start + 5)).toMatchObject({
+      span: { charStart: 26, charEnd: 31 },
+      sentence: 'We were often bored.',
+    });
   });
 });

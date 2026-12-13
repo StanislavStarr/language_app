@@ -7,7 +7,7 @@ type Props = {
   edge: 'top' | 'bottom';
   visible: boolean;
   offset: number;
-  backgroundColor: string;
+  backgroundColor?: string;
   children: ReactNode;
 };
 

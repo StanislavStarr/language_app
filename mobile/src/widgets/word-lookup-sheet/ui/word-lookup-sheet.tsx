@@ -11,18 +11,20 @@ import {
 import { useCreateCollectionByName } from '@/features/manage-collection';
 import { getErrorMessage } from '@/shared/api';
 import { showNotice } from '@/shared/lib';
-import { BottomSheet, Button, ErrorState, LoadingState, useTheme } from '@/shared/ui';
+import { BottomSheet, ErrorState, LoadingState, useTheme } from '@/shared/ui';
 
 type Props = {
   target: BookTarget | null;
+  sourceLabel?: string;
   onClose: () => void;
 };
 
-export function WordLookupSheet({ target, onClose }: Props) {
+export function WordLookupSheet({ target, sourceLabel, onClose }: Props) {
   return target === null ? null : (
     <SheetContent
       key={`${target.bookId}:${target.paragraphId}:${String(target.charStart)}`}
       initial={target}
+      sourceLabel={sourceLabel}
       onClose={onClose}
     />
   );
@@ -30,10 +32,11 @@ export function WordLookupSheet({ target, onClose }: Props) {
 
 type ContentProps = {
   initial: BookTarget;
+  sourceLabel?: string;
   onClose: () => void;
 };
 
-function SheetContent({ initial, onClose }: ContentProps) {
+function SheetContent({ initial, sourceLabel, onClose }: ContentProps) {
   const { spacing } = useTheme();
   const [target, setTarget] = useState<LookupTarget>(initial);
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
@@ -80,6 +83,8 @@ function SheetContent({ initial, onClose }: ContentProps) {
           <LookupResult
             lookup={lookup.data}
             target={target}
+            compact
+            sourceLabel={sourceLabel}
             collectionIds={collectionIds}
             collectionPicker={({ onCreated, createLabel }) => (
               <CollectionChoice
@@ -103,7 +108,6 @@ function SheetContent({ initial, onClose }: ContentProps) {
             onCardOpened={onClose}
           />
         ) : null}
-        <Button label="Закрыть" variant="secondary" onPress={onClose} />
       </ScrollView>
     </BottomSheet>
   );

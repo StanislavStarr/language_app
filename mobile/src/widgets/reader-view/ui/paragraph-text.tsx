@@ -8,9 +8,9 @@ import {
 } from 'react-native';
 
 import type { Paragraph } from '@/entities/book';
+import type { ReaderPalette } from '@/features/reader-settings';
 import { useTheme } from '@/shared/ui';
 
-import type { ReaderPalette } from '../lib/reader-palette';
 import { type ParagraphSelection, selectionToSpan } from '../lib/selection-span';
 
 type Props = {

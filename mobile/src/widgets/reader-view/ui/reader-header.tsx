@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { ReaderPalette } from '@/features/reader-settings';
 import { MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
-
-import type { ReaderPalette } from '../lib/reader-palette';
 
 type Props = {
   title: string;

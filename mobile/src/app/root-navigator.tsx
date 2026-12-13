@@ -61,6 +61,10 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
         />
         <Stack.Screen
+          name="reader-settings"
+          options={{ headerShown: true, title: 'Настройки чтения', headerBackTitle: 'Назад' }}
+        />
+        <Stack.Screen
           name="profile-settings"
           options={{ headerShown: true, title: 'Настройки профиля', headerBackTitle: 'Профиль' }}
         />

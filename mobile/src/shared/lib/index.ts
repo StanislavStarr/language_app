@@ -5,6 +5,12 @@ export {
   useWithoutHidden,
 } from './delete-with-undo';
 export { shouldDismissSheet } from './gestures/sheet-dismiss';
+export {
+  shareOfRange,
+  type SliderRange,
+  snapToStep,
+  valueFromOffset,
+} from './gestures/slider-value';
 export { clampSwipeOffset, shouldStayOpen } from './gestures/swipe-gesture';
 export { useSwipeStore } from './gestures/swipe-store';
 export {

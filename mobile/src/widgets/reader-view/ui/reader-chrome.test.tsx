@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { readerPalette } from '../lib/reader-palette';
+import { readerPalette } from '@/features/reader-settings';
+
 import { ReaderHeader } from './reader-header';
 import { ReaderPanel } from './reader-panel';
 import { ReaderToolbar } from './reader-toolbar';

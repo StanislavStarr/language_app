@@ -1,48 +1,94 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE } from '../lib/font-size';
+import { DEFAULT_BRIGHTNESS, DEFAULT_WARMTH } from '../lib/screen-tint';
 import { READER_SETTINGS_STORAGE_KEY, useReaderSettingsStore } from './reader-settings-store';
+
+const DEFAULTS = {
+  fontSize: DEFAULT_FONT_SIZE,
+  theme: 'light',
+  brightness: DEFAULT_BRIGHTNESS,
+  warmth: DEFAULT_WARMTH,
+} as const;
 
 describe('reader settings store', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
-    useReaderSettingsStore.setState({ fontSize: DEFAULT_FONT_SIZE, theme: 'light' });
+    useReaderSettingsStore.setState(DEFAULTS);
   });
 
-  it('makes the text larger and smaller within the limits', () => {
-    const { increaseFontSize, decreaseFontSize } = useReaderSettingsStore.getState();
+  it('keeps the text size within the limits', () => {
+    const { setFontSize } = useReaderSettingsStore.getState();
 
-    increaseFontSize();
-    expect(useReaderSettingsStore.getState().fontSize).toBeGreaterThan(DEFAULT_FONT_SIZE);
+    setFontSize(22);
+    expect(useReaderSettingsStore.getState().fontSize).toBe(22);
 
-    for (let step = 0; step < 20; step += 1) {
-      increaseFontSize();
-    }
+    setFontSize(100);
     expect(useReaderSettingsStore.getState().fontSize).toBe(MAX_FONT_SIZE);
 
-    for (let step = 0; step < 20; step += 1) {
-      decreaseFontSize();
-    }
+    setFontSize(1);
     expect(useReaderSettingsStore.getState().fontSize).toBe(MIN_FONT_SIZE);
   });
 
   it('switches between the light and the dark theme', () => {
-    useReaderSettingsStore.getState().toggleTheme();
+    useReaderSettingsStore.getState().setTheme('dark');
     expect(useReaderSettingsStore.getState().theme).toBe('dark');
 
-    useReaderSettingsStore.getState().toggleTheme();
+    useReaderSettingsStore.getState().setTheme('light');
     expect(useReaderSettingsStore.getState().theme).toBe('light');
   });
 
+  it('remembers brightness and warmth', () => {
+    useReaderSettingsStore.getState().setBrightness(0.6);
+    useReaderSettingsStore.getState().setWarmth(0.4);
+
+    expect(useReaderSettingsStore.getState()).toMatchObject({ brightness: 0.6, warmth: 0.4 });
+  });
+
+  it('returns every setting to the standard ones', () => {
+    const store = useReaderSettingsStore.getState();
+    store.setFontSize(26);
+    store.setTheme('dark');
+    store.setBrightness(0.5);
+    store.setWarmth(0.8);
+
+    useReaderSettingsStore.getState().resetSettings();
+
+    expect(useReaderSettingsStore.getState()).toMatchObject(DEFAULTS);
+  });
+
   it('persists only the settings, not the actions', async () => {
-    useReaderSettingsStore.getState().toggleTheme();
+    useReaderSettingsStore.getState().setTheme('dark');
     await Promise.resolve();
 
     const stored = await AsyncStorage.getItem(READER_SETTINGS_STORAGE_KEY);
 
     expect(JSON.parse(stored ?? '{}')).toEqual({
-      state: { fontSize: DEFAULT_FONT_SIZE, theme: 'dark' },
+      state: { ...DEFAULTS, theme: 'dark' },
       version: 0,
     });
+  });
+
+  it('brings values saved by older versions back into range when it loads', async () => {
+    await AsyncStorage.setItem(
+      READER_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ state: { fontSize: 14, theme: 'dark', brightness: 5 }, version: 0 }),
+    );
+
+    await useReaderSettingsStore.persist.rehydrate();
+
+    expect(useReaderSettingsStore.getState()).toMatchObject({
+      fontSize: MIN_FONT_SIZE,
+      theme: 'dark',
+      brightness: 1,
+      warmth: DEFAULT_WARMTH,
+    });
+  });
+
+  it('keeps the brightness and the warmth inside their sliders', () => {
+    useReaderSettingsStore.getState().setBrightness(0);
+    useReaderSettingsStore.getState().setWarmth(9);
+
+    expect(useReaderSettingsStore.getState()).toMatchObject({ brightness: 0.4, warmth: 1 });
   });
 });

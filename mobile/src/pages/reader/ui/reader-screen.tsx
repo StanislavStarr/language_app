@@ -49,6 +49,9 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const goBack = useCallback(() => {
     router.back();
   }, [router]);
+  const openSettings = useCallback(() => {
+    router.push('/reader-settings');
+  }, [router]);
   const askBook = useCallback(() => {
     router.push(`/books/${book.id}/questions`);
   }, [router, book.id]);
@@ -84,9 +87,14 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
         onSelectChapter={selectChapter}
         onLookup={openLookup}
         onBack={goBack}
+        onOpenSettings={openSettings}
         onAsk={peekPosition === undefined ? askBook : undefined}
       />
-      <WordLookupSheet target={lookupTarget} onClose={closeLookup} />
+      <WordLookupSheet
+        target={lookupTarget}
+        sourceLabel={`${book.title} · глава ${String(chapterIndex + 1)}`}
+        onClose={closeLookup}
+      />
     </>
   );
 }

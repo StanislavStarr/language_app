@@ -9,6 +9,7 @@ const mockReaderViewProps: {
   onFirstVisiblePosition?: (position: number) => void;
   onAsk?: () => void;
   onBack?: () => void;
+  onOpenSettings?: () => void;
 } = {};
 
 jest.mock('@/features/save-reading-progress', () => ({
@@ -26,10 +27,12 @@ jest.mock('@/widgets/reader-view', () => ({
     onFirstVisiblePosition: (position: number) => void;
     onAsk?: () => void;
     onBack: () => void;
+    onOpenSettings: () => void;
   }) => {
     mockReaderViewProps.onFirstVisiblePosition = props.onFirstVisiblePosition;
     mockReaderViewProps.onAsk = props.onAsk;
     mockReaderViewProps.onBack = props.onBack;
+    mockReaderViewProps.onOpenSettings = props.onOpenSettings;
     return null;
   },
 }));
@@ -77,6 +80,14 @@ describe('ReaderScreen', () => {
 
     await render(<ReaderScreen book={BOOK} toc={[]} peekPosition={2} />);
     expect(mockReaderViewProps.onAsk).toBeUndefined();
+  });
+
+  it('opens the reading settings screen', async () => {
+    await render(<ReaderScreen book={BOOK} toc={[]} />);
+
+    mockReaderViewProps.onOpenSettings?.();
+
+    expect(mockPush).toHaveBeenCalledWith('/reader-settings');
   });
 
   it('goes back from the reader header', async () => {

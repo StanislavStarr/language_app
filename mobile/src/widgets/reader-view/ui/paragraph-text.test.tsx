@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
-import { readerPalette } from '../lib/reader-palette';
+import { readerPalette } from '@/features/reader-settings';
+
 import { ParagraphText } from './paragraph-text';
 
 const PARAGRAPH = { id: 7, position: 1, text: 'Alice was beginning to get very tired.' };

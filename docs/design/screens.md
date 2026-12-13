@@ -17,7 +17,7 @@
 | 06 | `6:94` | Знакомство | widgets/study-introduction | T7.9 |
 | 07 | `6:131` | Практика, подсказка 3-й попытки | widgets/study-answer | T7.9 |
 | 08 | `6:167` | Профиль | pages/profile | T7.12 |
-| 09 | `6:257` | Настройки чтения | features/reader-settings | T7.14 |
+| 09 | `6:257` | Настройки чтения | features/reader-settings, pages/reader | T7.14 |
 | 10 | `6:294` | Спросить книгу | pages/book-qa | T7.11 |
 | 11 | `17:1210` | Словарь, продолжить занятие | pages/vocabulary-home | T7.7 |
 | 12 | `17:1261` | Настройка занятия | pages/study-setup | T7.9 |

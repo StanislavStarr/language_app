@@ -1,0 +1,83 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { DEFAULT_FONT_SIZE } from '../lib/font-size';
+import { useReaderSettingsStore } from '../model/reader-settings-store';
+import { ReaderSettingsForm } from './reader-settings-form';
+
+function adjust(name: string, action: 'increment' | 'decrement') {
+  return fireEvent(screen.getByRole('adjustable', { name }), 'accessibilityAction', {
+    nativeEvent: { actionName: action },
+  });
+}
+
+describe('ReaderSettingsForm', () => {
+  afterEach(() => {
+    useReaderSettingsStore.getState().resetSettings();
+  });
+
+  it('shows the current size with its bounds and a preview that follows it', async () => {
+    await render(<ReaderSettingsForm />);
+
+    expect(screen.getByText(`Размер шрифта · ${String(DEFAULT_FONT_SIZE)}`)).toBeOnTheScreen();
+    expect(screen.getByText('A · 16')).toBeOnTheScreen();
+    expect(screen.getByText('A · 28')).toBeOnTheScreen();
+
+    await adjust('Размер шрифта', 'increment');
+
+    expect(screen.getByText(`Размер шрифта · ${String(DEFAULT_FONT_SIZE + 1)}`)).toBeOnTheScreen();
+    expect(screen.getByText(/He had one notebook/)).toHaveStyle({
+      fontSize: DEFAULT_FONT_SIZE + 1,
+    });
+  });
+
+  it('changes brightness and warmth at once in the store', async () => {
+    await render(<ReaderSettingsForm />);
+
+    await adjust('Яркость', 'decrement');
+    await adjust('Температура', 'increment');
+
+    const { brightness, warmth } = useReaderSettingsStore.getState();
+    expect(brightness).toBeLessThan(1);
+    expect(warmth).toBeGreaterThan(0);
+  });
+
+  it('shows the preview in the chosen theme, brightness and warmth', async () => {
+    await render(<ReaderSettingsForm />);
+    expect(screen.getByText(/He had one notebook/)).toHaveStyle({ color: '#292332' });
+    expect(screen.getByTestId('reader-dim')).toHaveStyle({ opacity: 0 });
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Тёмная' }));
+    await adjust('Яркость', 'decrement');
+    await adjust('Температура', 'increment');
+
+    expect(screen.getByText(/He had one notebook/)).toHaveStyle({ color: '#F2EDF8' });
+    expect(screen.getByTestId('reader-dim').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ opacity: expect.any(Number) })]),
+    );
+    expect(screen.getByTestId('reader-dim')).not.toHaveStyle({ opacity: 0 });
+    expect(screen.getByTestId('reader-warmth')).not.toHaveStyle({ opacity: 0 });
+  });
+
+  it('chooses the reading theme', async () => {
+    await render(<ReaderSettingsForm />);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Тёмная' }));
+
+    expect(useReaderSettingsStore.getState().theme).toBe('dark');
+  });
+
+  it('brings every setting back with one button', async () => {
+    await render(<ReaderSettingsForm />);
+    await adjust('Размер шрифта', 'increment');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Тёмная' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Вернуть стандартные' }));
+
+    expect(useReaderSettingsStore.getState()).toMatchObject({
+      fontSize: DEFAULT_FONT_SIZE,
+      theme: 'light',
+      brightness: 1,
+      warmth: 0,
+    });
+  });
+});

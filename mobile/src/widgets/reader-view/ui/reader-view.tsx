@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@/entities/book';
 import {
   lineHeightFor,
-  ReaderSettingsSheet,
+  readerPalette,
+  ReaderTint,
   useReaderSettingsStore,
 } from '@/features/reader-settings';
 import { useScreenReaderEnabled } from '@/shared/lib';
@@ -15,7 +16,6 @@ import { CONTROL_HEIGHT, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
-import { readerPalette } from '../lib/reader-palette';
 import { readingPercent } from '../lib/reading-percent';
 import type { TextSpan } from '../lib/selection-span';
 import { useReaderSelection } from '../model/use-reader-selection';
@@ -37,10 +37,9 @@ type Props = {
   onSelectChapter: (chapterIndex: number) => void;
   onLookup: (span: TextSpan) => void;
   onBack: () => void;
+  onOpenSettings: () => void;
   onAsk?: () => void;
 };
-
-type Sheet = 'toc' | 'settings';
 
 const HEADER_SPACE = MIN_TOUCH_TARGET + SPACING.md;
 const TOOLBAR_SPACE = CONTROL_HEIGHT + SPACING.lg + SPACING.sm;
@@ -64,11 +63,14 @@ export function ReaderView({
   onSelectChapter,
   onLookup,
   onBack,
+  onOpenSettings,
   onAsk,
 }: Props) {
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
+  const brightness = useReaderSettingsStore((state) => state.brightness);
+  const warmth = useReaderSettingsStore((state) => state.warmth);
   const theme = useReaderSettingsStore((state) => state.theme);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [tocOpen, setTocOpen] = useState(false);
   const [panelsHidden, setPanelsHidden] = useState(false);
   const screenReader = useScreenReaderEnabled();
   const panelsVisible = !panelsHidden || screenReader;
@@ -127,7 +129,7 @@ export function ReaderView({
   );
   const selectFromToc = useCallback(
     (chapterIndex: number) => {
-      setSheet(null);
+      setTocOpen(false);
       onSelectChapter(chapterIndex);
     },
     [onSelectChapter],
@@ -153,14 +155,11 @@ export function ReaderView({
     [chapter.chapter_index, toc.length, onSelectChapter],
   );
 
-  const closeSheet = useCallback(() => {
-    setSheet(null);
+  const closeToc = useCallback(() => {
+    setTocOpen(false);
   }, []);
   const openToc = useCallback(() => {
-    setSheet('toc');
-  }, []);
-  const openSettings = useCallback(() => {
-    setSheet('settings');
+    setTocOpen(true);
   }, []);
 
   return (
@@ -194,12 +193,7 @@ export function ReaderView({
             contentContainerStyle={contentStyle}
           />
           {selection !== null && selection.chapterIndex === chapterIndex ? (
-            <ReaderPanel
-              edge="bottom"
-              offset={insets.bottom}
-              visible
-              backgroundColor={palette.panelBackground}
-            >
+            <ReaderPanel edge="bottom" offset={insets.bottom} visible>
               <SelectionBar
                 selection={selection}
                 onLookup={() => {
@@ -218,23 +212,23 @@ export function ReaderView({
               <ReaderToolbar
                 palette={palette}
                 onOpenToc={openToc}
-                onOpenSettings={openSettings}
+                onOpenSettings={onOpenSettings}
                 onAsk={onAsk}
               />
             </ReaderPanel>
           )}
         </View>
+        <ReaderTint brightness={brightness} warmth={warmth} />
       </View>
-      {sheet === 'toc' ? (
+      {tocOpen ? (
         <TocSheet
           bookTitle={bookTitle}
           toc={toc}
           currentIndex={chapter.chapter_index}
           onSelect={selectFromToc}
-          onClose={closeSheet}
+          onClose={closeToc}
         />
       ) : null}
-      {sheet === 'settings' ? <ReaderSettingsSheet onClose={closeSheet} /> : null}
     </>
   );
 }

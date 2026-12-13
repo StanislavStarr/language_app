@@ -1,4 +1,3 @@
-export { ActionBar } from './action-bar';
 export type { SheetAction } from './action-sheet';
 export { ActionSheet } from './action-sheet';
 export { AppText } from './app-text';
@@ -26,6 +25,7 @@ export { Screen } from './screen';
 export { ScreenHeader } from './screen-header';
 export type { SegmentOption } from './segmented';
 export { Segmented } from './segmented';
+export { Slider } from './slider';
 export { StepHeader } from './step-header';
 export { SwipeableRow } from './swipeable-row';
 export { TextField } from './text-field';

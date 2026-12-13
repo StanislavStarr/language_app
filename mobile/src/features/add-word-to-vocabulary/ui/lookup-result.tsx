@@ -1,6 +1,7 @@
 import type { components } from '@/shared/api';
 
 import type { LookupTarget } from '../model/lookup-target';
+import { LookupCard } from './lookup-card';
 import { type CollectionPicker, LookupHit } from './lookup-hit';
 import { LookupMiss } from './lookup-miss';
 
@@ -11,6 +12,8 @@ type Props = {
   collectionPicker?: CollectionPicker;
   onCollectionCreated?: (collectionId: string) => void;
   pinned?: boolean;
+  compact?: boolean;
+  sourceLabel?: string;
   onSuggestion: (text: string) => void;
   onEdit?: () => void;
   onAdded: () => void;
@@ -24,6 +27,8 @@ export function LookupResult({
   collectionPicker,
   onCollectionCreated,
   pinned = false,
+  compact = false,
+  sourceLabel,
   onSuggestion,
   onEdit,
   onAdded,
@@ -42,33 +47,37 @@ export function LookupResult({
     );
   }
   const { lexeme } = lookup;
+  const shared = {
+    lexeme: { id: lexeme.id, text: lexeme.text, ipa: lexeme.ipa, audioUrl: lexeme.audio_url },
+    firstMeanings: lookup.meanings,
+    hasMore: lookup.has_more,
+    recommended: lookup.recommended
+      ? {
+          meaningId: lookup.recommended.meaning_id,
+          contextualTranslation: lookup.recommended.contextual_translation,
+        }
+      : null,
+    savedMeaningIds: lookup.user_meaning_ids,
+    aiLimited: lookup.ai_limited,
+    target,
+    contextSentence: lookup.context_sentence,
+    collectionIds,
+    collectionPicker,
+    onCollectionCreated,
+    onAdded,
+    onCardOpened,
+  };
+  if (compact) {
+    return <LookupCard key={lexeme.id} {...shared} sourceLabel={sourceLabel} />;
+  }
   return (
     <LookupHit
       key={lexeme.id}
-      lexeme={{ id: lexeme.id, text: lexeme.text, ipa: lexeme.ipa, audioUrl: lexeme.audio_url }}
-      firstMeanings={lookup.meanings}
-      hasMore={lookup.has_more}
-      recommended={
-        lookup.recommended
-          ? {
-              meaningId: lookup.recommended.meaning_id,
-              contextualTranslation: lookup.recommended.contextual_translation,
-            }
-          : null
-      }
-      savedMeaningIds={lookup.user_meaning_ids}
-      aiLimited={lookup.ai_limited}
-      target={target}
-      contextSentence={lookup.context_sentence}
-      collectionIds={collectionIds}
-      collectionPicker={collectionPicker}
-      onCollectionCreated={onCollectionCreated}
+      {...shared}
       pinned={pinned}
       typoSuggestion={lookup.typo_suggestion}
       onSuggestion={onSuggestion}
       onEdit={onEdit}
-      onAdded={onAdded}
-      onCardOpened={onCardOpened}
     />
   );
 }

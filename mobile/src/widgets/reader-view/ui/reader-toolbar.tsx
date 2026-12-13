@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { ReaderPalette } from '@/features/reader-settings';
 import { CONTROL_HEIGHT, SPACING, useTheme } from '@/shared/ui';
-
-import type { ReaderPalette } from '../lib/reader-palette';
 
 type Props = {
   palette: ReaderPalette;

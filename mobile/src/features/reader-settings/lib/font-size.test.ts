@@ -15,6 +15,7 @@ describe('font size', () => {
 
   it('gives the text room proportional to its size', () => {
     expect(lineHeightFor(18)).toBe(27);
+    expect(lineHeightFor(DEFAULT_FONT_SIZE)).toBe(29);
     expect(lineHeightFor(MAX_FONT_SIZE)).toBeGreaterThan(lineHeightFor(MIN_FONT_SIZE));
   });
 });

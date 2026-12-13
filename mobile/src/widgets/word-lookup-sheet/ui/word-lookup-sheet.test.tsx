@@ -94,13 +94,59 @@ describe('WordLookupSheet', () => {
     ]);
   });
 
-  it('shows the transcription, the meaning in this sentence and the other meanings', async () => {
+  it('shows the transcription, the recommended meaning and the sentence with its translation', async () => {
     installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
     await renderSheet();
 
     expect(await screen.findByText(/\/bæŋk\//)).toBeOnTheScreen();
-    expect(screen.getByText('В вашем контексте: берег')).toBeOnTheScreen();
+    expect(screen.getByText('В ЭТОМ ПРЕДЛОЖЕНИИ')).toBeOnTheScreen();
+    expect(screen.getByText(SENTENCE)).toBeOnTheScreen();
+    expect(screen.getAllByText('берег')).toHaveLength(2);
+    expect(screen.queryByText('An institution for money.')).not.toBeOnTheScreen();
+  });
+
+  it('shows the other meanings on demand and saves the one that was chosen', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+      [ADD]: { status: 201, body: { id: 'item-1' } },
+    });
+    await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Другие значения' }));
     expect(screen.getByText('An institution for money.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /банк/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить в словарь' }));
+
+    await waitFor(() => {
+      expect(backend.callsTo(ADD)).toEqual([expect.objectContaining({ meaning_id: 1 })]);
+    });
+  });
+
+  it('starts with the first meaning when nothing is recommended', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ recommended: null }) },
+      [ADD]: { status: 201, body: { id: 'item-1' } },
+    });
+    await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
+
+    await waitFor(() => {
+      expect(backend.callsTo(ADD)).toEqual([
+        expect.objectContaining({ meaning_id: 1, context_translation: null }),
+      ]);
+    });
+  });
+
+  it('tells where the word comes from', async () => {
+    installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
+    await renderScreen(
+      <WordLookupSheet target={TARGET} sourceLabel="Emma · глава 6" onClose={jest.fn()} />,
+    ).then((view) => cleanups.push(view.cleanup));
+
+    expect(await screen.findByText('Из Emma · глава 6')).toBeOnTheScreen();
   });
 
   it('adds the word with its place in the book and the chosen collection', async () => {
@@ -111,8 +157,9 @@ describe('WordLookupSheet', () => {
     });
     const { onClose } = await renderSheet();
 
+    await fireEvent.press(await screen.findByRole('button', { name: 'В тему…' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Путешествия' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Сохранить значение' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Добавить в словарь' }));
 
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -144,6 +191,7 @@ describe('WordLookupSheet', () => {
     });
     const { onClose } = await renderSheet();
 
+    await fireEvent.press(await screen.findByRole('button', { name: 'В тему…' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить тему' }));
     await fireEvent.changeText(screen.getByLabelText('Название новой темы'), 'Работа');
     await fireEvent.press(screen.getByRole('button', { name: 'Создать и сохранить' }));
@@ -172,6 +220,7 @@ describe('WordLookupSheet', () => {
     });
     const { onClose } = await renderSheet();
 
+    await fireEvent.press(await screen.findByRole('button', { name: 'В тему…' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить тему' }));
     await fireEvent.changeText(screen.getByLabelText('Название новой темы'), 'Работа');
     await fireEvent.press(screen.getByRole('button', { name: 'Создать' }));
@@ -188,6 +237,7 @@ describe('WordLookupSheet', () => {
     });
     await renderSheet();
 
+    await fireEvent.press(await screen.findByRole('button', { name: 'В тему…' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить тему' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Создать и сохранить' }));
 
@@ -197,7 +247,7 @@ describe('WordLookupSheet', () => {
   it('closes when the dimmed area is tapped', async () => {
     installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
     const { onClose } = await renderSheet();
-    await screen.findByRole('button', { name: 'Сохранить значение' });
+    await screen.findByRole('button', { name: 'Добавить в словарь' });
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Закрыть окно', includeHiddenElements: true }),
@@ -215,7 +265,7 @@ describe('WordLookupSheet', () => {
     const { queryClient, onClose } = await renderSheet();
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить в словарь' }));
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();
     });
@@ -281,6 +331,7 @@ describe('WordLookupSheet', () => {
     });
     await renderSheet();
 
+    await fireEvent.press(await screen.findByRole('button', { name: 'Другие значения' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
 
     expect(await screen.findByText('A bank of snow.')).toBeOnTheScreen();
@@ -295,6 +346,8 @@ describe('WordLookupSheet', () => {
       [LOOKUP]: { status: 200, body: lookupBody({ ai_limited: true, recommended: null }) },
     });
     await renderSheet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Другие значения' }));
 
     expect(await screen.findByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
@@ -327,14 +380,5 @@ describe('WordLookupSheet', () => {
       await screen.findByText('Сервер временно недоступен. Попробуйте через минуту.'),
     ).toBeOnTheScreen();
     expect(backend.callsTo(LOOKUP)).toHaveLength(1);
-  });
-
-  it('closes from the close button', async () => {
-    installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
-    const { onClose } = await renderSheet();
-
-    await fireEvent.press(await screen.findByRole('button', { name: 'Закрыть' }));
-
-    expect(onClose).toHaveBeenCalled();
   });
 });

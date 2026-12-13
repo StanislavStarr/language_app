@@ -1,11 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Platform } from 'react-native';
 
-import {
-  DEFAULT_FONT_SIZE,
-  FONT_SIZE_STEP,
-  useReaderSettingsStore,
-} from '@/features/reader-settings';
+import { DEFAULT_FONT_SIZE, useReaderSettingsStore } from '@/features/reader-settings';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 import { COLORS } from '@/shared/ui';
 
@@ -83,7 +79,7 @@ describe('ReaderPage', () => {
     jest.restoreAllMocks();
     mockPush.mockReset();
     mockBack.mockReset();
-    useReaderSettingsStore.setState({ fontSize: DEFAULT_FONT_SIZE, theme: 'light' });
+    useReaderSettingsStore.getState().resetSettings();
   });
 
   it('shows the first chapter of a book that was not opened before', async () => {
@@ -205,12 +201,12 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
-    await screen.findByText('«there»');
+    await screen.findByText('there');
 
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
 
-    expect(screen.queryByText('«there»')).not.toBeOnTheScreen();
+    expect(screen.queryByText('there')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
   });
 
@@ -221,7 +217,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
-    await screen.findByText('«there»');
+    await screen.findByText('there');
 
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 3, end: 3 } },
@@ -266,22 +262,31 @@ describe('ReaderPage', () => {
     expect(await screen.findByDisplayValue('A new day began.')).toBeOnTheScreen();
   });
 
-  it('changes the text size and the theme from the toolbar', async () => {
+  it('opens the reading settings from the toolbar', async () => {
     installFakeBackend(ROUTES);
     await renderReader();
-    expect(await screen.findByDisplayValue('Hello there, friend.')).toHaveStyle({
-      fontSize: DEFAULT_FONT_SIZE,
-      color: COLORS.light.text,
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Настройки чтения' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/reader-settings');
+  });
+
+  it('reads with the saved size, theme, brightness and warmth', async () => {
+    useReaderSettingsStore.setState({
+      fontSize: DEFAULT_FONT_SIZE + 2,
+      theme: 'dark',
+      brightness: 0.5,
+      warmth: 0.5,
     });
+    installFakeBackend(ROUTES);
+    await renderReader();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Настройки чтения' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Текст больше' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Тёмная тема' }));
-
-    expect(screen.getByDisplayValue('Hello there, friend.')).toHaveStyle({
-      fontSize: DEFAULT_FONT_SIZE + FONT_SIZE_STEP,
+    expect(await screen.findByDisplayValue('Hello there, friend.')).toHaveStyle({
+      fontSize: DEFAULT_FONT_SIZE + 2,
       color: COLORS.light.darkText,
     });
+    expect(screen.getByTestId('reader-dim')).toHaveStyle({ opacity: 0.35 });
+    expect(screen.getByTestId('reader-warmth')).toHaveStyle({ opacity: 0.15 });
   });
 
   it('looks a selected word up by its place in the book, only after the button is pressed', async () => {
@@ -309,7 +314,10 @@ describe('ReaderPage', () => {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
 
-    expect(await screen.findByText('«there»')).toBeOnTheScreen();
+    expect(await screen.findByText('there')).toBeOnTheScreen();
+    expect(screen.getByText('Слово или выражение')).toBeOnTheScreen();
+    expect(screen.getByText('В ЭТОМ ПРЕДЛОЖЕНИИ')).toBeOnTheScreen();
+    expect(screen.getByText('Hello there, friend.')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Найти значение' }));
@@ -334,7 +342,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 0, end: 'She said it was well-known'.length } },
     });
-    expect(await screen.findByText('«She said it was well-known»')).toBeOnTheScreen();
+    expect(await screen.findByText('She said it was well-known')).toBeOnTheScreen();
   });
 
   it('looks a selected phrase up by its place in the book and explains a refusal', async () => {
@@ -370,7 +378,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
-    await screen.findByText('«there»');
+    await screen.findByText('there');
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 3, end: 3 } },
     });
@@ -388,7 +396,7 @@ describe('ReaderPage', () => {
       });
 
     await select();
-    await screen.findByText('«there»');
+    await screen.findByText('there');
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
     expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
@@ -405,7 +413,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 0, end: 5 } },
     });
-    await screen.findByText('«Hello»');
+    await screen.findByText('Hello');
 
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', DRAG_END);

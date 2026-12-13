@@ -4,40 +4,88 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { ColorScheme } from '@/shared/ui';
 
-import { clampFontSize, DEFAULT_FONT_SIZE, FONT_SIZE_STEP } from '../lib/font-size';
+import { clampFontSize, DEFAULT_FONT_SIZE } from '../lib/font-size';
+import {
+  clampBrightness,
+  clampWarmth,
+  DEFAULT_BRIGHTNESS,
+  DEFAULT_WARMTH,
+} from '../lib/screen-tint';
 
 export const READER_SETTINGS_STORAGE_KEY = 'reader-settings';
 
 type ReaderSettings = {
   fontSize: number;
   theme: ColorScheme;
+  brightness: number;
+  warmth: number;
 };
 
 type ReaderSettingsState = ReaderSettings & {
-  increaseFontSize: () => void;
-  decreaseFontSize: () => void;
-  toggleTheme: () => void;
+  setFontSize: (fontSize: number) => void;
+  setTheme: (theme: ColorScheme) => void;
+  setBrightness: (brightness: number) => void;
+  setWarmth: (warmth: number) => void;
+  resetSettings: () => void;
+};
+
+function storedSettings(value: unknown): Partial<ReaderSettings> {
+  if (typeof value !== 'object' || value === null) {
+    return {};
+  }
+  const stored: Partial<ReaderSettings> = {};
+  if ('fontSize' in value && typeof value.fontSize === 'number') {
+    stored.fontSize = clampFontSize(value.fontSize);
+  }
+  if ('theme' in value && (value.theme === 'light' || value.theme === 'dark')) {
+    stored.theme = value.theme;
+  }
+  if ('brightness' in value && typeof value.brightness === 'number') {
+    stored.brightness = clampBrightness(value.brightness);
+  }
+  if ('warmth' in value && typeof value.warmth === 'number') {
+    stored.warmth = clampWarmth(value.warmth);
+  }
+  return stored;
+}
+
+const DEFAULT_SETTINGS: ReaderSettings = {
+  fontSize: DEFAULT_FONT_SIZE,
+  theme: 'light',
+  brightness: DEFAULT_BRIGHTNESS,
+  warmth: DEFAULT_WARMTH,
 };
 
 export const useReaderSettingsStore = create<ReaderSettingsState>()(
   persist(
     (set) => ({
-      fontSize: DEFAULT_FONT_SIZE,
-      theme: 'light',
-      increaseFontSize: () => {
-        set((state) => ({ fontSize: clampFontSize(state.fontSize + FONT_SIZE_STEP) }));
+      ...DEFAULT_SETTINGS,
+      setFontSize: (fontSize) => {
+        set({ fontSize: clampFontSize(fontSize) });
       },
-      decreaseFontSize: () => {
-        set((state) => ({ fontSize: clampFontSize(state.fontSize - FONT_SIZE_STEP) }));
+      setTheme: (theme) => {
+        set({ theme });
       },
-      toggleTheme: () => {
-        set((state) => ({ theme: state.theme === 'light' ? 'dark' : 'light' }));
+      setBrightness: (brightness) => {
+        set({ brightness: clampBrightness(brightness) });
+      },
+      setWarmth: (warmth) => {
+        set({ warmth: clampWarmth(warmth) });
+      },
+      resetSettings: () => {
+        set(DEFAULT_SETTINGS);
       },
     }),
     {
       name: READER_SETTINGS_STORAGE_KEY,
+      merge: (persisted, current) => ({ ...current, ...storedSettings(persisted) }),
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontSize, theme }): ReaderSettings => ({ fontSize, theme }),
+      partialize: ({ fontSize, theme, brightness, warmth }): ReaderSettings => ({
+        fontSize,
+        theme,
+        brightness,
+        warmth,
+      }),
     },
   ),
 );
