@@ -21,6 +21,7 @@ export type Colors = {
   reader: string;
   dark: string;
   darkText: string;
+  darkMuted: string;
 };
 
 export const COLORS: Record<ColorScheme, Colors> = {
@@ -45,6 +46,7 @@ export const COLORS: Record<ColorScheme, Colors> = {
     reader: '#FFFCF7',
     dark: '#25212C',
     darkText: '#F2EDF8',
+    darkMuted: '#B7AEC4',
   },
   dark: {
     background: '#0B0F19',
@@ -67,5 +69,6 @@ export const COLORS: Record<ColorScheme, Colors> = {
     reader: '#0B0F19',
     dark: '#25212C',
     darkText: '#F2EDF8',
+    darkMuted: '#B7AEC4',
   },
 };

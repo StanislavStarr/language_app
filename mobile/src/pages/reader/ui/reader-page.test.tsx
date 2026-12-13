@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import {
   DEFAULT_FONT_SIZE,
@@ -12,10 +12,11 @@ import { COLORS } from '@/shared/ui';
 import { ReaderPage } from './reader-page';
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: mockBack }),
 }));
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 
 const BOOK = {
   id: 'b1',
@@ -80,6 +81,8 @@ describe('ReaderPage', () => {
       cleanup();
     });
     jest.restoreAllMocks();
+    mockPush.mockReset();
+    mockBack.mockReset();
     useReaderSettingsStore.setState({ fontSize: DEFAULT_FONT_SIZE, theme: 'light' });
   });
 
@@ -124,11 +127,11 @@ describe('ReaderPage', () => {
     expect(backend.callsTo('PUT /api/v1/books/b1/progress')).toHaveLength(0);
   });
 
-  it('puts the question button next to the contents and the settings', async () => {
+  it('puts the question button into the toolbar with the contents and the settings', async () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Спросить' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Спросить книгу' }));
 
     expect(mockPush).toHaveBeenCalledWith('/books/b1/questions');
   });
@@ -138,7 +141,107 @@ describe('ReaderPage', () => {
     await renderReader(3);
 
     await screen.findByDisplayValue('The end.');
-    expect(screen.queryByRole('button', { name: 'Спросить' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Спросить книгу' })).toBeNull();
+  });
+
+  it('shows the title of the book and how far the reader got, and goes back', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/books/b1': { status: 200, body: { ...BOOK, paragraph_position: 3 } },
+    });
+    await renderReader();
+
+    await screen.findByDisplayValue('The end.');
+    expect(screen.getByText('Emma')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Прочитано 75%')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Назад' }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the panels on a tap on the text and brings them back on the next one', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+    expect(screen.queryByRole('button', { name: 'Оглавление' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Назад' })).not.toBeOnTheScreen();
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('keeps the panels for a screen reader that cannot tap the text', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+
+    expect(await screen.findByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('does not switch the panels while the finger scrolls', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', DRAG_END);
+
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('only removes the selection on a tap and keeps the panels as they were', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 6, end: 11 } },
+    });
+    await screen.findByText('«there»');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+
+    expect(screen.queryByText('«there»')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('treats the tap that collapsed the selection as the one that removed it', async () => {
+    installFakeBackend(ROUTES);
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 6, end: 11 } },
+    });
+    await screen.findByText('«there»');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 3, end: 3 } },
+    });
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('marks the chapter that is being read in the contents', async () => {
+    installFakeBackend(ROUTES);
+    await renderReader();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Оглавление' }));
+
+    expect(await screen.findByText('Читаешь')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /Chapter One/, selected: true })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByText('Читаешь')).not.toBeOnTheScreen();
   });
 
   it('moves to the next and the previous chapter', async () => {
@@ -171,13 +274,13 @@ describe('ReaderPage', () => {
       color: COLORS.light.text,
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Настройки' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Настройки чтения' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Текст больше' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Тёмная тема' }));
 
     expect(screen.getByDisplayValue('Hello there, friend.')).toHaveStyle({
       fontSize: DEFAULT_FONT_SIZE + FONT_SIZE_STEP,
-      color: COLORS.dark.text,
+      color: COLORS.light.darkText,
     });
   });
 

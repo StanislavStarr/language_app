@@ -1,8 +1,8 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
-import { AskBookButton } from '@/features/ask-book';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
 import { getErrorMessage } from '@/shared/api';
@@ -27,6 +27,7 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const [chapterIndex, setChapterIndex] = useState(startChapter);
   const [navigated, setNavigated] = useState(false);
   const chapter = useChapter(book.id, chapterIndex);
+  const router = useRouter();
   const settingsReady = useReaderSettingsHydrated();
   const reportPosition = useReadingProgress(book.id, startPosition);
   const [lookupTarget, setLookupTarget] = useState<BookTarget | null>(null);
@@ -45,6 +46,12 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
       trackEvent('book_opened', { book_id: book.id });
     }
   }, [book.id, peekPosition]);
+  const goBack = useCallback(() => {
+    router.back();
+  }, [router]);
+  const askBook = useCallback(() => {
+    router.push(`/books/${book.id}/questions`);
+  }, [router, book.id]);
   const selectChapter = useCallback((index: number) => {
     setNavigated(true);
     setChapterIndex(index);
@@ -68,13 +75,16 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   return (
     <>
       <ReaderView
+        bookTitle={book.title}
+        paragraphCount={book.paragraph_count}
         chapter={chapter.data}
         toc={toc}
         initialPosition={navigated ? null : startPosition}
         onFirstVisiblePosition={peekPosition === undefined ? reportPosition : ignorePosition}
         onSelectChapter={selectChapter}
         onLookup={openLookup}
-        toolbarAction={peekPosition === undefined ? <AskBookButton bookId={book.id} /> : undefined}
+        onBack={goBack}
+        onAsk={peekPosition === undefined ? askBook : undefined}
       />
       <WordLookupSheet target={lookupTarget} onClose={closeLookup} />
     </>

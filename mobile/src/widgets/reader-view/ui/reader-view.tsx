@@ -1,44 +1,50 @@
 import { FlashList, type ViewToken } from '@shopify/flash-list';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
-import {
-  type GestureResponderEvent,
-  StyleSheet,
-  Text,
-  type TextInputInstance,
-  View,
-} from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@/entities/book';
 import {
   lineHeightFor,
-  ReaderSettingsBar,
+  ReaderSettingsSheet,
   useReaderSettingsStore,
 } from '@/features/reader-settings';
-import { Button, COLORS, SchemeOverrideProvider, SPACING, useTheme } from '@/shared/ui';
+import { useScreenReaderEnabled } from '@/shared/lib';
+import { CONTROL_HEIGHT, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
-import { isTap, type TouchPoint } from '../lib/is-tap';
-import type { ParagraphSelection, TextSpan } from '../lib/selection-span';
+import { readerPalette } from '../lib/reader-palette';
+import { readingPercent } from '../lib/reading-percent';
+import type { TextSpan } from '../lib/selection-span';
+import { useReaderSelection } from '../model/use-reader-selection';
 import { ChapterFooter } from './chapter-footer';
 import { ParagraphText } from './paragraph-text';
+import { ReaderHeader } from './reader-header';
+import { ReaderPanel } from './reader-panel';
+import { ReaderToolbar } from './reader-toolbar';
 import { SelectionBar } from './selection-bar';
 import { TocSheet } from './toc-sheet';
 
 type Props = {
+  bookTitle: string;
+  paragraphCount: number;
   chapter: Chapter;
   toc: readonly TocEntry[];
   initialPosition: number | null;
   onFirstVisiblePosition: (position: number) => void;
   onSelectChapter: (chapterIndex: number) => void;
   onLookup: (span: TextSpan) => void;
-  toolbarAction?: ReactNode;
+  onBack: () => void;
+  onAsk?: () => void;
 };
 
-const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 1 };
+type Sheet = 'toc' | 'settings';
 
-type ActiveSelection = ParagraphSelection & { chapterIndex: number };
+const HEADER_SPACE = MIN_TOUCH_TARGET + SPACING.md;
+const TOOLBAR_SPACE = CONTROL_HEIGHT + SPACING.lg + SPACING.sm;
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 1 };
 
 function paragraphKey(paragraph: Paragraph): string {
   return String(paragraph.id);
@@ -49,74 +55,51 @@ function ParagraphGap() {
 }
 
 export function ReaderView({
+  bookTitle,
+  paragraphCount,
   chapter,
   toc,
   initialPosition,
   onFirstVisiblePosition,
   onSelectChapter,
   onLookup,
-  toolbarAction,
+  onBack,
+  onAsk,
 }: Props) {
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
   const theme = useReaderSettingsStore((state) => state.theme);
-  const [tocOpen, setTocOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [selection, setSelection] = useState<ActiveSelection | null>(null);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [panelsHidden, setPanelsHidden] = useState(false);
+  const screenReader = useScreenReaderEnabled();
+  const panelsVisible = !panelsHidden || screenReader;
+  const [percent, setPercent] = useState(() =>
+    readingPercent(initialPosition ?? 0, paragraphCount),
+  );
   const { typography } = useTheme();
-  const colors = COLORS[theme];
+  const palette = readerPalette(theme);
+  const insets = useSafeAreaInsets();
+  const contentStyle = useMemo(
+    () => ({
+      paddingHorizontal: SPACING.s20,
+      paddingTop: HEADER_SPACE,
+      paddingBottom: TOOLBAR_SPACE,
+    }),
+    [],
+  );
+  const frameStyle = useMemo(
+    () => [styles.reader, { paddingTop: insets.top, paddingBottom: insets.bottom }],
+    [insets.top, insets.bottom],
+  );
   const lineHeight = lineHeightFor(fontSize);
   const initialIndex =
     initialPosition === null ? 0 : paragraphIndexAt(chapter.paragraphs, initialPosition);
 
-  const inputs = useRef(new Map<number, TextInputInstance>());
-  const activeParagraphId = useRef<number | null>(null);
   const chapterIndex = chapter.chapter_index;
-  const registerInput = useCallback((paragraphId: number, input: TextInputInstance | null) => {
-    if (input === null) {
-      inputs.current.delete(paragraphId);
-    } else {
-      inputs.current.set(paragraphId, input);
-    }
+  const togglePanels = useCallback(() => {
+    setPanelsHidden((hidden) => !hidden);
   }, []);
-  const changeSelection = useCallback(
-    (paragraphId: number, next: ParagraphSelection | null) => {
-      if (next !== null) {
-        activeParagraphId.current = paragraphId;
-      }
-      setSelection((current) => {
-        if (next !== null) {
-          return { ...next, chapterIndex };
-        }
-        return current?.span.paragraphId === paragraphId ? null : current;
-      });
-    },
-    [chapterIndex],
-  );
-  const clearSelection = useCallback(() => {
-    if (activeParagraphId.current !== null) {
-      inputs.current.get(activeParagraphId.current)?.setSelection(0, 0);
-      activeParagraphId.current = null;
-    }
-    setSelection(null);
-  }, []);
-  const touchStart = useRef<TouchPoint | null>(null);
-  const rememberTouch = useCallback(({ nativeEvent }: GestureResponderEvent) => {
-    touchStart.current = {
-      x: nativeEvent.pageX,
-      y: nativeEvent.pageY,
-      timestamp: nativeEvent.timestamp,
-    };
-  }, []);
-  const clearSelectionOnTap = useCallback(
-    ({ nativeEvent }: GestureResponderEvent) => {
-      const start = touchStart.current;
-      const end = { x: nativeEvent.pageX, y: nativeEvent.pageY, timestamp: nativeEvent.timestamp };
-      if (start !== null && isTap(start, end)) {
-        clearSelection();
-      }
-    },
-    [clearSelection],
-  );
+  const { selection, registerInput, changeSelection, clearSelection, rememberTouch, handleTap } =
+    useReaderSelection(chapterIndex, togglePanels);
   const renderParagraph = useCallback(
     ({ item }: { item: Paragraph }) => (
       <ParagraphText
@@ -124,12 +107,12 @@ export function ReaderView({
         paragraph={item}
         fontSize={fontSize}
         lineHeight={lineHeight}
-        colors={colors}
+        palette={palette}
         onSelectionChange={changeSelection}
         registerInput={registerInput}
       />
     ),
-    [fontSize, lineHeight, colors, changeSelection, registerInput],
+    [fontSize, lineHeight, palette, changeSelection, registerInput],
   );
   const restoreGuard = useMemo(() => createRestoreGuard(initialPosition), [initialPosition]);
   const handleViewableChange = useCallback(
@@ -137,13 +120,14 @@ export function ReaderView({
       const position = firstVisiblePosition(viewableItems);
       if (position !== null && restoreGuard.accepts(position)) {
         onFirstVisiblePosition(position);
+        setPercent(readingPercent(position, paragraphCount));
       }
     },
-    [onFirstVisiblePosition, restoreGuard],
+    [onFirstVisiblePosition, restoreGuard, paragraphCount],
   );
   const selectFromToc = useCallback(
     (chapterIndex: number) => {
-      setTocOpen(false);
+      setSheet(null);
       onSelectChapter(chapterIndex);
     },
     [onSelectChapter],
@@ -151,12 +135,12 @@ export function ReaderView({
   const header = useMemo(
     () => (
       <View style={styles.title}>
-        <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" style={[typography.title, { color: palette.text }]}>
           {chapter.title}
         </Text>
       </View>
     ),
-    [chapter.title, typography.title, colors.text],
+    [chapter.title, typography.title, palette.text],
   );
   const footer = useMemo(
     () => (
@@ -169,73 +153,95 @@ export function ReaderView({
     [chapter.chapter_index, toc.length, onSelectChapter],
   );
 
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+  }, []);
+  const openToc = useCallback(() => {
+    setSheet('toc');
+  }, []);
+  const openSettings = useCallback(() => {
+    setSheet('settings');
+  }, []);
+
   return (
-    <SchemeOverrideProvider value={theme}>
+    <>
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-      <View style={[styles.reader, { backgroundColor: colors.background }]}>
-        <View style={styles.toolbar}>
-          <View style={styles.toolbarRow}>
-            <Button
-              label="Оглавление"
-              variant="secondary"
-              onPress={() => {
-                setTocOpen(true);
-              }}
-            />
-            <Button
-              label={settingsOpen ? 'Скрыть настройки' : 'Настройки'}
-              variant="secondary"
-              onPress={() => {
-                setSettingsOpen((open) => !open);
-              }}
-            />
-            {toolbarAction}
-          </View>
-          {settingsOpen ? <ReaderSettingsBar /> : null}
-        </View>
-        <FlashList
-          key={chapter.chapter_index}
-          data={chapter.paragraphs}
-          keyExtractor={paragraphKey}
-          renderItem={renderParagraph}
-          extraData={renderParagraph}
-          initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
-          viewabilityConfig={VIEWABILITY_CONFIG}
-          onViewableItemsChanged={handleViewableChange}
-          onTouchStart={rememberTouch}
-          onTouchEnd={clearSelectionOnTap}
-          onScrollBeginDrag={clearSelection}
-          ItemSeparatorComponent={ParagraphGap}
-          ListHeaderComponent={header}
-          ListFooterComponent={footer}
-        />
-        {selection !== null && selection.chapterIndex === chapterIndex ? (
-          <SelectionBar
-            selection={selection}
-            onLookup={() => {
-              onLookup(selection.span);
-              clearSelection();
-            }}
+      <View style={[styles.root, { backgroundColor: palette.background }]}>
+        <View style={frameStyle}>
+          <ReaderPanel
+            edge="top"
+            offset={insets.top}
+            visible={panelsVisible}
+            backgroundColor={palette.panelBackground}
+          >
+            <ReaderHeader title={bookTitle} percent={percent} palette={palette} onBack={onBack} />
+          </ReaderPanel>
+          <FlashList
+            key={chapter.chapter_index}
+            data={chapter.paragraphs}
+            keyExtractor={paragraphKey}
+            renderItem={renderParagraph}
+            extraData={renderParagraph}
+            initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
+            viewabilityConfig={VIEWABILITY_CONFIG}
+            onViewableItemsChanged={handleViewableChange}
+            onTouchStart={rememberTouch}
+            onTouchEnd={handleTap}
+            onScrollBeginDrag={clearSelection}
+            ItemSeparatorComponent={ParagraphGap}
+            ListHeaderComponent={header}
+            ListFooterComponent={footer}
+            contentContainerStyle={contentStyle}
           />
-        ) : null}
+          {selection !== null && selection.chapterIndex === chapterIndex ? (
+            <ReaderPanel
+              edge="bottom"
+              offset={insets.bottom}
+              visible
+              backgroundColor={palette.panelBackground}
+            >
+              <SelectionBar
+                selection={selection}
+                onLookup={() => {
+                  onLookup(selection.span);
+                  clearSelection();
+                }}
+              />
+            </ReaderPanel>
+          ) : (
+            <ReaderPanel
+              edge="bottom"
+              offset={insets.bottom}
+              visible={panelsVisible}
+              backgroundColor={palette.panelBackground}
+            >
+              <ReaderToolbar
+                palette={palette}
+                onOpenToc={openToc}
+                onOpenSettings={openSettings}
+                onAsk={onAsk}
+              />
+            </ReaderPanel>
+          )}
+        </View>
+      </View>
+      {sheet === 'toc' ? (
         <TocSheet
-          visible={tocOpen}
+          bookTitle={bookTitle}
           toc={toc}
           currentIndex={chapter.chapter_index}
           onSelect={selectFromToc}
-          onClose={() => {
-            setTocOpen(false);
-          }}
+          onClose={closeSheet}
         />
-      </View>
-    </SchemeOverrideProvider>
+      ) : null}
+      {sheet === 'settings' ? <ReaderSettingsSheet onClose={closeSheet} /> : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  reader: { flex: 1, padding: SPACING.md },
-  toolbar: { gap: SPACING.sm, paddingBottom: SPACING.sm },
-  toolbarRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  root: { flex: 1 },
+  reader: { flex: 1 },
   title: { paddingBottom: SPACING.md },
   gap: { height: SPACING.md },
 });

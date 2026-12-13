@@ -25,3 +25,4 @@ export {
   trackEvent,
 } from './track-event';
 export { useReduceMotion } from './use-reduce-motion';
+export { useScreenReaderEnabled } from './use-screen-reader-enabled';

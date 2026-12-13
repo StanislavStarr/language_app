@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
-import { COLORS } from '@/shared/ui';
-
+import { readerPalette } from '../lib/reader-palette';
 import { ParagraphText } from './paragraph-text';
 
 const PARAGRAPH = { id: 7, position: 1, text: 'Alice was beginning to get very tired.' };
@@ -13,7 +12,7 @@ async function renderParagraph(onSelectionChange = jest.fn()) {
       paragraph={PARAGRAPH}
       fontSize={18}
       lineHeight={28}
-      colors={COLORS.light}
+      palette={readerPalette('light')}
       onSelectionChange={onSelectionChange}
       registerInput={jest.fn()}
     />,

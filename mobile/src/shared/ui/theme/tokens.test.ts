@@ -24,6 +24,7 @@ describe('design tokens', () => {
       reader: '#FFFCF7',
       dark: '#25212C',
       darkText: '#F2EDF8',
+      darkMuted: '#B7AEC4',
     });
   });
 

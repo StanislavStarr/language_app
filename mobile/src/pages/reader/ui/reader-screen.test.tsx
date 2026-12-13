@@ -3,9 +3,12 @@ import { render } from '@testing-library/react-native';
 import { ReaderScreen } from './reader-screen';
 
 const mockSchedule = jest.fn();
+const mockBack = jest.fn();
+const mockPush = jest.fn();
 const mockReaderViewProps: {
   onFirstVisiblePosition?: (position: number) => void;
-  toolbarAction?: unknown;
+  onAsk?: () => void;
+  onBack?: () => void;
 } = {};
 
 jest.mock('@/features/save-reading-progress', () => ({
@@ -21,14 +24,18 @@ jest.mock('@/entities/book', () => ({
 jest.mock('@/widgets/reader-view', () => ({
   ReaderView: (props: {
     onFirstVisiblePosition: (position: number) => void;
-    toolbarAction?: unknown;
+    onAsk?: () => void;
+    onBack: () => void;
   }) => {
     mockReaderViewProps.onFirstVisiblePosition = props.onFirstVisiblePosition;
-    mockReaderViewProps.toolbarAction = props.toolbarAction;
+    mockReaderViewProps.onAsk = props.onAsk;
+    mockReaderViewProps.onBack = props.onBack;
     return null;
   },
 }));
-jest.mock('@/features/ask-book', () => ({ AskBookButton: () => null }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: mockPush }),
+}));
 jest.mock('@/widgets/word-lookup-sheet', () => ({ WordLookupSheet: () => null }));
 
 const BOOK = {
@@ -50,6 +57,8 @@ const BOOK = {
 describe('ReaderScreen', () => {
   beforeEach(() => {
     mockSchedule.mockReset();
+    mockBack.mockReset();
+    mockPush.mockReset();
   });
 
   it('reports the first visible paragraph while reading', async () => {
@@ -60,12 +69,22 @@ describe('ReaderScreen', () => {
     expect(mockSchedule).toHaveBeenCalledWith(7);
   });
 
-  it('offers the question button in the toolbar only while reading', async () => {
+  it('offers the question screen in the toolbar only while reading', async () => {
     await render(<ReaderScreen book={BOOK} toc={[]} />);
-    expect(mockReaderViewProps.toolbarAction).toBeTruthy();
+    expect(mockReaderViewProps.onAsk).toBeTruthy();
+    mockReaderViewProps.onAsk?.();
+    expect(mockPush).toHaveBeenCalledWith('/books/b1/questions');
 
     await render(<ReaderScreen book={BOOK} toc={[]} peekPosition={2} />);
-    expect(mockReaderViewProps.toolbarAction).toBeUndefined();
+    expect(mockReaderViewProps.onAsk).toBeUndefined();
+  });
+
+  it('goes back from the reader header', async () => {
+    await render(<ReaderScreen book={BOOK} toc={[]} />);
+
+    mockReaderViewProps.onBack?.();
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('never reports a position when a source is only being looked at', async () => {

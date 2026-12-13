@@ -4,7 +4,6 @@ import { isOnboardingCompleted, useCurrentUser } from '@/entities/user';
 import { useTheme } from '@/shared/ui';
 
 import { stackScreenOptions } from './navigation-options';
-import { readerScreenOptions } from './reader-screen-options';
 import { seriesEditorTitle } from './series-editor-title';
 
 export function RootNavigator() {
@@ -28,10 +27,7 @@ export function RootNavigator() {
           name="add-word"
           options={{ headerShown: true, title: 'Добавить слово', headerBackTitle: 'Словарь' }}
         />
-        <Stack.Screen
-          name="books/[bookId]/read"
-          options={({ route }) => readerScreenOptions(route.params)}
-        />
+        <Stack.Screen name="books/[bookId]/read" options={{ headerShown: false }} />
         <Stack.Screen
           name="books/[bookId]/questions"
           options={{ headerShown: true, title: 'Вопросы к книге', headerBackTitle: 'Чтение' }}

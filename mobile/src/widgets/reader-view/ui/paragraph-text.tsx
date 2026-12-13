@@ -8,15 +8,16 @@ import {
 } from 'react-native';
 
 import type { Paragraph } from '@/entities/book';
-import type { Colors } from '@/shared/ui';
+import { useTheme } from '@/shared/ui';
 
+import type { ReaderPalette } from '../lib/reader-palette';
 import { type ParagraphSelection, selectionToSpan } from '../lib/selection-span';
 
 type Props = {
   paragraph: Paragraph;
   fontSize: number;
   lineHeight: number;
-  colors: Colors;
+  palette: ReaderPalette;
   onSelectionChange: (paragraphId: number, selection: ParagraphSelection | null) => void;
   registerInput: (paragraphId: number, input: TextInputInstance | null) => void;
 };
@@ -27,10 +28,11 @@ function ParagraphTextView({
   paragraph,
   fontSize,
   lineHeight,
-  colors,
+  palette,
   onSelectionChange,
   registerInput,
 }: Props) {
+  const { typography } = useTheme();
   const handleSelectionChange = useCallback(
     ({ nativeEvent }: TextInputSelectionChangeEvent) => {
       const { start, end } = nativeEvent.selection;
@@ -60,10 +62,13 @@ function ParagraphTextView({
       contextMenuHidden={Platform.OS !== 'android'}
       autoCorrect={false}
       spellCheck={false}
-      selectionColor={colors.primary}
+      selectionColor={palette.accent}
       accessibilityHint="Выделите слово или выражение, чтобы увидеть значение"
       onSelectionChange={handleSelectionChange}
-      style={[styles.paragraph, { color: colors.text, fontSize, lineHeight }]}
+      style={[
+        styles.paragraph,
+        { color: palette.text, fontFamily: typography.reader.fontFamily, fontSize, lineHeight },
+      ]}
     />
   );
 }
