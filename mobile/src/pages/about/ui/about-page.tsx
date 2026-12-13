@@ -47,19 +47,21 @@ export function AboutPage() {
           }}
         />
       </Card>
-      <Card>
-        <AppText variant="title">Демонстрационные книги</AppText>
-        <AppText variant="caption" tone="muted">
-          В общественном достоянии. Источник — Project Gutenberg.
-        </AppText>
-        <Button
-          label="Project Gutenberg"
-          variant="secondary"
-          onPress={() => {
-            open(GUTENBERG_URL);
-          }}
-        />
-      </Card>
+      {__DEV__ ? (
+        <Card>
+          <AppText variant="title">Демонстрационные книги</AppText>
+          <AppText variant="caption" tone="muted">
+            В общественном достоянии. Источник — Project Gutenberg.
+          </AppText>
+          <Button
+            label="Project Gutenberg"
+            variant="secondary"
+            onPress={() => {
+              open(GUTENBERG_URL);
+            }}
+          />
+        </Card>
+      ) : null}
       <Card>
         <AppText variant="title">Приватность</AppText>
         <AppText variant="caption" tone="muted">
