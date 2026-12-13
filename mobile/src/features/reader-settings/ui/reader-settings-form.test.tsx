@@ -58,6 +58,19 @@ describe('ReaderSettingsForm', () => {
     expect(screen.getByTestId('reader-warmth')).not.toHaveStyle({ opacity: 0 });
   });
 
+  it('switches off keeping the screen on while reading', async () => {
+    await render(<ReaderSettingsForm />);
+    expect(screen.getByRole('switch', { name: 'Не отключать экран при чтении' })).toBeChecked();
+
+    await fireEvent(
+      screen.getByRole('switch', { name: 'Не отключать экран при чтении' }),
+      'valueChange',
+      false,
+    );
+
+    expect(useReaderSettingsStore.getState().keepAwake).toBe(false);
+  });
+
   it('chooses the reading theme', async () => {
     await render(<ReaderSettingsForm />);
 

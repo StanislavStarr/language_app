@@ -19,6 +19,7 @@ type ReaderSettings = {
   theme: ColorScheme;
   brightness: number;
   warmth: number;
+  keepAwake: boolean;
 };
 
 type ReaderSettingsState = ReaderSettings & {
@@ -26,6 +27,7 @@ type ReaderSettingsState = ReaderSettings & {
   setTheme: (theme: ColorScheme) => void;
   setBrightness: (brightness: number) => void;
   setWarmth: (warmth: number) => void;
+  setKeepAwake: (keepAwake: boolean) => void;
   resetSettings: () => void;
 };
 
@@ -46,6 +48,9 @@ function storedSettings(value: unknown): Partial<ReaderSettings> {
   if ('warmth' in value && typeof value.warmth === 'number') {
     stored.warmth = clampWarmth(value.warmth);
   }
+  if ('keepAwake' in value && typeof value.keepAwake === 'boolean') {
+    stored.keepAwake = value.keepAwake;
+  }
   return stored;
 }
 
@@ -54,6 +59,7 @@ const DEFAULT_SETTINGS: ReaderSettings = {
   theme: 'light',
   brightness: DEFAULT_BRIGHTNESS,
   warmth: DEFAULT_WARMTH,
+  keepAwake: true,
 };
 
 export const useReaderSettingsStore = create<ReaderSettingsState>()(
@@ -72,6 +78,9 @@ export const useReaderSettingsStore = create<ReaderSettingsState>()(
       setWarmth: (warmth) => {
         set({ warmth: clampWarmth(warmth) });
       },
+      setKeepAwake: (keepAwake) => {
+        set({ keepAwake });
+      },
       resetSettings: () => {
         set(DEFAULT_SETTINGS);
       },
@@ -80,11 +89,12 @@ export const useReaderSettingsStore = create<ReaderSettingsState>()(
       name: READER_SETTINGS_STORAGE_KEY,
       merge: (persisted, current) => ({ ...current, ...storedSettings(persisted) }),
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontSize, theme, brightness, warmth }): ReaderSettings => ({
+      partialize: ({ fontSize, theme, brightness, warmth, keepAwake }): ReaderSettings => ({
         fontSize,
         theme,
         brightness,
         warmth,
+        keepAwake,
       }),
     },
   ),

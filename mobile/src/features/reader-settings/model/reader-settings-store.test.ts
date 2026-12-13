@@ -9,6 +9,7 @@ const DEFAULTS = {
   theme: 'light',
   brightness: DEFAULT_BRIGHTNESS,
   warmth: DEFAULT_WARMTH,
+  keepAwake: true,
 } as const;
 
 describe('reader settings store', () => {
@@ -43,6 +44,14 @@ describe('reader settings store', () => {
     useReaderSettingsStore.getState().setWarmth(0.4);
 
     expect(useReaderSettingsStore.getState()).toMatchObject({ brightness: 0.6, warmth: 0.4 });
+  });
+
+  it('keeps the screen awake while reading unless it is switched off', () => {
+    expect(useReaderSettingsStore.getState().keepAwake).toBe(true);
+
+    useReaderSettingsStore.getState().setKeepAwake(false);
+
+    expect(useReaderSettingsStore.getState().keepAwake).toBe(false);
   });
 
   it('returns every setting to the standard ones', () => {

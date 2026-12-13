@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { useKeepAwake } from 'expo-keep-awake';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 import { DEFAULT_FONT_SIZE, useReaderSettingsStore } from '@/features/reader-settings';
@@ -73,6 +74,7 @@ async function renderReader(peekPosition?: number) {
 
 describe('ReaderPage', () => {
   afterEach(() => {
+    jest.mocked(useKeepAwake).mockClear();
     cleanups.splice(0).forEach((cleanup) => {
       cleanup();
     });
@@ -260,6 +262,25 @@ describe('ReaderPage', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Chapter Two' }));
 
     expect(await screen.findByDisplayValue('A new day began.')).toBeOnTheScreen();
+  });
+
+  it('keeps the screen on while reading', async () => {
+    installFakeBackend(ROUTES);
+    await renderReader();
+
+    await screen.findByDisplayValue('Hello there, friend.');
+
+    expect(useKeepAwake).toHaveBeenCalled();
+  });
+
+  it('lets the screen sleep when keeping it on is switched off', async () => {
+    useReaderSettingsStore.setState({ keepAwake: false });
+    installFakeBackend(ROUTES);
+    await renderReader();
+
+    await screen.findByDisplayValue('Hello there, friend.');
+
+    expect(useKeepAwake).not.toHaveBeenCalled();
   });
 
   it('opens the reading settings from the toolbar', async () => {

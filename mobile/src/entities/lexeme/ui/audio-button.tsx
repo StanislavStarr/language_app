@@ -26,14 +26,16 @@ function PlayableAudioButton({
   const player = useAudioPlayer(url);
 
   const play = () => {
-    player
-      .seekTo(0)
-      .then(() => {
-        player.play();
-      })
-      .catch((error: unknown) => {
-        reportUnexpectedError('audio playback failed', error);
-      });
+    try {
+      if (player.currentTime > 0) {
+        void player.seekTo(0).catch((error: unknown) => {
+          reportUnexpectedError('audio rewind failed', error);
+        });
+      }
+      player.play();
+    } catch (error: unknown) {
+      reportUnexpectedError('audio playback failed', error);
+    }
   };
 
   if (compact) {

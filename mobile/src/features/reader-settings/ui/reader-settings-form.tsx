@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import {
   AppText,
@@ -60,6 +60,8 @@ export function ReaderSettingsForm() {
   const setTheme = useReaderSettingsStore((state) => state.setTheme);
   const setBrightness = useReaderSettingsStore((state) => state.setBrightness);
   const setWarmth = useReaderSettingsStore((state) => state.setWarmth);
+  const keepAwake = useReaderSettingsStore((state) => state.keepAwake);
+  const setKeepAwake = useReaderSettingsStore((state) => state.setKeepAwake);
   const resetSettings = useReaderSettingsStore((state) => state.resetSettings);
 
   return (
@@ -88,6 +90,19 @@ export function ReaderSettingsForm() {
       <SliderCard title="Температура" minLabel="Нейтральнее" maxLabel="Теплее">
         <Slider label="Температура" value={warmth} {...WARMTH_RANGE} onChange={setWarmth} />
       </SliderCard>
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabel}>
+            <AppText variant="title">Не отключать экран при чтении</AppText>
+          </View>
+          <Switch
+            accessibilityLabel="Не отключать экран при чтении"
+            value={keepAwake}
+            onValueChange={setKeepAwake}
+            trackColor={{ false: colors.disabled, true: colors.primary }}
+          />
+        </View>
+      </Card>
       <Segmented title="Тема чтения" options={THEME_OPTIONS} value={theme} onChange={setTheme} />
       <View
         style={[
@@ -127,6 +142,8 @@ export function ReaderSettingsForm() {
 }
 
 const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  switchLabel: { flex: 1 },
   bounds: { flexDirection: 'row', justifyContent: 'space-between' },
   preview: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   previewContent: { padding: SPACING.md, gap: SPACING.sm },

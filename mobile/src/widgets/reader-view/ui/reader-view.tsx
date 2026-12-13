@@ -20,6 +20,7 @@ import { readingPercent } from '../lib/reading-percent';
 import type { TextSpan } from '../lib/selection-span';
 import { useReaderSelection } from '../model/use-reader-selection';
 import { ChapterFooter } from './chapter-footer';
+import { KeepScreenAwake } from './keep-screen-awake';
 import { ParagraphText } from './paragraph-text';
 import { ReaderHeader } from './reader-header';
 import { ReaderPanel } from './reader-panel';
@@ -67,6 +68,7 @@ export function ReaderView({
   onAsk,
 }: Props) {
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
+  const keepAwake = useReaderSettingsStore((state) => state.keepAwake);
   const brightness = useReaderSettingsStore((state) => state.brightness);
   const warmth = useReaderSettingsStore((state) => state.warmth);
   const theme = useReaderSettingsStore((state) => state.theme);
@@ -168,6 +170,7 @@ export function ReaderView({
 
   return (
     <>
+      {keepAwake ? <KeepScreenAwake /> : null}
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <View style={[styles.root, { backgroundColor: palette.background }]}>
         <View style={frameStyle}>

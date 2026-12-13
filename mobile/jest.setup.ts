@@ -2,7 +2,6 @@ import '@shopify/flash-list/jestSetup';
 
 import { TextInput } from 'react-native';
 
-
 process.env.EXPO_PUBLIC_API_URL = 'http://localhost:8000';
 
 const mockSecureStore = new Map<string, string>();
@@ -51,11 +50,14 @@ jest.mock('@/shared/api/report-unexpected-error', () => ({
 
 jest.mock('expo-audio', () => {
   const mockPlayer = {
+    currentTime: 0,
     seekTo: jest.fn(() => Promise.resolve()),
     play: jest.fn(),
   };
   return { useAudioPlayer: jest.fn(() => mockPlayer) };
 });
+
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve(true)),
