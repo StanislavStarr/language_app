@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { AppText } from './app-text';
-import { COLORS, FONT_FAMILY, TYPOGRAPHY } from './theme';
+import { COLORS, FONT_FAMILY, MAX_FONT_SCALE, TYPOGRAPHY } from './theme';
 
 describe('AppText', () => {
   it('applies the font and size of its variant', async () => {
@@ -32,5 +32,11 @@ describe('AppText', () => {
     await render(<AppText tone="muted">Тихий</AppText>);
 
     expect(screen.getByText('Тихий')).toHaveStyle({ color: COLORS.light.textMuted });
+  });
+
+  it('follows the system text size but not beyond the limit that keeps controls intact', async () => {
+    await render(<AppText>Привет</AppText>);
+
+    expect(screen.getByText('Привет').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
   });
 });

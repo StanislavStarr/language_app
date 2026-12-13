@@ -6,6 +6,7 @@ import {
   BORDER_WIDTH,
   CONTROL_HEIGHT,
   FOCUSED_BORDER_WIDTH,
+  MAX_FONT_SCALE,
   MIN_TOUCH_TARGET,
   SPACING,
   useTheme,
@@ -84,6 +85,7 @@ export function TextField({
       >
         <TextInput
           ref={inputRef}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           returnKeyType={returnKeyType}
           accessibilityLabel={label}
           accessibilityHint={needsReview ? 'Нужна проверка' : undefined}

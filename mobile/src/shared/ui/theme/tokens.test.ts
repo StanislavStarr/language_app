@@ -28,10 +28,6 @@ describe('design tokens', () => {
     });
   });
 
-  it('has both schemes with the same set of colors', () => {
-    expect(Object.keys(COLORS.dark).sort()).toEqual(Object.keys(COLORS.light).sort());
-  });
-
   it('keeps the Figma radii and spacing next to the legacy scale', () => {
     expect(RADII).toMatchObject({ md: 12, r16: 16, r24: 24, r32: 32 });
     expect(SPACING).toMatchObject({ xs: 4, sm: 8, s12: 12, md: 16, s20: 20 });

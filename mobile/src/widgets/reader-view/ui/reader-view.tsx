@@ -12,7 +12,7 @@ import {
   useReaderSettingsStore,
 } from '@/features/reader-settings';
 import { useScreenReaderEnabled } from '@/shared/lib';
-import { CONTROL_HEIGHT, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
+import { CONTROL_HEIGHT, MAX_FONT_SCALE, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
@@ -137,7 +137,11 @@ export function ReaderView({
   const header = useMemo(
     () => (
       <View style={styles.title}>
-        <Text accessibilityRole="header" style={[typography.title, { color: palette.text }]}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={[typography.title, { color: palette.text }]}
+        >
           {chapter.title}
         </Text>
       </View>

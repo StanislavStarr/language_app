@@ -21,3 +21,5 @@ export const PRESSED_SCALE = 0.98;
 export const FOCUSED_BORDER_WIDTH = 2;
 
 export const DISABLED_OPACITY = 0.5;
+
+export const MAX_FONT_SCALE = 1.3;

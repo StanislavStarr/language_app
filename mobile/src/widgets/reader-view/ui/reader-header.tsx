@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ReaderPalette } from '@/features/reader-settings';
-import { MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
+import { MAX_FONT_SCALE, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 type Props = {
   title: string;
@@ -22,9 +22,15 @@ export function ReaderHeader({ title, percent, palette, onBack }: Props) {
         onPress={onBack}
         style={styles.side}
       >
-        <Text style={[typography.label, { color: palette.accent }]}>Назад</Text>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={[typography.label, { color: palette.accent }]}
+        >
+          Назад
+        </Text>
       </Pressable>
       <Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         numberOfLines={1}
         accessibilityRole="header"
         style={[styles.title, typography.button, { color: palette.muted }]}
@@ -33,6 +39,7 @@ export function ReaderHeader({ title, percent, palette, onBack }: Props) {
       </Text>
       <View style={[styles.side, styles.percent]}>
         <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           accessibilityLabel={`Прочитано ${String(percent)}%`}
           style={[typography.caption, { color: palette.muted }]}
         >

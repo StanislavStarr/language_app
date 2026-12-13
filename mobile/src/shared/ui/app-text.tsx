@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { type Colors, type TextVariant, useTheme } from './theme';
+import { type Colors, MAX_FONT_SCALE, type TextVariant, useTheme } from './theme';
 
 type Tone =
   'default' | 'muted' | 'danger' | 'onPrimary' | 'primary' | 'green' | 'amber' | 'inverse';
@@ -28,6 +28,7 @@ export function AppText({ children, variant = 'body', tone = 'default' }: Props)
 
   return (
     <Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       style={[styles.base, typography[variant], { color: colors[TONE_COLOR[tone]] }]}
       accessibilityRole={variant === 'heading' || variant === 'title' ? 'header' : undefined}
     >

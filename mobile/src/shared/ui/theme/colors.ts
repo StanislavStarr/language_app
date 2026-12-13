@@ -24,7 +24,7 @@ export type Colors = {
   darkMuted: string;
 };
 
-export const COLORS: Record<ColorScheme, Colors> = {
+export const COLORS: { light: Colors } = {
   light: {
     background: '#F8F7FB',
     surface: '#FFFFFF',
@@ -44,29 +44,6 @@ export const COLORS: Record<ColorScheme, Colors> = {
     amber: '#865517',
     amberSoft: '#FFF1D9',
     reader: '#FFFCF7',
-    dark: '#25212C',
-    darkText: '#F2EDF8',
-    darkMuted: '#B7AEC4',
-  },
-  dark: {
-    background: '#0B0F19',
-    surface: '#161B26',
-    border: '#374151',
-    text: '#F9FAFB',
-    textMuted: '#9CA3AF',
-    primary: '#60A5FA',
-    onPrimary: '#0B0F19',
-    danger: '#F87171',
-    dangerSoft: '#3A2229',
-    overlay: 'rgba(0, 0, 0, 0.7)',
-    primarySoft: '#1E2A44',
-    peach: '#3A2F2A',
-    green: '#6FCF9F',
-    greenSoft: '#16281F',
-    disabled: '#2B3342',
-    amber: '#E0A458',
-    amberSoft: '#3A2F1C',
-    reader: '#0B0F19',
     dark: '#25212C',
     darkText: '#F2EDF8',
     darkMuted: '#B7AEC4',

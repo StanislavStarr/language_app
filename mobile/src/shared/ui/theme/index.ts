@@ -6,6 +6,7 @@ export {
   CONTROL_HEIGHT,
   DISABLED_OPACITY,
   FOCUSED_BORDER_WIDTH,
+  MAX_FONT_SCALE,
   MIN_TOUCH_TARGET,
   PRESSED_SCALE,
   SPACING,
@@ -14,4 +15,4 @@ export {
 export type { TextVariant } from './typography';
 export { FONT_FAMILY, TYPOGRAPHY } from './typography';
 export type { Theme } from './use-theme';
-export { SchemeOverrideProvider, useTheme } from './use-theme';
+export { useTheme } from './use-theme';

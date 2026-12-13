@@ -53,6 +53,7 @@ function ParagraphTextView({
       ref={handleRef}
       testID={`paragraph-${String(paragraph.id)}`}
       multiline
+      allowFontScaling={false}
       scrollEnabled={false}
       value={paragraph.text}
       onChangeText={noop}

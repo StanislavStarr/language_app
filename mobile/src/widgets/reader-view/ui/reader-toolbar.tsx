@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ReaderPalette } from '@/features/reader-settings';
-import { CONTROL_HEIGHT, SPACING, useTheme } from '@/shared/ui';
+import { CONTROL_HEIGHT, MAX_FONT_SCALE, SPACING, useTheme } from '@/shared/ui';
 
 type Props = {
   palette: ReaderPalette;
@@ -28,7 +28,12 @@ function ToolbarItem({ label, accessibilityLabel, palette, onPress }: ItemProps)
       onPress={onPress}
       style={styles.item}
     >
-      <Text style={[typography.button, { color: palette.toolbarText }]}>{label}</Text>
+      <Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={[typography.button, { color: palette.toolbarText }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

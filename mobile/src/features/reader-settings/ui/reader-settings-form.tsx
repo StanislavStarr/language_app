@@ -1,7 +1,16 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AppText, Button, Card, Segmented, Slider, SPACING, useTheme } from '@/shared/ui';
+import {
+  AppText,
+  Button,
+  Card,
+  MAX_FONT_SCALE,
+  Segmented,
+  Slider,
+  SPACING,
+  useTheme,
+} from '@/shared/ui';
 
 import { FONT_SIZE_STEP, lineHeightFor, MAX_FONT_SIZE, MIN_FONT_SIZE } from '../lib/font-size';
 import { readerPalette } from '../lib/reader-palette';
@@ -91,8 +100,14 @@ export function ReaderSettingsForm() {
         ]}
       >
         <View style={styles.previewContent}>
-          <Text style={[typography.micro, { color: palette.muted }]}>ПРЕДПРОСМОТР</Text>
           <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[typography.micro, { color: palette.muted }]}
+          >
+            ПРЕДПРОСМОТР
+          </Text>
+          <Text
+            allowFontScaling={false}
             style={[
               typography.reader,
               { color: palette.text, fontSize, lineHeight: lineHeightFor(fontSize) },
