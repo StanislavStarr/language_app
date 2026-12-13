@@ -16,7 +16,7 @@ export function shelfRows(books: readonly Book[]): ShelfRow[] {
     ...(own.length === 0 ? [{ kind: 'empty', id: 'empty' } as const] : []),
     ...own.map((book) => ({ kind: 'book', id: book.id, book }) as const),
   ];
-  if (demo.length > 0) {
+  if (demo.length > 0 && __DEV__) {
     rows.push({ kind: 'section', id: DEMO_SECTION_ID, title: 'Демо-книги', withAction: false });
     rows.push(...demo.map((book) => ({ kind: 'book', id: book.id, book }) as const));
   }
