@@ -49,8 +49,12 @@ export function RootNavigator() {
           })}
         />
         <Stack.Screen
-          name="irregular-verbs"
+          name="irregular-verbs/index"
           options={{ headerShown: true, title: 'Неправильные глаголы', headerBackTitle: 'Словарь' }}
+        />
+        <Stack.Screen
+          name="irregular-verbs/[verbId]"
+          options={{ headerShown: true, title: 'Три формы глагола', headerBackTitle: 'Глаголы' }}
         />
         <Stack.Screen
           name="study/setup"

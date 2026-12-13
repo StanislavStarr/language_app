@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AudioButton } from '@/entities/lexeme';
-import { AppText, SPACING } from '@/shared/ui';
+import { AppText, Card, SPACING } from '@/shared/ui';
 
 type Props = {
   title: string;
@@ -11,15 +11,23 @@ type Props = {
 
 export function VerbFormRow({ title, form, audioUrl }: Props) {
   return (
-    <View style={styles.row}>
-      <View style={styles.text}>
-        <AppText variant="caption" tone="muted">
-          {title}
-        </AppText>
-        <AppText variant="title">{form}</AppText>
+    <Card>
+      <View style={styles.row}>
+        <View style={styles.text}>
+          <AppText variant="caption" tone="muted">
+            {title}
+          </AppText>
+          <AppText variant="heading">{form}</AppText>
+        </View>
+        {audioUrl === null ? (
+          <AppText variant="caption" tone="muted">
+            Аудио пока нет
+          </AppText>
+        ) : (
+          <AudioButton url={audioUrl} label={`Произношение: ${form}`} title="Слушать" />
+        )}
       </View>
-      <AudioButton url={audioUrl} label={`Произношение: ${form}`} compact />
-    </View>
+    </Card>
   );
 }
 

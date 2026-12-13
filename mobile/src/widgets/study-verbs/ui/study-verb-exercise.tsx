@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
-import type { AnswerStatus, StudyVerb, VerbStage } from '@/entities/study-session';
-import { AppText, Button, SPACING, TextField } from '@/shared/ui';
+import {
+  type AnswerStatus,
+  checkVerbAnswers,
+  explainVerbMistake,
+  hasBlankAnswer,
+  type StudyVerb,
+  type VerbStage,
+} from '@/entities/study-session';
+import { AppText, Button, Card, PinnedLayout, SPACING, TextField } from '@/shared/ui';
 
 type Props = {
   stage: Exclude<VerbStage, 'introduction'>;
@@ -36,49 +43,106 @@ export function StudyVerbExercise({
 }: Props) {
   const labels = FIELD_LABELS[stage];
   const [answers, setAnswers] = useState<readonly string[]>(() => labels.map(() => ''));
+  const [submitted, setSubmitted] = useState<readonly string[]>([]);
+  const secondField = useRef<TextInputInstance>(null);
   const answering = status === 'answering';
+  const failed = answering && attempts > 0;
+  const blank = hasBlankAnswer(answers);
 
   const change = (position: number, text: string) => {
     setAnswers((current) => current.map((value, index) => (index === position ? text : value)));
   };
+  const submit = () => {
+    if (answering && !blank) {
+      setSubmitted(answers);
+      onSubmit(answers);
+    }
+  };
+  const wrongAt = (position: number): boolean =>
+    failed && !checkVerbAnswers([expected[position] ?? ''], [submitted[position] ?? '']);
+  const explanation = failed
+    ? submitted
+        .map((answer, position) =>
+          wrongAt(position) ? explainVerbMistake(expected[position] ?? '', answer) : null,
+        )
+        .find((item) => item !== null)
+    : null;
 
-  return (
-    <View style={styles.container}>
-      <AppText variant="title">{promptFor(stage, verb.base)}</AppText>
-      <AppText tone="muted">{`Перевод: ${verb.translation}`}</AppText>
-      {labels.map((label, position) => (
-        <TextField
-          key={label}
-          label={label}
-          value={answers[position] ?? ''}
-          onChangeText={(text) => {
-            change(position, text);
-          }}
-          autoFocus={position === 0}
-          plainInput
-        />
-      ))}
-      <View accessibilityLiveRegion="polite">
-        {answering && attempts > 0 ? (
-          <AppText tone="danger">{`Неверно. Осталось попыток: ${String(attemptsLeft)}`}</AppText>
+  const content = (
+    <>
+      <AppText variant="heading">{promptFor(stage, verb.base)}</AppText>
+      <AppText tone="muted">{verb.translation}</AppText>
+      <View style={styles.fields}>
+        {labels.map((label, position) => (
+          <View key={label} style={styles.field}>
+            <TextField
+              label={label}
+              value={answers[position] ?? ''}
+              onChangeText={(text) => {
+                change(position, text);
+              }}
+              needsReview={wrongAt(position)}
+              autoFocus={position === 0}
+              plainInput
+              inputRef={position === 1 ? secondField : undefined}
+              returnKeyType={position < labels.length - 1 ? 'next' : 'done'}
+              onSubmitEditing={() => {
+                if (position < labels.length - 1) {
+                  secondField.current?.focus();
+                } else {
+                  submit();
+                }
+              }}
+            />
+          </View>
+        ))}
+      </View>
+      <View accessibilityLiveRegion="polite" style={styles.feedback}>
+        {failed ? (
+          <Card tone="warning">
+            <AppText variant="title">{explanation?.title ?? 'Проверь формы'}</AppText>
+            <AppText tone="muted">
+              {explanation?.body ?? 'Верная форма сохранена, исправь отмеченную.'}
+            </AppText>
+            <AppText variant="caption" tone="amber">
+              {`Попытка ${String(attempts)} · осталось ${String(attemptsLeft)}`}
+            </AppText>
+          </Card>
         ) : null}
-        {status === 'correct' ? <AppText>Верно</AppText> : null}
+        {status === 'correct' ? (
+          <Card tone="success">
+            <AppText variant="title" tone="green">
+              Верно
+            </AppText>
+          </Card>
+        ) : null}
         {status === 'revealed' ? (
-          <AppText tone="danger">{`Правильный ответ: ${expected.join(' — ')}`}</AppText>
+          <Card tone="warning">
+            <AppText
+              variant="title"
+              tone="amber"
+            >{`Правильный ответ: ${expected.join(' — ')}`}</AppText>
+          </Card>
         ) : null}
       </View>
       {answering ? (
-        <Button
-          label="Проверить"
-          onPress={() => {
-            onSubmit(answers);
-          }}
-        />
-      ) : (
-        <Button label="Дальше" onPress={onNext} />
-      )}
-    </View>
+        <AppText variant="caption" tone="muted">
+          Заполни обе формы, затем проверь.
+        </AppText>
+      ) : null}
+    </>
   );
+  const actions = answering ? (
+    <Button label="Проверить" disabled={blank} onPress={submit} />
+  ) : (
+    <Button label="Дальше" onPress={onNext} />
+  );
+
+  return <PinnedLayout content={content} actions={actions} />;
 }
 
-const styles = StyleSheet.create({ container: { gap: SPACING.md } });
+const styles = StyleSheet.create({
+  fields: { flexDirection: 'row', gap: SPACING.s12 },
+  field: { flex: 1 },
+  feedback: { gap: SPACING.sm },
+});

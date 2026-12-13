@@ -427,7 +427,7 @@ describe('StudySessionPage with irregular verbs', () => {
   it('walks through the forms and the past simple and completes the session', async () => {
     const backend = await openVerbs();
 
-    expect(await screen.findByText('Глагол 1 из 2')).toBeTruthy();
+    expect(await screen.findByText('Знакомство · глагол 1 / 2')).toBeTruthy();
     await press('Дальше');
     await press('Дальше');
 
@@ -453,7 +453,7 @@ describe('StudySessionPage with irregular verbs', () => {
     await press('Проверить');
     await press('Дальше');
 
-    expect(await screen.findByText('Ещё 2 слова стали ближе')).toBeTruthy();
+    expect(await screen.findByText('Ещё 2 глагола стали ближе')).toBeTruthy();
     expect(backend.callsTo(COMPLETE_URL)).toHaveLength(1);
   });
 
@@ -466,6 +466,6 @@ describe('StudySessionPage with irregular verbs', () => {
     );
 
     expect(await screen.findByText('Past Simple of take')).toBeTruthy();
-    expect(screen.getByText('Неверно. Осталось попыток: 2')).toBeTruthy();
+    expect(screen.getByText('Попытка 1 · осталось 2')).toBeTruthy();
   });
 });

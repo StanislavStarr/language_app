@@ -11,6 +11,7 @@ export {
   explainMistake,
   type MistakeExplanation,
 } from './lib/explain-mistake';
+export { explainVerbMistake } from './lib/explain-verb-mistake';
 export { hintPattern, letterCount } from './lib/hint-pattern';
 export {
   attemptsLeft,
@@ -23,7 +24,7 @@ export { studySessionReducer } from './lib/study-session-reducer';
 export { STUDY_STAGE_LABEL, studyStageStep } from './lib/study-stage-step';
 export { toProgress } from './lib/to-progress';
 export { toVerbProgress } from './lib/to-verb-progress';
-export { expectedForms } from './lib/verb-answers';
+export { checkVerbAnswers, expectedForms, hasBlankAnswer } from './lib/verb-answers';
 export { verbSessionReducer } from './lib/verb-session-reducer';
 export type {
   AnswerStatus,

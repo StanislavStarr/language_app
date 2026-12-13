@@ -4,10 +4,11 @@ import {
   attemptsLeft,
   expectedForms,
   type StudySession,
+  studyStageStep,
   type VerbAction,
   type VerbState,
 } from '@/entities/study-session';
-import { AppText, Screen } from '@/shared/ui';
+import { Screen, StepHeader } from '@/shared/ui';
 import { StudyVerbExercise, StudyVerbIntroduction } from '@/widgets/study-verbs';
 
 import { useVerbFlow } from '../model/use-verb-flow';
@@ -46,14 +47,24 @@ function VerbStage({ state, dispatch }: { state: VerbState; dispatch: Dispatch<V
   );
 }
 
+function headerOf(state: VerbState) {
+  const { step, total } = studyStageStep({ kind: 'irregular_verbs', current_stage: state.stage });
+  const position = `глагол ${String(state.itemIndex + 1)} / ${String(state.verbs.length)}`;
+  const inside = state.verbs.length === 0 ? 0 : state.itemIndex / state.verbs.length;
+  const value = (step - 1 + inside) / total;
+  const left = `${state.stage === 'introduction' ? 'Знакомство' : 'Практика'} · ${position}`;
+  return { left, value };
+}
+
 export function VerbFlow({ session }: Props) {
   const [state, dispatch] = useVerbFlow(session);
+  const header = headerOf(state);
 
   return (
     <CompletionGate session={session} finished={state.finished}>
-      <Screen scrollable>
+      <Screen>
         <StudyMenu sessionId={session.id} />
-        <AppText tone="muted">{`Глагол ${String(state.itemIndex + 1)} из ${String(state.verbs.length)}`}</AppText>
+        <StepHeader left={header.left} value={header.value} accessibilityLabel={header.left} />
         <VerbStage state={state} dispatch={dispatch} />
       </Screen>
     </CompletionGate>

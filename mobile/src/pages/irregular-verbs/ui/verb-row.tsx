@@ -1,42 +1,25 @@
-import { StyleSheet, View } from 'react-native';
-
 import type { StudyVerb } from '@/entities/study-session';
-import { AppText, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
+import { AppText, Card } from '@/shared/ui';
+
+import { verbForms } from '../lib/matches-verb';
 
 type Props = {
   verb: StudyVerb;
+  onPress: (verb: StudyVerb) => void;
 };
 
-export function VerbRow({ verb }: Props) {
-  const { colors } = useTheme();
-
+export function VerbRow({ verb, onPress }: Props) {
   return (
-    <View style={[styles.row, { borderBottomColor: colors.border }]}>
+    <Card
+      accessibilityLabel={`${verbForms(verb)}, ${verb.translation}`}
+      onPress={() => {
+        onPress(verb);
+      }}
+    >
+      <AppText variant="button">{verbForms(verb)}</AppText>
       <AppText variant="caption" tone="muted">
         {verb.translation}
       </AppText>
-      <View style={styles.forms}>
-        <View style={styles.form}>
-          <AppText>{verb.base}</AppText>
-        </View>
-        <View style={styles.form}>
-          <AppText>{verb.past_simple}</AppText>
-        </View>
-        <View style={styles.form}>
-          <AppText>{verb.past_participle}</AppText>
-        </View>
-      </View>
-    </View>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: SPACING.xs,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: SPACING.sm,
-  },
-  forms: { flexDirection: 'row', gap: SPACING.sm },
-  form: { flex: 1 },
-});

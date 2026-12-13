@@ -1,9 +1,7 @@
-import { StyleSheet, View } from 'react-native';
-
 import type { StudyVerb } from '@/entities/study-session';
-import { AppText, Button, SPACING } from '@/shared/ui';
+import { Button, PinnedLayout } from '@/shared/ui';
 
-import { VerbFormRow } from './verb-form-row';
+import { VerbForms } from './verb-forms';
 
 type Props = {
   verb: StudyVerb;
@@ -12,22 +10,9 @@ type Props = {
 
 export function StudyVerbIntroduction({ verb, onNext }: Props) {
   return (
-    <View style={styles.container}>
-      <AppText tone="muted">{verb.translation}</AppText>
-      <VerbFormRow title="Base" form={verb.base} audioUrl={verb.base_audio_url} />
-      <VerbFormRow
-        title="Past Simple"
-        form={verb.past_simple}
-        audioUrl={verb.past_simple_audio_url}
-      />
-      <VerbFormRow
-        title="Past Participle"
-        form={verb.past_participle}
-        audioUrl={verb.past_participle_audio_url}
-      />
-      <Button label="Дальше" onPress={onNext} />
-    </View>
+    <PinnedLayout
+      content={<VerbForms verb={verb} />}
+      actions={<Button label="Дальше" onPress={onNext} />}
+    />
   );
 }
-
-const styles = StyleSheet.create({ container: { gap: SPACING.md } });

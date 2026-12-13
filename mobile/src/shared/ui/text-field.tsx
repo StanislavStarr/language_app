@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { type Ref, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { AppText } from './app-text';
 import {
@@ -26,6 +26,8 @@ type Props = {
   plainInput?: boolean;
   numeric?: boolean;
   inputAccessoryViewID?: string;
+  inputRef?: Ref<TextInputInstance>;
+  returnKeyType?: 'next' | 'done';
 };
 
 export function TextField({
@@ -43,6 +45,8 @@ export function TextField({
   plainInput = false,
   numeric = false,
   inputAccessoryViewID,
+  inputRef,
+  returnKeyType,
 }: Props) {
   const { colors, radii, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -75,6 +79,8 @@ export function TextField({
         ]}
       >
         <TextInput
+          ref={inputRef}
+          returnKeyType={returnKeyType}
           accessibilityLabel={label}
           accessibilityHint={needsReview ? 'Нужна проверка' : undefined}
           value={value}

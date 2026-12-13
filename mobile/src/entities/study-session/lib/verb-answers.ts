@@ -4,7 +4,7 @@ import { isBlankAnswer, normalizeAnswer } from './check-answer';
 
 const VARIANT_SEPARATOR = '/';
 
-function variantsOf(form: string): string[] {
+export function variantsOf(form: string): string[] {
   return form.split(VARIANT_SEPARATOR).map(normalizeAnswer);
 }
 

@@ -30,6 +30,7 @@ describe('StudyVerbIntroduction', () => {
     ['go', 'went', 'gone', 'идти'].forEach((text) => {
       expect(screen.getByText(text)).toBeTruthy();
     });
+    expect(screen.getAllByText('Аудио пока нет')).toHaveLength(3);
     await fireEvent.press(screen.getByRole('button', { name: 'Дальше' }));
 
     expect(onNext).toHaveBeenCalledTimes(1);
@@ -59,9 +60,9 @@ describe('StudyVerbExercise', () => {
     expect(onSubmit).toHaveBeenCalledWith(['went']);
   });
 
-  it('shows the attempts left, the confirmation and the revealed answer', async () => {
+  it('shows the attempt that was spent and how many are left', async () => {
     await renderExercise({ attempts: 1, attemptsLeft: 2 });
-    expect(screen.getByText('Неверно. Осталось попыток: 2')).toBeTruthy();
+    expect(screen.getByText('Попытка 1 · осталось 2')).toBeTruthy();
   });
 
   it('confirms a correct answer and waits for the next step', async () => {
@@ -77,5 +78,45 @@ describe('StudyVerbExercise', () => {
     await renderExercise({ status: 'revealed', attempts: 3, attemptsLeft: 0 });
 
     expect(screen.getByText('Правильный ответ: went — gone')).toBeTruthy();
+  });
+
+  it('marks only the wrong form and explains an -ed ending', async () => {
+    const props = {
+      stage: 'forms' as const,
+      verb: studyVerb(),
+      attemptsLeft: 3,
+      expected: ['went', 'gone'],
+      onSubmit: jest.fn(),
+      onNext: jest.fn(),
+    };
+    const view = await render(<StudyVerbExercise {...props} status="answering" attempts={0} />);
+
+    await fireEvent.changeText(screen.getByLabelText('Past Simple'), 'goed');
+    await fireEvent.changeText(screen.getByLabelText('Past Participle'), 'gone');
+    await fireEvent.press(screen.getByRole('button', { name: 'Проверить' }));
+    await view.rerender(
+      <StudyVerbExercise {...props} status="answering" attempts={1} attemptsLeft={2} />,
+    );
+
+    expect(screen.getByText('У этого глагола особая форма')).toBeTruthy();
+    expect(screen.getByDisplayValue('gone')).toBeTruthy();
+  });
+
+  it('does not check while a form is empty', async () => {
+    const { onSubmit } = await renderExercise();
+
+    await fireEvent.changeText(screen.getByLabelText('Past Simple'), 'went');
+
+    expect(screen.getByRole('button', { name: 'Проверить' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Проверить' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('says there is no audio instead of showing a dead button', async () => {
+    await render(
+      <StudyVerbIntroduction verb={studyVerb({ past_participle: 'went' })} onNext={jest.fn()} />,
+    );
+
+    expect(screen.getByText('Две формы совпадают')).toBeTruthy();
   });
 });

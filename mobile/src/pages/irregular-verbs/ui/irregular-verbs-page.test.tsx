@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { installFakeBackend, renderScreen, studyVerb, verbSession } from '@/shared/testing';
 
 import { IrregularVerbsPage } from './irregular-verbs-page';
+import { VerbCardPage } from './verb-card-page';
 
 const mockPush = jest.fn();
 
@@ -55,10 +56,10 @@ describe('IrregularVerbsPage', () => {
   it('lists the verbs with their three forms and translation', async () => {
     await open();
 
-    expect(await screen.findByText('went')).toBeTruthy();
-    ['go', 'gone', 'идти', 'take', 'took', 'taken', 'брать'].forEach((text) => {
-      expect(screen.getByText(text)).toBeTruthy();
-    });
+    expect(await screen.findByText('go · went · gone')).toBeTruthy();
+    expect(screen.getByText('идти')).toBeTruthy();
+    expect(screen.getByText('take · took · taken')).toBeTruthy();
+    expect(screen.getByText('брать')).toBeTruthy();
   });
 
   it('opens the setup for a verb session', async () => {
@@ -74,7 +75,7 @@ describe('IrregularVerbsPage', () => {
 
   it('warns before replacing an unfinished session', async () => {
     await open({ status: 200, body: verbSession({ id: 'old' }) });
-    await screen.findByText('went');
+    await screen.findByText('go · went · gone');
     await waitFor(() => {
       expect(queryClient?.getQueryData(['study-sessions', 'active'])).toBeDefined();
     });
@@ -84,5 +85,56 @@ describe('IrregularVerbsPage', () => {
     expect(mockPush).not.toHaveBeenCalled();
     expect(await screen.findByText('Есть незаконченный урок')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Начать новый' })).toBeOnTheScreen();
+  });
+
+  it('opens the card of the tapped verb', async () => {
+    await open();
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'take · took · taken, брать' }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith('/irregular-verbs/2');
+  });
+
+  it('filters the list by a form or by the translation', async () => {
+    await open();
+
+    await fireEvent.changeText(await screen.findByLabelText('Поиск'), 'брат');
+
+    expect(screen.getByText('take · took · taken')).toBeTruthy();
+    expect(screen.queryByText('go · went · gone')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Поиск'), 'zzz');
+    expect(screen.getByText('Ничего не найдено.')).toBeTruthy();
+  });
+});
+
+describe('VerbCardPage', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+  });
+
+  async function openCard(verbId: string) {
+    installFakeBackend({ [VERBS_URL]: { status: 200, body: [studyVerb()] } });
+    const view = await renderScreen(<VerbCardPage verbId={verbId} />);
+    cleanups.push(view.cleanup);
+  }
+
+  it('shows the three forms of the verb', async () => {
+    await openCard('1');
+
+    expect(await screen.findByText('идти')).toBeTruthy();
+    ['Base', 'Past Simple', 'Past Participle', 'go', 'went', 'gone'].forEach((text) => {
+      expect(screen.getByText(text)).toBeTruthy();
+    });
+  });
+
+  it('says when the verb does not exist', async () => {
+    await openCard('404');
+
+    expect(await screen.findByText('Глагол не найден')).toBeTruthy();
   });
 });

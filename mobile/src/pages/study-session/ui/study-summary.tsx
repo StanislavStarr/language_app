@@ -5,16 +5,21 @@ import { pickContinueBook, useBooks } from '@/entities/book';
 import { type StudySession, studyStageStep } from '@/entities/study-session';
 import { useStartStudySession } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
-import { pluralizeRu, wordsCount } from '@/shared/lib';
+import { pluralizeRu } from '@/shared/lib';
 import { AppText, Button, Card, Chip, FormError, Screen } from '@/shared/ui';
 
 import { styles } from './study-summary-styles';
 
 const REVIEW_WORDS_SHOWN = 5;
-const WORD_IN_SESSION = {
-  one: 'слово в занятии',
-  few: 'слова в занятии',
-  many: 'слов в занятии',
+const NOUNS = {
+  vocabulary: {
+    counted: { one: 'слово', few: 'слова', many: 'слов' },
+    inSession: { one: 'слово в занятии', few: 'слова в занятии', many: 'слов в занятии' },
+  },
+  irregular_verbs: {
+    counted: { one: 'глагол', few: 'глагола', many: 'глаголов' },
+    inSession: { one: 'глагол в занятии', few: 'глагола в занятии', many: 'глаголов в занятии' },
+  },
 };
 const STAGE_DONE = { one: 'этап пройден', few: 'этапа пройдено', many: 'этапов пройдено' };
 const MIN_REPEAT_WORDS = 2;
@@ -35,6 +40,7 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
   const start = useStartStudySession();
   const books = useBooks();
   const reading = pickContinueBook(books.data ?? []);
+  const nouns = NOUNS[session.kind];
   const words = session.kind === 'vocabulary' ? session.items : [];
   const stages = stagesDone(session);
 
@@ -69,7 +75,9 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
       }
     >
       <Chip label="ГОТОВО" selected soft />
-      <AppText variant="heading">{`Ещё ${wordsCount(studiedCount)} стали ближе`}</AppText>
+      <AppText variant="heading">
+        {`Ещё ${String(studiedCount)} ${pluralizeRu(studiedCount, nouns.counted)} стали ближе`}
+      </AppText>
       <AppText tone="muted">Ты прошёл все этапы занятия.</AppText>
       <View style={styles.stats}>
         <View style={styles.stat}>
@@ -78,7 +86,7 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
               {String(studiedCount)}
             </AppText>
             <AppText variant="caption" tone="muted">
-              {pluralizeRu(studiedCount, WORD_IN_SESSION)}
+              {pluralizeRu(studiedCount, nouns.inSession)}
             </AppText>
           </Card>
         </View>
