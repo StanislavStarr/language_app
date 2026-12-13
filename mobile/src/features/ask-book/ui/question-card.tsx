@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, BORDER_WIDTH, SPACING, useTheme } from '@/shared/ui';
+import { AppText, Card, SPACING } from '@/shared/ui';
 
+import { splitAnswer } from '../lib/split-answer';
 import type { BookQuestion } from '../model/types';
 import { CitationChip } from './citation-chip';
+import { QuestionBubble } from './question-bubble';
 
 type Props = {
   item: BookQuestion;
@@ -12,35 +14,47 @@ type Props = {
 };
 
 export function QuestionCard({ item, bookId, onOpenCitation }: Props) {
-  const { colors, radii } = useTheme();
+  const { lead, rest } = splitAnswer(item.answer);
 
   return (
     <View style={styles.card}>
-      <View style={[styles.question, { backgroundColor: colors.surface, borderRadius: radii.md }]}>
-        <AppText>{item.question}</AppText>
-      </View>
-      <View style={[styles.answer, { borderColor: colors.border, borderRadius: radii.md }]}>
-        {item.found_in_text ? null : (
-          <AppText variant="caption" tone="muted">
-            В прочитанной части ответа нет
-          </AppText>
-        )}
-        <AppText tone={item.found_in_text ? 'default' : 'muted'}>{item.answer}</AppText>
-        {item.citations.map((citation) => (
-          <CitationChip
-            key={citation.chunk_id}
-            citation={citation}
-            bookId={bookId}
-            onOpen={onOpenCitation}
-          />
-        ))}
-      </View>
+      <QuestionBubble question={item.question} />
+      <Card>
+        <View style={styles.answer}>
+          {item.found_in_text ? null : (
+            <AppText variant="caption" tone="muted">
+              В прочитанной части ответа нет
+            </AppText>
+          )}
+          {rest === '' ? (
+            <AppText tone={item.found_in_text ? 'default' : 'muted'}>{lead}</AppText>
+          ) : (
+            <>
+              <AppText variant="title">{lead}</AppText>
+              <AppText>{rest}</AppText>
+            </>
+          )}
+          {item.citations.map((citation, index) => (
+            <CitationChip
+              key={citation.chunk_id}
+              citation={citation}
+              bookId={bookId}
+              index={index}
+              onOpen={onOpenCitation}
+            />
+          ))}
+        </View>
+      </Card>
+      {item.found_in_text ? (
+        <AppText variant="caption" tone="muted">
+          Ответ основан на прочитанном тексте.
+        </AppText>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: SPACING.sm },
-  question: { alignSelf: 'flex-end', maxWidth: '85%', padding: SPACING.md },
-  answer: { borderWidth: BORDER_WIDTH, gap: SPACING.sm, padding: SPACING.md },
+  answer: { gap: SPACING.sm },
 });

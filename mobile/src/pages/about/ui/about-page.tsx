@@ -1,61 +1,73 @@
+import Constants from 'expo-constants';
 import { Linking } from 'react-native';
 
-import { AppText, Button, Screen } from '@/shared/ui';
+import { AppText, Button, Card, Screen } from '@/shared/ui';
 
 const WIKTIONARY_URL = 'https://en.wiktionary.org';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const GUTENBERG_URL = 'https://www.gutenberg.org';
 
+function open(url: string) {
+  void Linking.openURL(url);
+}
+
 export function AboutPage() {
+  const version = Constants.expoConfig?.version;
+
   return (
     <Screen scrollable>
-      <AppText variant="title">О приложении</AppText>
-      <AppText>
-        English Reader — приложение для изучения английских слов по настоящим книгам: читайте свои
-        книги, нажимайте на слово, сохраняйте значение и повторяйте его на занятиях.
+      <AppText variant="heading">Language Reader</AppText>
+      {version ? <AppText variant="caption" tone="muted">{`Версия ${version}`}</AppText> : null}
+      <AppText tone="muted">
+        Читай книги на английском, сохраняй слова и повторяй их на занятиях.
       </AppText>
-      <AppText variant="caption" tone="muted">
-        Словарь
-      </AppText>
-      <AppText>
-        Словарные данные (значения, формы слов, произношение) основаны на Wiktionary и
-        распространяются по лицензии CC BY-SA 4.0. Данные могли быть изменены и дополнены.
-      </AppText>
-      <Button
-        label="Wiktionary"
-        variant="secondary"
-        onPress={() => {
-          void Linking.openURL(WIKTIONARY_URL);
-        }}
-      />
-      <Button
-        label="Лицензия CC BY-SA 4.0"
-        variant="secondary"
-        onPress={() => {
-          void Linking.openURL(LICENSE_URL);
-        }}
-      />
-      <AppText variant="caption" tone="muted">
-        Демонстрационные книги
-      </AppText>
-      <AppText>
-        Демонстрационные книги находятся в общественном достоянии и взяты из Project Gutenberg.
-      </AppText>
-      <Button
-        label="Project Gutenberg"
-        variant="secondary"
-        onPress={() => {
-          void Linking.openURL(GUTENBERG_URL);
-        }}
-      />
-      <AppText variant="caption" tone="muted">
-        Приватность
-      </AppText>
-      <AppText>
-        Загруженные книги, слова, заметки и вопросы видны только вам и не передаются другим
-        пользователям. Аккаунт привязан к установке приложения: если удалить приложение, данные
-        будут потеряны. Все данные можно удалить на экране «Профиль».
-      </AppText>
+      <Card>
+        <AppText variant="title">Использование AI</AppText>
+        <AppText tone="muted">
+          Для подсказок и ответов текст книг обрабатывается сервисом OpenAI.
+        </AppText>
+      </Card>
+      <Card>
+        <AppText variant="title">Словарные данные</AppText>
+        <AppText variant="caption" tone="muted">
+          Основаны на Wiktionary. Лицензия CC BY-SA 4.0. Данные могли быть изменены и дополнены.
+        </AppText>
+        <Button
+          label="Wiktionary"
+          variant="secondary"
+          onPress={() => {
+            open(WIKTIONARY_URL);
+          }}
+        />
+        <Button
+          label="Лицензия CC BY-SA 4.0"
+          variant="secondary"
+          onPress={() => {
+            open(LICENSE_URL);
+          }}
+        />
+      </Card>
+      <Card>
+        <AppText variant="title">Демонстрационные книги</AppText>
+        <AppText variant="caption" tone="muted">
+          В общественном достоянии. Источник — Project Gutenberg.
+        </AppText>
+        <Button
+          label="Project Gutenberg"
+          variant="secondary"
+          onPress={() => {
+            open(GUTENBERG_URL);
+          }}
+        />
+      </Card>
+      <Card>
+        <AppText variant="title">Приватность</AppText>
+        <AppText variant="caption" tone="muted">
+          Загруженные книги, слова, заметки и вопросы видны только вам и не передаются другим
+          пользователям. Аккаунт привязан к установке приложения: если удалить приложение, данные
+          будут потеряны. Все данные можно удалить в настройках профиля.
+        </AppText>
+      </Card>
     </Screen>
   );
 }

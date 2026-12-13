@@ -1,11 +1,16 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { fireEvent, screen } from '@testing-library/react-native';
 
-import { userKeys, type UserProfile } from '@/entities/user';
-import { createQueryClient } from '@/shared/api';
+import type { UserProfile } from '@/entities/user';
+import { installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { ProfilePage } from './profile-page';
+import { ProfileSettingsPage } from './profile-settings-page';
+
+const mockPush = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
 const USER: UserProfile = {
   id: '5b1b9d52-7a6e-4c6a-a7d4-1f1b8b8a0001',
@@ -16,96 +21,140 @@ const USER: UserProfile = {
   onboarding_completed_at: '2026-11-27T10:00:00Z',
 };
 
-const initialMetrics = {
-  frame: { x: 0, y: 0, width: 320, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+const BOOK = {
+  id: 'b1',
+  title: 'Emma',
+  author: null,
+  format: 'epub',
+  status: 'ready',
+  error_code: null,
+  chapter_count: 1,
+  paragraph_count: 10,
+  word_count: 100,
+  is_demo: false,
+  paragraph_position: 0,
+  progress_percent: 0,
+  last_read_at: null,
 };
-
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
 
 const cleanups: (() => void)[] = [];
 
-async function renderProfile() {
-  const queryClient = createQueryClient();
-  queryClient.setQueryData(userKeys.me(), USER);
-  const { unmount } = await render(
-    <SafeAreaProvider initialMetrics={initialMetrics}>
-      <QueryClientProvider client={queryClient}>
-        <ProfilePage />
-      </QueryClientProvider>
-    </SafeAreaProvider>,
-  );
-  cleanups.push(() => {
-    unmount();
-    queryClient.clear();
+type Routes = Parameters<typeof installFakeBackend>[0];
+
+async function renderPage(element: React.ReactElement, routes: Routes = {}) {
+  const backend = installFakeBackend({
+    'GET /api/v1/users/me': { status: 200, body: USER },
+    'GET /api/v1/vocabulary/count': { status: 200, body: { total: 42 } },
+    'GET /api/v1/books': { status: 200, body: [BOOK, { ...BOOK, id: 'd1', is_demo: true }] },
+    ...routes,
   });
+  const view = await renderScreen(element);
+  cleanups.push(view.cleanup);
+  return backend;
 }
 
 describe('ProfilePage', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
     cleanups.splice(0).forEach((cleanup) => {
       cleanup();
     });
+    jest.restoreAllMocks();
+    mockPush.mockReset();
   });
 
-  it('shows the saved level and answer language', async () => {
-    await renderProfile();
+  it('counts the saved words and the own books, not the demo ones', async () => {
+    await renderPage(<ProfilePage />);
 
-    expect(screen.getByRole('radio', { name: 'A2 — Элементарный' })).toBeSelected();
-    expect(screen.getByRole('radio', { name: 'Простой английский' })).toBeSelected();
+    expect(await screen.findByText('42')).toBeOnTheScreen();
+    expect(screen.getByText('слова')).toBeOnTheScreen();
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+    expect(screen.getByText('книга')).toBeOnTheScreen();
+  });
+
+  it('shows the language and the level of the learner', async () => {
+    await renderPage(<ProfilePage />);
+
+    expect(await screen.findByText('Изучаю · English / A2')).toBeOnTheScreen();
+    expect(screen.getByText('Родной · Русский')).toBeOnTheScreen();
+  });
+
+  it('opens the settings', async () => {
+    await renderPage(<ProfilePage />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Настройки' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/profile-settings');
+  });
+
+  it('shows a dash instead of a zero until the numbers are loaded', async () => {
+    await renderPage(<ProfilePage />, {
+      'GET /api/v1/vocabulary/count': {
+        status: 500,
+        body: { error: { code: 'internal_error', message: 'x' } },
+      },
+    });
+
+    expect(await screen.findByText('Изучаю · English / A2')).toBeOnTheScreen();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+});
+
+describe('ProfileSettingsPage', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+    mockPush.mockReset();
+  });
+
+  it('shows the saved level next to the fixed native language', async () => {
+    await renderPage(<ProfileSettingsPage />);
+
+    expect(await screen.findByText('Родной язык')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'A2 · Базовый' })).toBeSelected();
+    expect(screen.queryByRole('radio', { name: 'Русский' })).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Язык ответов/)).not.toBeOnTheScreen();
   });
 
   it('saves a new level on the server as soon as it is chosen', async () => {
-    const bodies: unknown[] = [];
-    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const request = new Request(input);
-      const body: unknown = JSON.parse(await request.clone().text());
-      bodies.push(body);
-      return jsonResponse(200, { ...USER, cefr_level: 'B1' });
+    const backend = await renderPage(<ProfileSettingsPage />, {
+      'PATCH /api/v1/users/me': { status: 200, body: { ...USER, cefr_level: 'B1' } },
     });
-    await renderProfile();
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'B1 — Средний' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'B1 · Средний' }));
 
     expect(
-      await screen.findByRole('radio', { name: 'B1 — Средний', selected: true }),
+      await screen.findByRole('radio', { name: 'B1 · Средний', selected: true }),
     ).toBeOnTheScreen();
-    expect(bodies).toEqual([{ cefr_level: 'B1' }]);
-  });
-
-  it('saves a new answer language without touching the level', async () => {
-    const bodies: unknown[] = [];
-    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const request = new Request(input);
-      const body: unknown = JSON.parse(await request.clone().text());
-      bodies.push(body);
-      return jsonResponse(200, { ...USER, answer_language: 'ru' });
-    });
-    await renderProfile();
-
-    await fireEvent.press(screen.getByRole('radio', { name: 'Русский' }));
-
-    expect(await screen.findByRole('radio', { name: 'Русский', selected: true })).toBeOnTheScreen();
-    expect(bodies).toEqual([{ answer_language: 'ru' }]);
+    expect(backend.callsTo('PATCH /api/v1/users/me')).toEqual([{ cefr_level: 'B1' }]);
   });
 
   it('keeps the old value and shows an error when saving fails', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(() =>
-        Promise.resolve(jsonResponse(429, { error: { code: 'rate_limited', message: 'x' } })),
-      );
-    await renderProfile();
+    await renderPage(<ProfileSettingsPage />, {
+      'PATCH /api/v1/users/me': {
+        status: 429,
+        body: { error: { code: 'rate_limited', message: 'x' } },
+      },
+    });
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'B1 — Средний' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'B1 · Средний' }));
 
     expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'A2 — Элементарный' })).toBeSelected();
+    expect(screen.getByRole('radio', { name: 'A2 · Базовый' })).toBeSelected();
+  });
+
+  it('opens the about screen', async () => {
+    await renderPage(<ProfileSettingsPage />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'О приложении' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/about');
+  });
+
+  it('offers to delete all the data', async () => {
+    await renderPage(<ProfileSettingsPage />);
+
+    expect(await screen.findByRole('button', { name: 'Удалить все данные' })).toBeOnTheScreen();
   });
 });

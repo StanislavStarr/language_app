@@ -1,2 +1,1 @@
 export const QUESTION_MAX_LENGTH = 300;
-export const CITATION_LABEL_MAX_LENGTH = 70;

@@ -11,6 +11,7 @@ type Props = {
   confirmLabel: string;
   cancelLabel?: string;
   loading?: boolean;
+  warning?: string;
   error?: string;
   onConfirm: () => void;
   onCancel: () => void;
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Отмена',
   loading = false,
+  warning,
   error,
   onConfirm,
   onCancel,
@@ -45,6 +47,11 @@ export function ConfirmDialog({
         >
           <AppText variant="heading">{title}</AppText>
           <AppText>{message}</AppText>
+          {warning ? (
+            <AppText variant="label" tone="danger">
+              {warning}
+            </AppText>
+          ) : null}
           {error ? <FormError message={error} /> : null}
           <Button label={cancelLabel} variant="secondary" onPress={onCancel} disabled={loading} />
           <Button

@@ -14,6 +14,11 @@ const BOOK_URL = 'GET /api/v1/books/b1';
 const SERIES_URL = 'GET /api/v1/book-series';
 const HISTORY_URL = 'GET /api/v1/books/b1/questions';
 const ASK_URL = 'POST /api/v1/books/b1/questions';
+const TOC_URL = 'GET /api/v1/books/b1/toc';
+const TOC = [
+  { chapter_index: 0, title: 'One', start_position: 0, paragraph_count: 30 },
+  { chapter_index: 1, title: 'Two', start_position: 30, paragraph_count: 70 },
+];
 const READY_BOOK = {
   id: 'b1',
   title: 'Alice',
@@ -63,6 +68,7 @@ async function open(overrides: Routes = {}) {
     [BOOK_URL]: { status: 200, body: READY_BOOK },
     [SERIES_URL]: { status: 200, body: [] },
     [HISTORY_URL]: { status: 200, body: [OLD_QUESTION] },
+    [TOC_URL]: { status: 200, body: TOC },
     [ASK_URL]: { status: 201, body: NEW_ANSWER },
     ...overrides,
   });
@@ -73,6 +79,11 @@ async function open(overrides: Routes = {}) {
 
 async function ask(text: string) {
   await fireEvent.changeText(await screen.findByLabelText('Вопрос по прочитанной части'), text);
+  await fireEvent.press(screen.getByRole('button', { name: 'Отправить вопрос' }));
+}
+
+async function askFirst(text: string) {
+  await fireEvent.changeText(await screen.findByLabelText('Твой вопрос'), text);
   await fireEvent.press(screen.getByRole('button', { name: 'Спросить' }));
 }
 
@@ -95,7 +106,24 @@ describe('BookQaPage', () => {
   it('invites to ask when there are no questions yet', async () => {
     await open({ [HISTORY_URL]: { status: 200, body: [] } });
 
-    expect(await screen.findByText(/Спросите про сюжет/)).toBeOnTheScreen();
+    expect(await screen.findByText('Что хочется прояснить?')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Спросить' })).toBeDisabled();
+    expect(screen.getByText('0 / 300')).toBeOnTheScreen();
+  });
+
+  it('shows the chapter the answers are limited to', async () => {
+    await open();
+
+    expect(await screen.findByText('Без спойлеров · до главы 2')).toBeOnTheScreen();
+  });
+
+  it('asks the first question from the empty screen', async () => {
+    const backend = await open({ [HISTORY_URL]: { status: 200, body: [] } });
+
+    await askFirst('Who did Alice follow?');
+
+    expect(await screen.findByText('She followed the White Rabbit.')).toBeOnTheScreen();
+    expect(backend.callsTo(ASK_URL)).toEqual([{ question: 'Who did Alice follow?' }]);
   });
 
   it('asks without choosing a language and shows the answer with its sources', async () => {
@@ -142,11 +170,55 @@ describe('BookQaPage', () => {
 
     await ask('Who did Alice follow?');
 
-    expect(await screen.findByLabelText('Ищем ответ')).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText('Ищем ответ в книге. Учитываем только прочитанный фрагмент.'),
+    ).toBeOnTheScreen();
     release();
     expect(await screen.findByText('She followed the White Rabbit.')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Ищем ответ')).toBeNull();
+    expect(
+      screen.queryByLabelText('Ищем ответ в книге. Учитываем только прочитанный фрагмент.'),
+    ).toBeNull();
     expect(backend.callsTo(ASK_URL)).toHaveLength(1);
+  });
+
+  it('lets the learner cancel a question that is still being answered', async () => {
+    const backend = await open();
+    const respond = jest.mocked(globalThis.fetch).getMockImplementation();
+    if (respond === undefined) {
+      throw new Error('the fake backend is not installed');
+    }
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const request = input instanceof Request ? input : null;
+      const method = request?.method ?? init?.method ?? 'GET';
+      if (method !== 'POST') {
+        return respond(input, init);
+      }
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = request?.signal ?? init?.signal;
+        signal?.addEventListener('abort', () => {
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      });
+    });
+
+    await ask('Who did Alice follow?');
+    expect(await screen.findByText('Вопрос отправлен')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Отменить' }));
+
+    expect(await screen.findByRole('button', { name: 'Отправить вопрос' })).toBeOnTheScreen();
+    expect(backend.callsTo(HISTORY_URL).length).toBeGreaterThan(1);
+    expect(screen.getByLabelText('Вопрос по прочитанной части').props.value).toBe(
+      'Who did Alice follow?',
+    );
+    expect(screen.queryByText(/Нет связи|Ошибка/)).toBeNull();
+  });
+
+  it('shows the chip without a chapter until the contents are loaded', async () => {
+    await open({
+      [TOC_URL]: { status: 500, body: { error: { code: 'internal_error', message: 'x' } } },
+    });
+
+    expect(await screen.findByText('Без спойлеров')).toBeOnTheScreen();
   });
 
   it('opens the book at the paragraph of a source', async () => {
@@ -214,13 +286,14 @@ describe('BookQaPage', () => {
   });
 
   it('says where the answer is searched when the book is outside a series', async () => {
-    await open();
+    await open({ [HISTORY_URL]: { status: 200, body: [] } });
 
-    expect(await screen.findByText('Ищу только в прочитанной части этой книги.')).toBeOnTheScreen();
+    expect(await screen.findByText('Эта книга — до твоего места в главе 2')).toBeOnTheScreen();
   });
 
   it('says that earlier volumes of the series are searched completely', async () => {
     await open({
+      [HISTORY_URL]: { status: 200, body: [] },
       [SERIES_URL]: {
         status: 200,
         body: [
@@ -236,11 +309,10 @@ describe('BookQaPage', () => {
       },
     });
 
-    expect(
-      await screen.findByText(
-        'Серия «Saga»: ищу в том 1 «One» целиком и в прочитанной части этой книги.',
-      ),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Том 1 — целиком')).toBeOnTheScreen();
+    expect(screen.getByText('Том 2 — до твоего места в главе 2')).toBeOnTheScreen();
+    expect(screen.getByText('Серия «Saga» · том 2')).toBeOnTheScreen();
+    expect(screen.getByText('Предыдущие тома считаются прочитанными.')).toBeOnTheScreen();
   });
 
   it('opens the earlier volume when a source comes from it', async () => {

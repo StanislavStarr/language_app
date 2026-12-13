@@ -21,11 +21,11 @@ describe('AboutPage', () => {
       </SafeAreaProvider>,
     );
 
-    expect(
-      screen.getByText(/Wiktionary и\s+распространяются по лицензии CC BY-SA 4.0/),
-    ).toBeTruthy();
+    expect(screen.getByText('Language Reader')).toBeTruthy();
+    expect(screen.getByText(/Основаны на Wiktionary. Лицензия CC BY-SA 4.0/)).toBeTruthy();
     expect(screen.getByText(/общественном достоянии/)).toBeTruthy();
     expect(screen.getByText(/видны только вам/)).toBeTruthy();
+    expect(screen.getByText(/обрабатывается сервисом OpenAI/)).toBeTruthy();
   });
 
   it('opens the license page', async () => {

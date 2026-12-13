@@ -65,6 +65,10 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
         />
         <Stack.Screen
+          name="profile-settings"
+          options={{ headerShown: true, title: 'Настройки профиля', headerBackTitle: 'Профиль' }}
+        />
+        <Stack.Screen
           name="about"
           options={{ headerShown: true, title: 'О приложении', headerBackTitle: 'Профиль' }}
         />
@@ -78,7 +82,10 @@ export function RootNavigator() {
         />
       </Stack.Protected>
       <Stack.Protected guard={!onboardingCompleted}>
-        <Stack.Screen name="onboarding" />
+        <Stack.Screen
+          name="onboarding"
+          options={{ headerShown: true, title: 'Добро пожаловать', headerBackVisible: false }}
+        />
       </Stack.Protected>
     </Stack>
   );

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { AppText, BORDER_WIDTH, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
+import { AppText, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 import { citationLabel } from '../lib/citation-label';
 import type { Citation } from '../model/types';
@@ -8,11 +8,12 @@ import type { Citation } from '../model/types';
 type Props = {
   citation: Citation;
   bookId: string;
+  index: number;
   onOpen: (bookId: string, paragraphPosition: number) => void;
 };
 
-export function CitationChip({ citation, bookId, onOpen }: Props) {
-  const label = citationLabel(citation, bookId);
+export function CitationChip({ citation, bookId, index, onOpen }: Props) {
+  const label = citationLabel(citation, bookId, index);
   const { colors, radii } = useTheme();
 
   return (
@@ -22,9 +23,9 @@ export function CitationChip({ citation, bookId, onOpen }: Props) {
       onPress={() => {
         onOpen(citation.book_id ?? bookId, citation.paragraph_position);
       }}
-      style={[styles.chip, { borderColor: colors.border, borderRadius: radii.md }]}
+      style={[styles.chip, { backgroundColor: colors.primarySoft, borderRadius: radii.r32 }]}
     >
-      <AppText variant="caption" tone="muted">
+      <AppText variant="label" tone="primary">
         {label}
       </AppText>
     </Pressable>
@@ -33,10 +34,10 @@ export function CitationChip({ citation, bookId, onOpen }: Props) {
 
 const styles = StyleSheet.create({
   chip: {
-    borderWidth: BORDER_WIDTH,
+    alignSelf: 'flex-start',
     justifyContent: 'center',
     minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.s12,
+    paddingVertical: SPACING.xs,
   },
 });

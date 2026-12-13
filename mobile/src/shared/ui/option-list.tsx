@@ -12,7 +12,7 @@ export type Option<Value extends string> = {
 type Props<Value extends string> = {
   title: string;
   options: readonly Option<Value>[];
-  value: Value;
+  value: Value | null;
   onChange: (value: Value) => void;
   disabled?: boolean;
 };

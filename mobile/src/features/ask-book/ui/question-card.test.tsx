@@ -33,6 +33,8 @@ describe('QuestionCard', () => {
     expect(screen.getByText('Who did Alice follow?')).toBeOnTheScreen();
     expect(screen.getByText('She followed the White Rabbit.')).toBeOnTheScreen();
     expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByText('Down the Rabbit-Hole · фрагмент 1')).toBeOnTheScreen();
+    expect(screen.getByText('Ответ основан на прочитанном тексте.')).toBeOnTheScreen();
     expect(screen.queryByText('В прочитанной части ответа нет')).toBeNull();
   });
 

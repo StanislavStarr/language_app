@@ -1,5 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { loadOrCreateDeviceCredentials, useSessionStore } from '@/entities/session';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
@@ -11,13 +10,8 @@ const SIGN_IN_URL = 'POST /api/v1/auth/device';
 const cleanups: (() => void)[] = [];
 
 async function confirmDeletion() {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   await fireEvent.press(await screen.findByRole('button', { name: 'Удалить все данные' }));
-  const buttons = alert.mock.calls[0]?.[2];
-  await act(async () => {
-    buttons?.find((button) => button.style === 'destructive')?.onPress?.();
-    await Promise.resolve();
-  });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Удалить всё' }));
 }
 
 describe('DeleteAccountButton', () => {
@@ -30,14 +24,19 @@ describe('DeleteAccountButton', () => {
   });
 
   it('deletes nothing until the learner confirms', async () => {
-    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const backend = installFakeBackend({ [DELETE_URL]: { status: 204 } });
     const view = await renderScreen(<DeleteAccountButton />);
     cleanups.push(view.cleanup);
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Удалить все данные' }));
+    expect(await screen.findByText('Удалить все данные?')).toBeTruthy();
+    expect(
+      screen.getByText('После удаления приложение начнёт работу с чистого профиля.'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Не удалять' }));
 
     expect(backend.callsTo(DELETE_URL)).toEqual([]);
+    expect(screen.queryByText('Удалить все данные?')).toBeNull();
   });
 
   it('deletes the account, forgets the device and signs in as a new user', async () => {
@@ -89,6 +88,7 @@ describe('DeleteAccountButton', () => {
     await confirmDeletion();
 
     expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeTruthy();
+    expect(screen.getByText('Удалить все данные?')).toBeTruthy();
     expect(backend.callsTo(SIGN_IN_URL)).toEqual([]);
   });
 });

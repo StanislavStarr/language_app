@@ -1,20 +1,24 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
-import { isBookProcessing, useBook } from '@/entities/book';
-import { describeSearchScope, seriesOfBook, useSeriesList } from '@/entities/book-line';
+import { chapterIndexAt, isBookProcessing, useBook, useToc } from '@/entities/book';
+import { searchScope, seriesOfBook, useSeriesList } from '@/entities/book-line';
 import {
   type BookQuestion,
   PendingQuestion,
+  QuestionBar,
   QuestionCard,
-  QuestionComposer,
+  QuestionForm,
   useAskBook,
   useBookQuestions,
 } from '@/features/ask-book';
 import { getErrorMessage } from '@/shared/api';
 import {
   AppText,
+  Button,
+  Card,
+  Chip,
   EmptyState,
   ErrorState,
   FormError,
@@ -35,8 +39,18 @@ export function BookQaPage({ bookId }: Props) {
   const ready = book.data?.status === 'ready';
   const history = useBookQuestions(bookId, ready);
   const series = useSeriesList();
+  const toc = useToc(bookId);
   const ask = useAskBook(bookId);
+  const [text, setText] = useState('');
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+    },
+    [],
+  );
 
   if (book.data === undefined) {
     const error = book.error;
@@ -80,16 +94,36 @@ export function BookQaPage({ bookId }: Props) {
     );
   }
 
-  const submit = async (question: string) => {
+  const question = text.trim();
+  const chapter =
+    toc.data === undefined ? null : chapterIndexAt(toc.data, book.data.paragraph_position) + 1;
+  const scope = searchScope(
+    series.data === undefined ? null : seriesOfBook(series.data, bookId),
+    chapter,
+  );
+
+  const submit = async () => {
+    if (controller.current !== null) {
+      return;
+    }
+    ask.reset();
+    const abort = new AbortController();
+    controller.current = abort;
     setPendingQuestion(question);
     try {
-      await ask.mutateAsync(question);
-      return true;
+      await ask.mutateAsync({ question, signal: abort.signal });
+      setText('');
     } catch {
-      return false;
+      if (abort.signal.aborted) {
+        ask.reset();
+      }
     } finally {
+      controller.current = null;
       setPendingQuestion(null);
     }
+  };
+  const cancel = () => {
+    controller.current?.abort();
   };
   const openCitation = (citedBookId: string, paragraphPosition: number) => {
     router.push(`/books/${citedBookId}/read?position=${paragraphPosition}`);
@@ -98,6 +132,46 @@ export function BookQaPage({ bookId }: Props) {
     <QuestionCard item={item} bookId={bookId} onOpenCitation={openCitation} />
   );
 
+  if (history.data.length === 0 && pendingQuestion === null) {
+    return (
+      <Screen
+        scrollable
+        footer={
+          <Button
+            label="Спросить"
+            disabled={question === ''}
+            onPress={() => {
+              void submit();
+            }}
+          />
+        }
+      >
+        <AppText variant="heading">{book.data.title}</AppText>
+        {scope.subtitle ? (
+          <AppText variant="caption" tone="muted">
+            {scope.subtitle}
+          </AppText>
+        ) : null}
+        <Card tone="accent">
+          <View style={styles.scope}>
+            <AppText variant="title">Где ищем ответ</AppText>
+            {scope.lines.map((line) => (
+              <AppText key={line}>{line}</AppText>
+            ))}
+            {scope.note ? (
+              <AppText variant="caption" tone="primary">
+                {scope.note}
+              </AppText>
+            ) : null}
+          </View>
+        </Card>
+        <AppText variant="heading">Что хочется прояснить?</AppText>
+        <QuestionForm value={text} onChange={setText} />
+        {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <KeyboardAvoidingView
@@ -105,35 +179,34 @@ export function BookQaPage({ bookId }: Props) {
         keyboardVerticalOffset={KEYBOARD_OFFSET}
         style={styles.content}
       >
-        {series.data === undefined ? null : (
-          <AppText variant="caption" tone="muted">
-            {describeSearchScope(seriesOfBook(series.data, bookId))}
-          </AppText>
-        )}
-        {history.data.length === 0 && pendingQuestion === null ? (
-          <View style={styles.list}>
-            <AppText tone="muted">
-              Спросите про сюжет, героев или непонятное место. Ответ строится только по тексту,
-              который вы уже прочитали, без спойлеров.
-            </AppText>
-          </View>
-        ) : (
-          <FlatList
-            inverted
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            data={history.data}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            ItemSeparatorComponent={Separator}
-            ListHeaderComponent={
-              pendingQuestion === null ? undefined : <PendingQuestion question={pendingQuestion} />
-            }
-            style={styles.list}
-          />
-        )}
+        <AppText variant="heading">{book.data.title}</AppText>
+        <Chip
+          label={chapter === null ? 'Без спойлеров' : `Без спойлеров · до главы ${String(chapter)}`}
+          success
+        />
+        <FlatList
+          inverted
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          data={history.data}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          ItemSeparatorComponent={Separator}
+          ListHeaderComponent={
+            pendingQuestion === null ? undefined : <PendingQuestion question={pendingQuestion} />
+          }
+          style={styles.list}
+        />
         {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
-        <QuestionComposer busy={pendingQuestion !== null} onSubmit={submit} />
+        <QuestionBar
+          value={text}
+          busy={pendingQuestion !== null}
+          onChange={setText}
+          onSend={() => {
+            void submit();
+          }}
+          onCancel={cancel}
+        />
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -146,5 +219,6 @@ function Separator() {
 const styles = StyleSheet.create({
   content: { flex: 1, gap: SPACING.md },
   list: { flex: 1 },
+  scope: { gap: SPACING.xs },
   separator: { height: SPACING.md },
 });

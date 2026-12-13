@@ -1,12 +1,10 @@
-import { CITATION_LABEL_MAX_LENGTH } from '../config/limits';
 import type { Citation } from '../model/types';
 
-export function citationLabel(citation: Citation, currentBookId: string): string {
-  const snippet = citation.snippet.replace(/\s+/g, ' ').trim();
-  const place = citation.chapter_title ? `${citation.chapter_title}: ${snippet}` : snippet;
+export function citationLabel(citation: Citation, currentBookId: string, index: number): string {
+  const fragment = `фрагмент ${String(index + 1)}`;
+  const place = citation.chapter_title
+    ? `${citation.chapter_title} · ${fragment}`
+    : `Фрагмент ${String(index + 1)}`;
   const otherBook = citation.book_id != null && citation.book_id !== currentBookId;
-  const text = otherBook && citation.book_title ? `«${citation.book_title}» · ${place}` : place;
-  return text.length > CITATION_LABEL_MAX_LENGTH
-    ? `${text.slice(0, CITATION_LABEL_MAX_LENGTH - 1).trimEnd()}…`
-    : text;
+  return otherBook && citation.book_title ? `«${citation.book_title}» · ${place}` : place;
 }

@@ -6,12 +6,15 @@ import { BORDER_WIDTH, useTheme } from './theme';
 const CHIP_HEIGHT = 34;
 
 type Palette = {
-  background: 'surface' | 'primarySoft' | 'primary';
-  border: 'border' | 'primarySoft' | 'primary';
-  tone: 'default' | 'primary' | 'onPrimary';
+  background: 'surface' | 'primarySoft' | 'primary' | 'greenSoft';
+  border: 'border' | 'primarySoft' | 'primary' | 'greenSoft';
+  tone: 'default' | 'primary' | 'onPrimary' | 'green';
 };
 
-function chipPalette(selected: boolean, soft: boolean): Palette {
+function chipPalette(selected: boolean, soft: boolean, success: boolean): Palette {
+  if (success) {
+    return { background: 'greenSoft', border: 'greenSoft', tone: 'green' };
+  }
   if (!selected) {
     return { background: 'surface', border: 'border', tone: 'default' };
   }
@@ -24,12 +27,13 @@ type Props = {
   label: string;
   selected?: boolean;
   soft?: boolean;
+  success?: boolean;
   onPress?: () => void;
 };
 
-export function Chip({ label, selected = false, soft = false, onPress }: Props) {
+export function Chip({ label, selected = false, soft = false, success = false, onPress }: Props) {
   const { colors, radii, spacing } = useTheme();
-  const palette = chipPalette(selected, soft);
+  const palette = chipPalette(selected, soft, success);
   const style = [
     styles.chip,
     {

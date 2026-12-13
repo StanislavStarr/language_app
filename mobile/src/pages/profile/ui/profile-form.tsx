@@ -1,59 +1,72 @@
 import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import {
-  AnswerLanguagePicker,
-  CefrLevelPicker,
-  LevelChip,
-  type UserProfile,
-} from '@/entities/user';
-import { DeleteAccountButton } from '@/features/delete-account';
-import { useUpdateProfile } from '@/features/update-profile';
-import { getErrorMessage } from '@/shared/api';
-import { Button, FormError, Screen, ScreenHeader } from '@/shared/ui';
+import { useBooks } from '@/entities/book';
+import { LevelChip, type UserProfile } from '@/entities/user';
+import { useVocabularyCount } from '@/entities/vocabulary-item';
+import { pluralizeRu } from '@/shared/lib';
+import { AppText, Button, Card, Screen, ScreenHeader, SPACING, useTheme } from '@/shared/ui';
+
+const WORD_FORMS = { one: 'слово', few: 'слова', many: 'слов' };
+const BOOK_FORMS = { one: 'книга', few: 'книги', many: 'книг' };
 
 type Props = {
   user: UserProfile;
 };
 
+function Stat({ value, label }: { value: number | null; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Card>
+        <AppText variant="heading" tone="primary">
+          {value === null ? '—' : String(value)}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {label}
+        </AppText>
+      </Card>
+    </View>
+  );
+}
+
 export function ProfileForm({ user }: Props) {
   const router = useRouter();
-  const { mutate, isPending, error } = useUpdateProfile();
+  const { colors } = useTheme();
+  const words = useVocabularyCount();
+  const books = useBooks();
+  const wordsTotal = words.data?.total ?? null;
+  const booksTotal =
+    books.data === undefined ? null : books.data.filter((book) => !book.is_demo).length;
 
   return (
     <Screen scrollable>
       <ScreenHeader title="Профиль" right={<LevelChip />} />
-      <CefrLevelPicker
-        value={user.cefr_level}
-        onChange={(cefrLevel) => {
-          mutate({ cefr_level: cefrLevel });
-        }}
-        disabled={isPending}
-      />
-      <AnswerLanguagePicker
-        value={user.answer_language}
-        onChange={(answerLanguage) => {
-          mutate({ answer_language: answerLanguage });
-        }}
-        disabled={isPending}
-      />
-      {error ? <FormError message={getErrorMessage(error)} /> : null}
+      <View style={styles.stats}>
+        <Stat value={wordsTotal} label={pluralizeRu(wordsTotal ?? 0, WORD_FORMS)} />
+        <Stat value={booksTotal} label={pluralizeRu(booksTotal ?? 0, BOOK_FORMS)} />
+      </View>
+      <AppText variant="title">Языки и уровень</AppText>
+      <Card>
+        <View style={styles.languages}>
+          <AppText variant="button">{`Изучаю · English / ${user.cefr_level}`}</AppText>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <AppText variant="button">Родной · Русский</AppText>
+        </View>
+      </Card>
       <Button
-        label="О приложении"
+        label="Настройки"
         variant="secondary"
         onPress={() => {
-          router.push('/about');
+          router.push('/profile-settings');
         }}
       />
-      {__DEV__ ? (
-        <Button
-          label="Компоненты (dev)"
-          variant="link"
-          onPress={() => {
-            router.push('/dev-components');
-          }}
-        />
-      ) : null}
-      <DeleteAccountButton />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  stats: { flexDirection: 'row', gap: SPACING.s12 },
+  stat: { flex: 1 },
+  languages: { gap: SPACING.s12 },
+  divider: { height: StyleSheet.hairlineWidth },
+});

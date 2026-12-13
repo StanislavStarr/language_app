@@ -26,6 +26,7 @@ type Props = {
   plainInput?: boolean;
   numeric?: boolean;
   inputAccessoryViewID?: string;
+  labelHidden?: boolean;
   inputRef?: Ref<TextInputInstance>;
   returnKeyType?: 'next' | 'done';
 };
@@ -45,6 +46,7 @@ export function TextField({
   plainInput = false,
   numeric = false,
   inputAccessoryViewID,
+  labelHidden = false,
   inputRef,
   returnKeyType,
 }: Props) {
@@ -62,9 +64,11 @@ export function TextField({
 
   return (
     <View style={styles.field}>
-      <AppText variant="label" tone="muted">
-        {label}
-      </AppText>
+      {labelHidden ? null : (
+        <AppText variant="label" tone="muted">
+          {label}
+        </AppText>
+      )}
       <View
         style={[
           styles.box,
@@ -103,7 +107,12 @@ export function TextField({
           keyboardType={numeric ? 'number-pad' : 'default'}
           inputAccessoryViewID={inputAccessoryViewID}
           placeholderTextColor={colors.textMuted}
-          style={[styles.input, typography.body, { color: colors.text }]}
+          style={[
+            styles.input,
+            multiline && styles.multilineInput,
+            typography.body,
+            { color: colors.text },
+          ]}
         />
         {password ? (
           <Pressable
@@ -136,5 +145,6 @@ const styles = StyleSheet.create({
   box: { minHeight: CONTROL_HEIGHT, flexDirection: 'row', alignItems: 'center' },
   reveal: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   input: { flex: 1, paddingVertical: SPACING.sm },
-  multiline: { minHeight: CONTROL_HEIGHT * 2, alignItems: 'flex-start' },
+  multiline: { minHeight: CONTROL_HEIGHT * 2, alignItems: 'stretch' },
+  multilineInput: { alignSelf: 'stretch', textAlignVertical: 'top' },
 });

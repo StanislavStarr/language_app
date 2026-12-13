@@ -4,7 +4,7 @@ import { CEFR_LEVEL_OPTIONS } from '../config/profile-options';
 import type { CefrLevel } from '../model/types';
 
 type Props = {
-  value: CefrLevel;
+  value: CefrLevel | null;
   onChange: (level: CefrLevel) => void;
   disabled?: boolean;
 };

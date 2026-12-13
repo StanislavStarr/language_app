@@ -1,24 +1,26 @@
-import { useState } from 'react';
+import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { BackHandler } from 'react-native';
 
-import {
-  type AnswerLanguage,
-  AnswerLanguagePicker,
-  type CefrLevel,
-  CefrLevelPicker,
-  type UserProfile,
-} from '@/entities/user';
+import { type CefrLevel, CefrLevelPicker, type UserProfile } from '@/entities/user';
 import { useUpdateProfile } from '@/features/update-profile';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, FormError, Screen } from '@/shared/ui';
+import { AppText, Button, Card, FormError, Screen } from '@/shared/ui';
 
 import {
   DEVICE_BINDING_WARNING,
-  LEARNING_LANGUAGE_LINE,
-  NATIVE_LANGUAGE_LINE,
+  LEARNING_LANGUAGE,
+  LEVEL_HINT,
+  LEVEL_QUESTION,
+  LEVEL_STEP,
+  LEVEL_UNSURE,
+  NATIVE_LANGUAGE,
+  NEXT_LABEL,
+  ONBOARDING_HEADLINE,
   ONBOARDING_SUBTITLE,
-  ONBOARDING_TITLE,
   OPENAI_NOTICE,
   START_LABEL,
+  WELCOME_STEP,
 } from '../config/copy';
 
 type Props = {
@@ -26,38 +28,109 @@ type Props = {
 };
 
 export function OnboardingForm({ user }: Props) {
-  const [cefrLevel, setCefrLevel] = useState<CefrLevel>(user.cefr_level);
-  const [answerLanguage, setAnswerLanguage] = useState<AnswerLanguage>(user.answer_language);
+  const [step, setStep] = useState<'welcome' | 'level'>('welcome');
+  const [cefrLevel, setCefrLevel] = useState<CefrLevel | null>(null);
   const { mutate, isPending, error } = useUpdateProfile();
 
   const start = () => {
-    mutate({
-      cefr_level: cefrLevel,
-      answer_language: answerLanguage,
-      complete_onboarding: true,
-    });
+    if (cefrLevel !== null) {
+      mutate({
+        cefr_level: cefrLevel,
+        answer_language: user.answer_language,
+        complete_onboarding: true,
+      });
+    }
   };
 
+  useEffect(() => {
+    if (step !== 'level') {
+      return undefined;
+    }
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setStep('welcome');
+      return true;
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [step]);
+
+  if (step === 'welcome') {
+    return (
+      <Screen
+        scrollable
+        footer={
+          <Button
+            label={NEXT_LABEL}
+            onPress={() => {
+              setStep('level');
+            }}
+          />
+        }
+      >
+        <Stack.Screen options={{ title: 'Добро пожаловать' }} />
+        <AppText variant="label" tone="primary">
+          {WELCOME_STEP}
+        </AppText>
+        <AppText variant="heading">{ONBOARDING_HEADLINE}</AppText>
+        <AppText tone="muted">{ONBOARDING_SUBTITLE}</AppText>
+        <Card>
+          <AppText variant="button">Родной язык</AppText>
+          <AppText variant="caption" tone="muted">
+            {NATIVE_LANGUAGE}
+          </AppText>
+        </Card>
+        <Card>
+          <AppText variant="button">Хочу изучать</AppText>
+          <AppText variant="caption" tone="muted">
+            {LEARNING_LANGUAGE}
+          </AppText>
+        </Card>
+        <AppText variant="caption" tone="muted">
+          {DEVICE_BINDING_WARNING}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {OPENAI_NOTICE}
+        </AppText>
+      </Screen>
+    );
+  }
+
   return (
-    <Screen scrollable>
-      <AppText variant="title">{ONBOARDING_TITLE}</AppText>
-      <AppText tone="muted">{ONBOARDING_SUBTITLE}</AppText>
-      <AppText>{NATIVE_LANGUAGE_LINE}</AppText>
-      <AppText>{LEARNING_LANGUAGE_LINE}</AppText>
-      <CefrLevelPicker value={cefrLevel} onChange={setCefrLevel} disabled={isPending} />
-      <AnswerLanguagePicker
-        value={answerLanguage}
-        onChange={setAnswerLanguage}
-        disabled={isPending}
-      />
-      <AppText variant="caption" tone="muted">
-        {DEVICE_BINDING_WARNING}
+    <Screen
+      scrollable
+      footer={
+        <>
+          <Button
+            label={START_LABEL}
+            onPress={start}
+            disabled={cefrLevel === null}
+            loading={isPending}
+          />
+          <Button
+            label="Назад"
+            variant="link"
+            disabled={isPending}
+            onPress={() => {
+              setStep('welcome');
+            }}
+          />
+        </>
+      }
+    >
+      <Stack.Screen options={{ title: 'Твой уровень' }} />
+      <AppText variant="label" tone="primary">
+        {LEVEL_STEP}
       </AppText>
+      <AppText variant="heading">{LEVEL_QUESTION}</AppText>
       <AppText variant="caption" tone="muted">
-        {OPENAI_NOTICE}
+        {LEVEL_HINT}
+      </AppText>
+      <CefrLevelPicker value={cefrLevel} onChange={setCefrLevel} disabled={isPending} />
+      <AppText variant="caption" tone="muted">
+        {LEVEL_UNSURE}
       </AppText>
       {error ? <FormError message={getErrorMessage(error)} /> : null}
-      <Button label={START_LABEL} onPress={start} loading={isPending} />
     </Screen>
   );
 }
