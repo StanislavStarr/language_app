@@ -11,6 +11,8 @@ type Props = {
   title?: string;
 };
 
+const AUDIO_REQUEST_HEADERS = { 'User-Agent': 'EnglishReader/1.0 (Expo; Android; iOS)' };
+
 function PlayableAudioButton({
   url,
   label,
@@ -23,7 +25,7 @@ function PlayableAudioButton({
   title: string;
 }) {
   const { colors, radii } = useTheme();
-  const player = useAudioPlayer(url);
+  const player = useAudioPlayer({ uri: url, headers: AUDIO_REQUEST_HEADERS });
 
   const play = () => {
     try {

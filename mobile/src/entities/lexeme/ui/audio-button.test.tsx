@@ -25,7 +25,10 @@ describe('AudioButton', () => {
 
     expect(player?.play).toHaveBeenCalledTimes(1);
     expect(player?.seekTo).not.toHaveBeenCalled();
-    expect(useAudioPlayer).toHaveBeenCalledWith('https://example.org/bank.mp3');
+    expect(useAudioPlayer).toHaveBeenCalledWith({
+      uri: 'https://example.org/bank.mp3',
+      headers: { 'User-Agent': expect.stringContaining('EnglishReader') },
+    });
   });
 
   it('plays again from the start when the recording was already played', async () => {
