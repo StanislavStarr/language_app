@@ -1,12 +1,13 @@
+import { useRouter } from 'expo-router';
 import { useReducer, useState } from 'react';
 
 import { LookupResult, type LookupTarget, useLookupWord } from '@/features/add-word-to-vocabulary';
 import { getErrorMessage } from '@/shared/api';
+import { showNotice } from '@/shared/lib';
 import { AppText, Button, Card, FormError, LoadingState, Screen } from '@/shared/ui';
 
 import { addWordFlowReducer } from '../lib/add-word-flow';
 import { checkLookupForm, type LookupQuery } from '../lib/validate-lookup-form';
-import { AddedState } from './added-state';
 import { LookupForm, type LookupFormErrors, type LookupFormValues } from './lookup-form';
 
 const EMPTY_FORM: LookupFormValues = { text: '', context: '', collectionIds: [] };
@@ -32,6 +33,7 @@ export function AddWordPage() {
   const [errors, setErrors] = useState<LookupFormErrors>({});
   const [target, setTarget] = useState<LookupTarget | null>(null);
   const lookup = useLookupWord();
+  const router = useRouter();
 
   const edit = () => {
     lookup.reset();
@@ -61,17 +63,6 @@ export function AddWordPage() {
     search(check.query);
   };
 
-  if (step === 'added') {
-    return (
-      <AddedState
-        onAddAnother={() => {
-          setValues({ ...EMPTY_FORM, collectionIds: values.collectionIds });
-          lookup.reset();
-          dispatch({ type: 'another' });
-        }}
-      />
-    );
-  }
   if (step === 'form') {
     return (
       <Screen
@@ -119,7 +110,8 @@ export function AddWordPage() {
           }}
           onEdit={edit}
           onAdded={() => {
-            dispatch({ type: 'added' });
+            router.back();
+            showNotice({ message: 'Слово добавлено' });
           }}
         />
       </Screen>

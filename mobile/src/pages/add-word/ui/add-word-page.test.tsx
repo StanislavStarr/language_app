@@ -1,5 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { useNoticeStore } from '@/shared/lib';
 import { installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
 
 import { AddWordPage } from './add-word-page';
@@ -175,7 +176,10 @@ describe('AddWordPage', () => {
     await search('bank', 'I went to the bank.');
     await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
 
-    expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+    expect(useNoticeStore.getState().notice?.message).toBe('Слово добавлено');
     expect(backend.callsTo('POST /api/v1/vocabulary')).toEqual([
       {
         source: 'manual',
@@ -203,7 +207,10 @@ describe('AddWordPage', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Сохранить значение' }));
 
-    expect(await screen.findByText('Слово добавлено')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+    expect(useNoticeStore.getState().notice?.message).toBe('Слово добавлено');
     expect(backend.callsTo('POST /api/v1/vocabulary')).toEqual([
       expect.objectContaining({ meaning_id: 2, context_translation: null, context_sentence: null }),
     ]);
@@ -493,29 +500,5 @@ describe('AddWordPage', () => {
 
     expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Слово или выражение')).toBeOnTheScreen();
-  });
-
-  it('starts over with the same collections after a word was added, or opens the vocabulary', async () => {
-    installFakeBackend({
-      ...COLLECTIONS,
-      [LOOKUP]: {
-        status: 200,
-        body: lookupBody({
-          recommended: { meaning_id: 1, contextual_translation: null, confidence: 0.8 },
-        }),
-      },
-      'POST /api/v1/vocabulary': { status: 201, body: vocabularyItem() },
-    });
-    await renderPage();
-    await search('bank');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
-
-    await fireEvent.press(await screen.findByRole('button', { name: 'Добавить ещё' }));
-    expect(screen.getByLabelText('Слово или выражение')).toHaveDisplayValue('');
-
-    await search('river');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Сохранить значение' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Открыть словарь' }));
-    expect(mockBack).toHaveBeenCalled();
   });
 });

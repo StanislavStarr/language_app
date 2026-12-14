@@ -25,6 +25,11 @@ type Props = {
 
 const HINT_FROM_ATTEMPT = MAX_ATTEMPTS - 1;
 
+const INSTRUCTION: Record<Props['stage'], string> = {
+  sentence: 'Впиши слово, которое подходит в пропуск.',
+  definition: 'Прочитай определение и впиши английское слово.',
+};
+
 function promptFor(stage: Props['stage'], word: StudyItem): string {
   if (stage === 'sentence') {
     return word.sentence?.text ?? '';
@@ -62,6 +67,9 @@ export function StudyAnswer({
 
   const content = (
     <>
+      <AppText variant="caption" tone="primary">
+        {INSTRUCTION[stage]}
+      </AppText>
       <AppText variant="heading">{promptFor(stage, word)}</AppText>
       {translationShown ? (
         <AppText tone="muted">{`Перевод: ${word.translation}`}</AppText>

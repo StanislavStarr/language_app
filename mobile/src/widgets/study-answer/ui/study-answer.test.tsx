@@ -36,6 +36,13 @@ describe('StudyAnswer', () => {
     await renderAnswer({ stage: 'definition' });
 
     expect(screen.getByText('A place for money.')).toBeTruthy();
+    expect(screen.getByText('Прочитай определение и впиши английское слово.')).toBeTruthy();
+  });
+
+  it('tells what to do on the gap sentence stage', async () => {
+    await renderAnswer({ stage: 'sentence' });
+
+    expect(screen.getByText('Впиши слово, которое подходит в пропуск.')).toBeTruthy();
   });
 
   it('tells how many attempts are left after a mistake', async () => {
