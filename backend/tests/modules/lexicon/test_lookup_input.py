@@ -15,8 +15,8 @@ async def post(client: AsyncClient, body: dict[str, object]) -> int:
     [
         {"source": "manual", "text": ""},
         {"source": "manual", "text": "   "},
-        {"source": "manual", "text": "w" * 81},
-        {"source": "manual", "text": "one two three four five six"},
+        {"source": "manual", "text": "w" * 101},
+        {"source": "manual", "text": "one two three"},
         {"source": "manual", "text": "bank", "context_sentence": "c" * 501},
         {"source": "manual"},
         {"text": "bank"},
@@ -33,8 +33,8 @@ async def test_invalid_lookup_input_is_rejected(
 @pytest.mark.parametrize(
     "body",
     [
-        {"source": "manual", "text": "w" * 80},
-        {"source": "manual", "text": "one two three four five"},
+        {"source": "manual", "text": "w" * 100},
+        {"source": "manual", "text": "one two"},
         {"source": "manual", "text": "bank", "context_sentence": "c" * 500},
     ],
 )

@@ -22,6 +22,7 @@ from app.integrations.ai.provider import (
     SelectSenseRequest,
     SenseCandidate,
     TranslateMeaningsRequest,
+    TranslateTextRequest,
 )
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
 from openai import AsyncOpenAI
@@ -384,3 +385,19 @@ async def test_an_empty_book_answer_is_invalid_output() -> None:
 
     with pytest.raises(AIInvalidOutputError):
         await build_provider(reply(output)).answer_book_question(BOOK_REQUEST)
+
+
+async def test_a_translation_without_russian_letters_is_rejected() -> None:
+    provider = build_provider(reply({"translation": "The old man waited."}))
+
+    with pytest.raises(AIInvalidOutputError):
+        await provider.translate_text(TranslateTextRequest("The old man waited", None))
+
+
+async def test_a_text_translation_is_returned() -> None:
+    provider = build_provider(reply({"translation": "Старик ждал."}))
+
+    result = await provider.translate_text(TranslateTextRequest("The old man waited", None))
+
+    assert result.value.translation == "Старик ждал."
+    assert result.prompt_version == "translate_text-v1"

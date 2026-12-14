@@ -114,13 +114,31 @@ async def test_a_phrase_inside_a_sentence_is_looked_up_by_its_text(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers, book = await user_with_book(client, db_session)
-    lexeme = await create_lexeme(db_session, "looked forward to")
+    lexeme = await create_lexeme(db_session, "looked forward")
     await create_meaning(db_session, lexeme, "Anticipated.", 1, translations={"ru": ["ждал"]})
 
-    response = await client.post(LOOKUP_URL, json=book.span("looked forward to"), headers=headers)
+    response = await client.post(LOOKUP_URL, json=book.span("looked forward"), headers=headers)
 
     assert response.status_code == 200
-    assert response.json()["lexeme"]["lemma"] == "looked forward to"
+    assert response.json()["lexeme"]["lemma"] == "looked forward"
+
+
+async def test_more_than_two_words_cannot_be_looked_up_or_saved(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    meaning_id = await summer_meaning(db_session)
+
+    lookup = await client.post(LOOKUP_URL, json=book.span("looked forward to"), headers=headers)
+    saved = await client.post(
+        VOCABULARY_URL,
+        json={**book.span("looked forward to"), "meaning_id": meaning_id},
+        headers=headers,
+    )
+
+    assert (lookup.status_code, saved.status_code) == (422, 422)
+    assert lookup.json()["error"]["code"] == "invalid_span"
+    assert (await client.get(VOCABULARY_URL, headers=headers)).json()["items"] == []
 
 
 async def test_a_phrase_across_a_sentence_boundary_is_rejected(
@@ -128,7 +146,7 @@ async def test_a_phrase_across_a_sentence_boundary_is_rejected(
 ) -> None:
     headers, book = await user_with_book(client, db_session)
 
-    response = await client.post(LOOKUP_URL, json=book.span("home. The old"), headers=headers)
+    response = await client.post(LOOKUP_URL, json=book.span("home. The"), headers=headers)
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "phrase_crosses_sentence"
@@ -253,7 +271,7 @@ async def test_saving_from_a_book_rejects_bad_spans_and_foreign_books(
     base = {"meaning_id": meaning_id}
 
     crossing = await client.post(
-        VOCABULARY_URL, json={**book.span("home. The old"), **base}, headers=headers
+        VOCABULARY_URL, json={**book.span("home. The"), **base}, headers=headers
     )
     foreign = await client.post(
         VOCABULARY_URL, json={**book.span("summer"), **base}, headers=stranger

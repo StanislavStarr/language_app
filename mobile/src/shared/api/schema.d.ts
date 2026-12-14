@@ -302,6 +302,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/lexemes/translate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Translate */
+    post: operations['translate_api_v1_lexemes_translate_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/lexemes/{lexeme_id}/ai-meanings': {
     parameters: {
       query?: never;
@@ -1177,6 +1194,29 @@ export interface components {
     TokenResponse: {
       /** Access Token */
       access_token: string;
+    };
+    /** TranslationRequest */
+    TranslationRequest: {
+      /**
+       * Book Id
+       * Format: uuid
+       */
+      book_id: string;
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      /** Paragraph Id */
+      paragraph_id: number;
+    };
+    /** TranslationResponse */
+    TranslationResponse: {
+      /** Context Sentence */
+      context_sentence: string;
+      /** Text */
+      text: string;
+      /** Translation */
+      translation: string;
     };
     /** UserResponse */
     UserResponse: {
@@ -2814,6 +2854,84 @@ export interface operations {
       };
       /** @description Too Many Requests */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  translate_api_v1_lexemes_translate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TranslationRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TranslationResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

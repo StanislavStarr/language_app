@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from app.modules.books.constants import MAX_SELECTION_CHARS, MAX_SELECTION_WORDS
+from app.modules.books.constants import MAX_SELECTION_CHARS
 from app.modules.books.exceptions import InvalidSpanError, PhraseCrossesSentenceError
 
 
@@ -48,8 +48,14 @@ def overlapping_sentence(bounds: list[tuple[int, int]], start: int, end: int) ->
     return before[-1] if before else bounds[0]
 
 
-def select_span(
-    paragraph: str, spans: Sequence[int], char_start: int, char_end: int, context_limit: int
+def select_span(  # noqa: PLR0913
+    paragraph: str,
+    spans: Sequence[int],
+    char_start: int,
+    char_end: int,
+    context_limit: int,
+    *,
+    max_words: int | None = None,
 ) -> SpanSelection:
     if not 0 <= char_start < char_end <= len(paragraph):
         raise InvalidSpanError
@@ -58,7 +64,7 @@ def select_span(
     if (
         not selected
         or len(selected) > MAX_SELECTION_CHARS
-        or len(selected.split()) > MAX_SELECTION_WORDS
+        or (max_words is not None and len(selected.split()) > max_words)
     ):
         raise InvalidSpanError
     bounds = sentence_bounds(spans, len(paragraph))

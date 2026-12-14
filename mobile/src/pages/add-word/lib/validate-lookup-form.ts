@@ -1,14 +1,16 @@
 import { z } from 'zod';
 
-import { MAX_CONTEXT_LENGTH, MAX_LOOKUP_TEXT_LENGTH, MAX_LOOKUP_WORDS } from '../config/limits';
+import { MAX_SELECTION_CHARS, MAX_VOCABULARY_WORDS } from '@/entities/lexeme';
+
+import { MAX_CONTEXT_LENGTH } from '../config/limits';
 
 const textSchema = z
   .string()
   .trim()
   .min(1, 'Введите слово или выражение')
-  .max(MAX_LOOKUP_TEXT_LENGTH, `Не длиннее ${String(MAX_LOOKUP_TEXT_LENGTH)} символов`)
-  .refine((value) => value.split(/\s+/).length <= MAX_LOOKUP_WORDS, {
-    message: `Не больше ${String(MAX_LOOKUP_WORDS)} слов`,
+  .max(MAX_SELECTION_CHARS, `Не длиннее ${String(MAX_SELECTION_CHARS)} символов`)
+  .refine((value) => value.split(/\s+/).length <= MAX_VOCABULARY_WORDS, {
+    message: `Не больше ${String(MAX_VOCABULARY_WORDS)} слов`,
   });
 
 const contextSchema = z

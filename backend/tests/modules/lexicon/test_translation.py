@@ -1,0 +1,105 @@
+from collections.abc import Callable
+
+from app.integrations.ai.provider import AIUnavailableError, TranslateTextRequest
+from app.integrations.ai.schemas.text_translation import TextTranslationOutput
+from app.modules.books.enums import BookStatus
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import bearer, sign_in_new_device
+from tests.fakes.fake_ai_provider import FakeAIProvider
+from tests.modules.books.test_book_lookup import BookFixture, make_book, user_with_book
+from tests.modules.lexicon.conftest import InstallProviders
+
+TRANSLATE_URL = "/api/v1/lexemes/translate"
+FRAGMENT = "The old man looked forward to the summer"
+SENTENCE = "The old man looked forward to the summer, and he smiled."
+
+
+def body_for(book: BookFixture, fragment: str = FRAGMENT, **overrides: object) -> dict[str, object]:
+    span = book.span(fragment, **overrides)
+    return {key: value for key, value in span.items() if key != "source"}
+
+
+def russian(request: TranslateTextRequest) -> TextTranslationOutput:
+    assert request.text == FRAGMENT
+    assert request.sentence == SENTENCE
+    return TextTranslationOutput(translation=" Старик ждал лета ")
+
+
+async def test_a_passage_from_a_book_is_translated_without_being_stored(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    ai = FakeAIProvider(text_translation=russian)
+    install_providers(ai=ai)
+
+    response = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "text": FRAGMENT,
+        "translation": "Старик ждал лета",
+        "context_sentence": SENTENCE,
+    }
+    assert [name for name, _ in ai.calls] == ["translate_text"]
+
+
+async def test_a_selection_over_one_hundred_characters_is_rejected_before_the_ai_is_called(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    ai = FakeAIProvider(text_translation=TextTranslationOutput(translation="текст"))
+    install_providers(ai=ai)
+    too_long = body_for(book, "The old man looked forward to the summer, and he smiled. Nobody")
+
+    response = await client.post(TRANSLATE_URL, json=too_long, headers=headers)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] in {"invalid_span", "phrase_crosses_sentence"}
+    assert ai.calls == []
+
+
+async def test_translation_needs_a_ready_book_the_user_can_see(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    stranger = bearer(await sign_in_new_device(client))
+    me = (await client.get("/api/v1/users/me", headers=headers)).json()
+    parsing = await make_book(db_session, me["id"], BookStatus.PARSING, sha="b")
+    install_providers(ai=FakeAIProvider(text_translation=TextTranslationOutput(translation="да")))
+
+    foreign = await client.post(TRANSLATE_URL, json=body_for(book), headers=stranger)
+    not_ready = await client.post(TRANSLATE_URL, json=body_for(parsing), headers=headers)
+
+    assert (foreign.status_code, not_ready.status_code) == (404, 409)
+
+
+async def test_translation_reports_an_unavailable_ai_instead_of_failing(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+
+    without_ai = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
+    install_providers(ai=FakeAIProvider(error=AIUnavailableError("down")))
+    broken_ai = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
+
+    assert (without_ai.status_code, broken_ai.status_code) == (503, 503)
+    assert broken_ai.json()["error"]["code"] == "ai_temporarily_unavailable"
+
+
+async def test_translation_counts_against_the_daily_ai_limit(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    install_providers: InstallProviders,
+    exhaust_ai_lookups: Callable[[], None],
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    ai = FakeAIProvider(text_translation=TextTranslationOutput(translation="текст"))
+    install_providers(ai=ai)
+    exhaust_ai_lookups()
+
+    response = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
+
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "usage_limit_exceeded"
+    assert ai.calls == []

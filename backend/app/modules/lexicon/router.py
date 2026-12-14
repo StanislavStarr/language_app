@@ -4,7 +4,11 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
-from app.modules.lexicon.dependencies import AiMeaningsServiceDep, LookupServiceDep
+from app.modules.lexicon.dependencies import (
+    AiMeaningsServiceDep,
+    LookupServiceDep,
+    TranslationServiceDep,
+)
 from app.modules.lexicon.schemas import (
     MAX_MEANINGS_PAGE_SIZE,
     MEANINGS_PAGE_SIZE,
@@ -12,6 +16,8 @@ from app.modules.lexicon.schemas import (
     LookupRequest,
     LookupResponse,
     MeaningsPage,
+    TranslationRequest,
+    TranslationResponse,
 )
 
 router = APIRouter(
@@ -34,6 +40,21 @@ async def lookup(
     payload: LookupRequest, user: RateLimitedUser, service: LookupServiceDep
 ) -> LookupResponse:
     return await service.lookup(user.id, payload)
+
+
+@router.post(
+    "/translate",
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
+)
+async def translate(
+    payload: TranslationRequest, user: RateLimitedUser, service: TranslationServiceDep
+) -> TranslationResponse:
+    return await service.translate(user.id, payload)
 
 
 @router.get("/{lexeme_id}/meanings", responses={404: {"model": ErrorResponse}})

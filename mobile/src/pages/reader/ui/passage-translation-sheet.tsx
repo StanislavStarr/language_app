@@ -1,0 +1,68 @@
+import { StyleSheet, View } from 'react-native';
+
+import { getErrorMessage } from '@/shared/api';
+import { AppText, BottomSheet, ErrorState, LoadingState, SPACING } from '@/shared/ui';
+
+import { type PassageTarget, usePassageTranslation } from '../api/use-passage-translation';
+
+type Props = {
+  target: PassageTarget | null;
+  onClose: () => void;
+};
+
+export function PassageTranslationSheet({ target, onClose }: Props) {
+  return target === null ? null : (
+    <SheetContent
+      key={`${target.bookId}:${target.paragraphId}:${String(target.charStart)}:${String(target.charEnd)}`}
+      target={target}
+      onClose={onClose}
+    />
+  );
+}
+
+type ContentProps = {
+  target: PassageTarget;
+  onClose: () => void;
+};
+
+function SheetContent({ target, onClose }: ContentProps) {
+  const translation = usePassageTranslation(target);
+
+  return (
+    <BottomSheet onClose={onClose}>
+      <View style={styles.content}>
+        <AppText variant="title">Перевод</AppText>
+        {translation.error ? (
+          <ErrorState
+            message={getErrorMessage(translation.error)}
+            onRetry={() => {
+              void translation.refetch();
+            }}
+          />
+        ) : null}
+        {translation.data === undefined && !translation.error ? (
+          <LoadingState label="Переводим…" />
+        ) : null}
+        {translation.data ? (
+          <>
+            <View style={styles.group}>
+              <AppText variant="micro" tone="muted">
+                ПЕРЕВОД
+              </AppText>
+              <AppText variant="title">{translation.data.translation}</AppText>
+            </View>
+            <AppText variant="caption" tone="muted">
+              В словарь можно добавить слово или выражение из одного-двух слов. Выделите, чтобы
+              найти значение и сохранить.
+            </AppText>
+          </>
+        ) : null}
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { gap: SPACING.md },
+  group: { gap: SPACING.xs },
+});

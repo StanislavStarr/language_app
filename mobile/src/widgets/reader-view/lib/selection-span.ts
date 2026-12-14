@@ -1,14 +1,22 @@
 import { tokenizeParagraph } from '@/entities/book';
+import { MAX_SELECTION_CHARS } from '@/entities/lexeme';
 
 import { sentenceAround } from './sentence-around';
-
-export const MAX_SELECTION_WORDS = 5;
-export const MAX_SELECTION_CHARS = 80;
 
 export type TextSpan = {
   paragraphId: number;
   charStart: number;
   charEnd: number;
+};
+
+export type LookupSelection = {
+  span: TextSpan;
+  wordCount: number;
+};
+
+export type NativeRange = {
+  start: number;
+  end: number;
 };
 
 export type ParagraphSelection = {
@@ -17,6 +25,8 @@ export type ParagraphSelection = {
   sentence: string;
   wordCount: number;
   withinLimits: boolean;
+  wholeWords: NativeRange;
+  needsSnap: boolean;
 };
 
 function codePointLength(text: string): number {
@@ -32,23 +42,28 @@ export function selectionToSpan(
   if (end <= start) {
     return null;
   }
-  const selected = text.slice(start, end);
-  const words = tokenizeParagraph(selected).filter((token) => token.kind === 'word');
-  const first = words[0];
-  const last = words[words.length - 1];
+  const selectionStart = codePointLength(text.slice(0, start));
+  const selectionEnd = selectionStart + codePointLength(text.slice(start, end));
+  const touched = tokenizeParagraph(text).filter(
+    (token) =>
+      token.kind === 'word' && token.charEnd > selectionStart && token.charStart < selectionEnd,
+  );
+  const first = touched[0];
+  const last = touched[touched.length - 1];
   if (first === undefined || last === undefined) {
     return null;
   }
-  const base = codePointLength(text.slice(0, start));
-  const charStart = base + first.charStart;
-  const charEnd = base + last.charEnd;
-  const preview = Array.from(selected).slice(first.charStart, last.charEnd).join('');
-  const previewStart = start + Array.from(selected).slice(0, first.charStart).join('').length;
+  const characters = Array.from(text);
+  const preview = characters.slice(first.charStart, last.charEnd).join('');
+  const wholeStart = characters.slice(0, first.charStart).join('').length;
+  const wholeWords = { start: wholeStart, end: wholeStart + preview.length };
   return {
-    span: { paragraphId, charStart, charEnd },
+    span: { paragraphId, charStart: first.charStart, charEnd: last.charEnd },
     preview,
-    sentence: sentenceAround(text, previewStart, previewStart + preview.length),
-    wordCount: words.length,
-    withinLimits: words.length <= MAX_SELECTION_WORDS && charEnd - charStart <= MAX_SELECTION_CHARS,
+    sentence: sentenceAround(text, wholeWords.start, wholeWords.end),
+    wordCount: preview.split(/\s+/).length,
+    withinLimits: last.charEnd - first.charStart <= MAX_SELECTION_CHARS,
+    wholeWords,
+    needsSnap: wholeWords.start !== start || wholeWords.end !== end,
   };
 }

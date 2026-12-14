@@ -8,6 +8,7 @@ from app.modules.languages.dependencies import LanguageServiceDep
 from app.modules.lexicon.ai_meanings_service import AiMeaningsService
 from app.modules.lexicon.repository import LexemeRepository
 from app.modules.lexicon.service import LexiconProviders, LookupCollaborators, LookupService
+from app.modules.lexicon.translation_service import TranslationService
 from app.modules.usage.dependencies import UsageServiceDep
 from app.modules.vocabulary.access import build_vocabulary_access
 
@@ -49,3 +50,12 @@ def get_ai_meanings_service(
 
 
 type AiMeaningsServiceDep = Annotated[AiMeaningsService, Depends(get_ai_meanings_service)]
+
+
+def get_translation_service(
+    session: SessionDep, providers: LexiconProvidersDep, usage: UsageServiceDep
+) -> TranslationService:
+    return TranslationService(providers, usage, build_book_selections(session))
+
+
+type TranslationServiceDep = Annotated[TranslationService, Depends(get_translation_service)]

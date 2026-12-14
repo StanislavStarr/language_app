@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { Platform } from 'react-native';
 
 import { getErrorMessage } from '@/shared/api';
 import { showNotice } from '@/shared/lib';
@@ -13,7 +14,7 @@ export function UploadBookButton() {
   const pickAndUpload = async () => {
     const picked = await DocumentPicker.getDocumentAsync({
       type: '*/*',
-      copyToCacheDirectory: true,
+      copyToCacheDirectory: Platform.OS !== 'android',
       multiple: false,
     });
     const asset = picked.assets?.[0];

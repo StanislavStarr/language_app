@@ -911,7 +911,7 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 80,
+            "maxLength": 100,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -1701,6 +1701,61 @@
           "access_token"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "TranslationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "book_id": {
+            "format": "uuid",
+            "title": "Book Id",
+            "type": "string"
+          },
+          "char_end": {
+            "minimum": 1.0,
+            "title": "Char End",
+            "type": "integer"
+          },
+          "char_start": {
+            "minimum": 0.0,
+            "title": "Char Start",
+            "type": "integer"
+          },
+          "paragraph_id": {
+            "title": "Paragraph Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "book_id",
+          "paragraph_id",
+          "char_start",
+          "char_end"
+        ],
+        "title": "TranslationRequest",
+        "type": "object"
+      },
+      "TranslationResponse": {
+        "properties": {
+          "context_sentence": {
+            "title": "Context Sentence",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "translation": {
+            "title": "Translation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "translation",
+          "context_sentence"
+        ],
+        "title": "TranslationResponse",
         "type": "object"
       },
       "UserResponse": {
@@ -4086,6 +4141,102 @@
           }
         ],
         "summary": "Lookup",
+        "tags": [
+          "lexemes"
+        ]
+      }
+    },
+    "/api/v1/lexemes/translate": {
+      "post": {
+        "operationId": "translate_api_v1_lexemes_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Translate",
         "tags": [
           "lexemes"
         ]

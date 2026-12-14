@@ -22,23 +22,23 @@ describe('checkLookupForm', () => {
     });
   });
 
-  it('accepts an expression of five words and rejects six', () => {
-    expect(checkLookupForm('look forward to it now', '').valid).toBe(true);
-    expect(checkLookupForm('look forward to it now please', '')).toMatchObject({
+  it('accepts an expression of two words and rejects three', () => {
+    expect(checkLookupForm('look forward', '').valid).toBe(true);
+    expect(checkLookupForm('look forward to', '')).toMatchObject({
       valid: false,
-      errors: { text: 'Не больше 5 слов' },
+      errors: { text: 'Не больше 2 слов' },
     });
   });
 
   it('does not count extra spaces as words', () => {
-    expect(checkLookupForm('look    forward   to   it  now', '').valid).toBe(true);
+    expect(checkLookupForm('look    forward', '').valid).toBe(true);
   });
 
-  it('limits the text to 80 characters', () => {
-    expect(checkLookupForm('a'.repeat(80), '').valid).toBe(true);
-    expect(checkLookupForm('a'.repeat(81), '')).toMatchObject({
+  it('limits the text to 100 characters', () => {
+    expect(checkLookupForm('a'.repeat(100), '').valid).toBe(true);
+    expect(checkLookupForm('a'.repeat(101), '')).toMatchObject({
       valid: false,
-      errors: { text: 'Не длиннее 80 символов' },
+      errors: { text: 'Не длиннее 100 символов' },
     });
   });
 

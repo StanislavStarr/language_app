@@ -2,14 +2,18 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
+import { MAX_VOCABULARY_WORDS } from '@/entities/lexeme';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
 import { getErrorMessage } from '@/shared/api';
 import { trackEvent } from '@/shared/lib';
 import { ErrorState, LoadingState } from '@/shared/ui';
-import { ReaderView, type TextSpan } from '@/widgets/reader-view';
+import { type LookupSelection, ReaderView } from '@/widgets/reader-view';
 import { WordLookupSheet } from '@/widgets/word-lookup-sheet';
+
+import { type PassageTarget } from '../api/use-passage-translation';
+import { PassageTranslationSheet } from './passage-translation-sheet';
 
 type Props = {
   book: Book;
@@ -31,8 +35,13 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const settingsReady = useReaderSettingsHydrated();
   const reportPosition = useReadingProgress(book.id, startPosition);
   const [lookupTarget, setLookupTarget] = useState<BookTarget | null>(null);
+  const [passageTarget, setPassageTarget] = useState<PassageTarget | null>(null);
   const openLookup = useCallback(
-    (span: TextSpan) => {
+    ({ span, wordCount }: LookupSelection) => {
+      if (wordCount > MAX_VOCABULARY_WORDS) {
+        setPassageTarget({ bookId: book.id, ...span });
+        return;
+      }
       setLookupTarget({ kind: 'book', bookId: book.id, ...span });
       trackEvent('word_tapped', { book_id: book.id });
     },
@@ -40,6 +49,9 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   );
   const closeLookup = useCallback(() => {
     setLookupTarget(null);
+  }, []);
+  const closePassage = useCallback(() => {
+    setPassageTarget(null);
   }, []);
   useEffect(() => {
     if (peekPosition === undefined) {
@@ -95,6 +107,7 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
         sourceLabel={`${book.title} · глава ${String(chapterIndex + 1)}`}
         onClose={closeLookup}
       />
+      <PassageTranslationSheet target={passageTarget} onClose={closePassage} />
     </>
   );
 }

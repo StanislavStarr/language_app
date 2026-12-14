@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.books.constants import MAX_VOCABULARY_WORDS
 from app.modules.books.selection_service import BookSelecting
 from app.modules.collections.schemas import CollectionRef
 from app.modules.collections.service import CollectionService
@@ -88,7 +89,9 @@ class VocabularyService:
                 payload.context_sentence,
                 payload.context_translation,
             )
-        selection = await self._books.select(user.id, payload, MAX_SOURCE_CONTEXT_LENGTH)
+        selection = await self._books.select(
+            user.id, payload, MAX_SOURCE_CONTEXT_LENGTH, MAX_VOCABULARY_WORDS
+        )
         return NewVocabularyItem(
             user.id,
             payload.meaning_id,

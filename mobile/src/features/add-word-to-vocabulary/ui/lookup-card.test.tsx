@@ -76,13 +76,13 @@ describe('LookupCard', () => {
     mockPush.mockReset();
   });
 
-  it('shows the word, the recommended translation and the sentence with its translation', async () => {
+  it('shows the word, the recommended translation and only its translation in this sentence', async () => {
     await renderCard();
 
     expect(screen.getByText('bank')).toBeOnTheScreen();
     expect(screen.getByText('/bæŋk/ · сущ.')).toBeOnTheScreen();
     expect(screen.getByText('берег')).toBeOnTheScreen();
-    expect(screen.getByText('They sat on the bank.')).toBeOnTheScreen();
+    expect(screen.queryByText('They sat on the bank.')).not.toBeOnTheScreen();
     expect(screen.getByText('берег реки')).toBeOnTheScreen();
     expect(screen.getByText('Из Emma · глава 6')).toBeOnTheScreen();
   });

@@ -3,12 +3,11 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.integrations.nlp.normalization import normalize_text
-from app.modules.books.constants import MAX_SELECTION_CHARS, MAX_SELECTION_WORDS
+from app.modules.books.constants import MAX_SELECTION_CHARS, MAX_VOCABULARY_WORDS
 from app.modules.books.schemas import BookSpan
 from app.modules.lexicon.enums import PartOfSpeech
 
 MAX_LOOKUP_TEXT_LENGTH = MAX_SELECTION_CHARS
-MAX_LOOKUP_WORDS = MAX_SELECTION_WORDS
 MAX_CONTEXT_LENGTH = 500
 MEANINGS_PAGE_SIZE = 3
 MAX_MEANINGS_PAGE_SIZE = 20
@@ -25,8 +24,8 @@ class ManualLookup(BaseModel):
     @classmethod
     def text_is_a_word_or_a_short_phrase(cls, value: str) -> str:
         normalized = normalize_text(value)
-        if not normalized or len(normalized.split(" ")) > MAX_LOOKUP_WORDS:
-            message = f"text must contain 1-{MAX_LOOKUP_WORDS} words"
+        if not normalized or len(normalized.split(" ")) > MAX_VOCABULARY_WORDS:
+            message = f"text must contain 1-{MAX_VOCABULARY_WORDS} words"
             raise ValueError(message)
         return value
 
@@ -36,6 +35,16 @@ class BookLookup(BookSpan):
 
 
 LookupRequest = Annotated[ManualLookup | BookLookup, Field(discriminator="source")]
+
+
+class TranslationRequest(BookSpan):
+    pass
+
+
+class TranslationResponse(BaseModel):
+    text: str
+    translation: str
+    context_sentence: str
 
 
 class AiMeaningsRequest(BaseModel):

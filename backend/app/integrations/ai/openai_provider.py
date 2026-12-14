@@ -14,6 +14,7 @@ from app.integrations.ai.prompts import (
     meaning_content,
     select_sense,
     translate_meanings,
+    translate_text,
 )
 from app.integrations.ai.provider import (
     AIInvalidOutputError,
@@ -26,6 +27,7 @@ from app.integrations.ai.provider import (
     GenerateMeaningContentRequest,
     SelectSenseRequest,
     TranslateMeaningsRequest,
+    TranslateTextRequest,
 )
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput, check_book_answer
 from app.integrations.ai.schemas.fallback_meanings import (
@@ -34,6 +36,10 @@ from app.integrations.ai.schemas.fallback_meanings import (
 )
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput, check_meaning_content
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput, check_sense_selection
+from app.integrations.ai.schemas.text_translation import (
+    TextTranslationOutput,
+    check_text_translation,
+)
 from app.integrations.ai.schemas.translations import TranslationsOutput, check_translations
 
 REQUEST_TIMEOUT_SECONDS = 30.0
@@ -126,6 +132,17 @@ class OpenAIProvider:
             FallbackMeaningsOutput,
             lambda output: check_fallback_meanings(output, request.word),
         )
+
+    async def translate_text(
+        self, request: TranslateTextRequest
+    ) -> AIResult[TextTranslationOutput]:
+        prompt = Prompt(
+            feature="translate_text",
+            version=translate_text.PROMPT_VERSION,
+            system=translate_text.SYSTEM_PROMPT,
+            user=translate_text.build_user_prompt(request),
+        )
+        return await self._run(prompt, TextTranslationOutput, check_text_translation)
 
     async def answer_book_question(
         self, request: AnswerBookQuestionRequest

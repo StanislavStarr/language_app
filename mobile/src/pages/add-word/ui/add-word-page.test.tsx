@@ -111,7 +111,7 @@ describe('AddWordPage', () => {
       },
     });
     await renderPage();
-    await search('look forward to', 'I look forward to our meeting.');
+    await search('look forward', 'I look forward to our meeting.');
 
     expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
     expect(screen.getByText('I look forward to our meeting.')).toBeOnTheScreen();
@@ -122,9 +122,9 @@ describe('AddWordPage', () => {
     const backend = installFakeBackend({ ...COLLECTIONS });
     await renderPage();
 
-    await search('one two three four five six');
+    await search('one two three');
 
-    expect(await screen.findByText('Не больше 5 слов')).toBeOnTheScreen();
+    expect(await screen.findByText('Не больше 2 слов')).toBeOnTheScreen();
     expect(backend.callsTo(LOOKUP)).toEqual([]);
   });
 

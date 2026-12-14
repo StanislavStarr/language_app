@@ -15,6 +15,44 @@ describe('selectionToSpan', () => {
       sentence: 'The old man looked forward to the summer, and he smiled.',
       wordCount: 1,
       withinLimits: true,
+      wholeWords: { start: 34, end: 40 },
+      needsSnap: false,
+    });
+  });
+
+  it('widens a selection that cuts words to the whole words', () => {
+    const start = TEXT.indexOf('summer') + 2;
+
+    expect(selectionToSpan(7, TEXT, start, start + 2)).toMatchObject({
+      span: { charStart: 34, charEnd: 40 },
+      preview: 'summer',
+      wholeWords: { start: 34, end: 40 },
+      needsSnap: true,
+    });
+    const forward = TEXT.indexOf('forward') + 3;
+
+    expect(selectionToSpan(7, TEXT, forward, TEXT.indexOf('to the') + 1)).toMatchObject({
+      preview: 'forward to',
+      wordCount: 2,
+    });
+  });
+
+  it('keeps a word whole when only its edge is touched', () => {
+    const start = TEXT.indexOf('old') + 2;
+
+    expect(selectionToSpan(7, TEXT, start, TEXT.indexOf('looked') + 1)).toMatchObject({
+      preview: 'old man looked',
+      wordCount: 3,
+    });
+  });
+
+  it('widens to whole words after characters outside the basic plane', () => {
+    const text = '😀 hello world';
+
+    expect(selectionToSpan(1, text, 5, 11)).toMatchObject({
+      span: { charStart: 2, charEnd: 13 },
+      preview: 'hello world',
+      wholeWords: { start: 3, end: 14 },
     });
   });
 
@@ -33,22 +71,27 @@ describe('selectionToSpan', () => {
     });
   });
 
-  it('marks a phrase of more than five words as too long', () => {
-    expect(select('The old man looked forward to')).toMatchObject({
-      wordCount: 6,
-      withinLimits: false,
-    });
-    expect(select('looked forward to')).toMatchObject({ withinLimits: true });
+  it('counts words like the server does, by spaces, so a dash is a word', () => {
+    const text = 'Hello — world';
+
+    expect(selectionToSpan(1, text, 0, text.length)).toMatchObject({ wordCount: 3 });
   });
 
-  it('accepts a selection of exactly 80 characters', () => {
-    const text = `${'a'.repeat(40)} ${'b'.repeat(39)}`;
+  it('does not limit the number of words, only the length', () => {
+    expect(select('The old man looked forward to')).toMatchObject({
+      wordCount: 6,
+      withinLimits: true,
+    });
+  });
+
+  it('accepts a selection of exactly 100 characters', () => {
+    const text = `${'a'.repeat(50)} ${'b'.repeat(49)}`;
 
     expect(selectionToSpan(1, text, 0, text.length)).toMatchObject({ withinLimits: true });
   });
 
-  it('marks a selection longer than 80 characters as too long', () => {
-    const text = `${'a'.repeat(40)} ${'b'.repeat(41)}`;
+  it('marks a selection longer than 100 characters as too long', () => {
+    const text = `${'a'.repeat(50)} ${'b'.repeat(51)}`;
 
     expect(selectionToSpan(1, text, 0, text.length)).toMatchObject({
       wordCount: 2,

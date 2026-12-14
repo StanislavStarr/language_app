@@ -92,10 +92,10 @@ async def test_phrase_is_found_by_the_lemma_of_its_first_word(
     spacy_analyzer: SpacyTextAnalyzer,
 ) -> None:
     install_providers(analyzer=spacy_analyzer)
-    phrase = await create_lexeme(db_session, "look forward to", lexeme_type=LexemeType.PHRASE)
+    phrase = await create_lexeme(db_session, "look forward", lexeme_type=LexemeType.PHRASE)
     await create_meaning(db_session, phrase, "To anticipate.", 1, translations={"ru": ["ждать"]})
 
-    body = (await lookup(client, "looked forward to", "She looked forward to it.")).json()
+    body = (await lookup(client, "looked forward", "She looked forward to it.")).json()
 
     assert body["lexeme"]["id"] == phrase.id
 

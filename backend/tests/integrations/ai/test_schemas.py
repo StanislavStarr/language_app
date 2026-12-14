@@ -17,6 +17,11 @@ from app.integrations.ai.schemas.fallback_meanings import (
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput, check_meaning_content
 from app.integrations.ai.schemas.russian import is_short_russian_text
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput, check_sense_selection
+from app.integrations.ai.schemas.text_translation import (
+    MAX_TEXT_TRANSLATION_LENGTH,
+    TextTranslationOutput,
+    check_text_translation,
+)
 from app.integrations.ai.schemas.translations import (
     MAX_TRANSLATIONS_PER_MEANING,
     TranslatedMeaning,
@@ -322,3 +327,16 @@ class TestBookAnswer:
                     cited_chunk_ids=list(range(MAX_CITED_PASSAGES + 1)),
                 )
             )
+
+
+class TestTextTranslation:
+    @pytest.mark.parametrize("text", ["Старик ждал лета", "Мистер Дурслей, дом 4, Прайвит-драйв"])
+    def test_a_russian_translation_passes(self, text: str) -> None:
+        check_text_translation(TextTranslationOutput(translation=text))
+
+    @pytest.mark.parametrize(
+        "text", ["", "   ", "The old man", "Старик (ждал)", "я" * (MAX_TEXT_TRANSLATION_LENGTH + 1)]
+    )
+    def test_an_empty_foreign_bracketed_or_long_translation_is_refused(self, text: str) -> None:
+        with pytest.raises(ValueError, match=r"translation"):
+            check_text_translation(TextTranslationOutput(translation=text))

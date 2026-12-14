@@ -68,7 +68,17 @@ def test_blank_and_oversized_selections_are_invalid() -> None:
     with pytest.raises(InvalidSpanError):
         select_span(long_text, [0, len(long_text)], 0, MAX_SELECTION_CHARS + 1, LIMIT)
     with pytest.raises(InvalidSpanError):
-        select_span("one two three four five six", [], 0, 27, LIMIT)
+        select_span("one two three", [], 0, 13, LIMIT, max_words=2)
+
+
+def test_the_word_limit_is_optional_and_the_character_limit_is_hundred() -> None:
+    sentence = "She went home and then the old man looked forward to the summer."
+
+    selection = select_span(sentence, [], 0, len(sentence), LIMIT)
+
+    assert selection.text == sentence
+    assert MAX_SELECTION_CHARS == 100
+    assert len(select_span(sentence, [], 0, 3, LIMIT, max_words=2).text) == 3
 
 
 def test_a_paragraph_without_sentence_spans_is_one_sentence() -> None:

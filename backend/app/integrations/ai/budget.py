@@ -10,11 +10,13 @@ from app.integrations.ai.provider import (
     GenerateMeaningContentRequest,
     SelectSenseRequest,
     TranslateMeaningsRequest,
+    TranslateTextRequest,
 )
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.ai.schemas.fallback_meanings import FallbackMeaningsOutput
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
+from app.integrations.ai.schemas.text_translation import TextTranslationOutput
 from app.integrations.ai.schemas.translations import TranslationsOutput
 
 
@@ -46,6 +48,11 @@ class BudgetedAIProvider:
         self, request: GenerateFallbackMeaningsRequest
     ) -> AIResult[FallbackMeaningsOutput]:
         return await self._within_budget(lambda: self._inner.generate_fallback_meanings(request))
+
+    async def translate_text(
+        self, request: TranslateTextRequest
+    ) -> AIResult[TextTranslationOutput]:
+        return await self._within_budget(lambda: self._inner.translate_text(request))
 
     async def answer_book_question(
         self, request: AnswerBookQuestionRequest

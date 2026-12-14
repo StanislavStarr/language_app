@@ -94,13 +94,13 @@ describe('WordLookupSheet', () => {
     ]);
   });
 
-  it('shows the transcription, the recommended meaning and the sentence with its translation', async () => {
+  it('shows the transcription, the recommended meaning and only its translation in this sentence', async () => {
     installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
     await renderSheet();
 
     expect(await screen.findByText(/\/bæŋk\//)).toBeOnTheScreen();
     expect(screen.getByText('В ЭТОМ ПРЕДЛОЖЕНИИ')).toBeOnTheScreen();
-    expect(screen.getByText(SENTENCE)).toBeOnTheScreen();
+    expect(screen.queryByText(SENTENCE)).not.toBeOnTheScreen();
     expect(screen.getAllByText('берег')).toHaveLength(2);
     expect(screen.queryByText('An institution for money.')).not.toBeOnTheScreen();
   });

@@ -5,6 +5,7 @@ from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.ai.schemas.fallback_meanings import FallbackMeaningsOutput
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
+from app.integrations.ai.schemas.text_translation import TextTranslationOutput
 from app.integrations.ai.schemas.translations import MAX_MEANINGS_PER_REQUEST, TranslationsOutput
 
 
@@ -78,6 +79,12 @@ class GenerateFallbackMeaningsRequest:
     sentence: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class TranslateTextRequest:
+    text: str
+    sentence: str | None
+
+
 type AnswerStyle = Literal["en_simple", "ru"]
 
 
@@ -117,6 +124,10 @@ class AIProvider(Protocol):
     async def generate_fallback_meanings(
         self, request: GenerateFallbackMeaningsRequest
     ) -> AIResult[FallbackMeaningsOutput]: ...
+
+    async def translate_text(
+        self, request: TranslateTextRequest
+    ) -> AIResult[TextTranslationOutput]: ...
 
     async def answer_book_question(
         self, request: AnswerBookQuestionRequest

@@ -38,6 +38,9 @@ export function useReaderSelection(chapterIndex: number, onTapWithoutSelection: 
     },
     [chapterIndex],
   );
+  const snapSelection = useCallback(({ span, wholeWords }: ParagraphSelection) => {
+    inputs.current.get(span.paragraphId)?.setSelection(wholeWords.start, wholeWords.end);
+  }, []);
   const clearSelection = useCallback(() => {
     if (activeParagraphId.current !== null) {
       inputs.current.get(activeParagraphId.current)?.setSelection(0, 0);
@@ -75,5 +78,13 @@ export function useReaderSelection(chapterIndex: number, onTapWithoutSelection: 
     [clearSelection, onTapWithoutSelection],
   );
 
-  return { selection, registerInput, changeSelection, clearSelection, rememberTouch, handleTap };
+  return {
+    selection,
+    registerInput,
+    changeSelection,
+    snapSelection,
+    clearSelection,
+    rememberTouch,
+    handleTap,
+  };
 }

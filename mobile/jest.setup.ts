@@ -27,11 +27,20 @@ jest.mock('expo-file-system', () => ({
   File: class MockFile extends Blob {
     readonly uri: string;
 
-    constructor(uri: string) {
+    constructor(...parts: (string | { uri: string })[]) {
       super([]);
-      this.uri = uri;
+      this.uri = parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/');
+    }
+
+    bytes() {
+      return Promise.resolve(Uint8Array.of(80, 75));
+    }
+
+    write() {
+      return Promise.resolve();
     }
   },
+  Paths: { cache: { uri: 'file:///cache' } },
 }));
 
 jest.mock('expo-crypto', () => ({

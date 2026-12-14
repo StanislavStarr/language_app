@@ -16,7 +16,9 @@ from app.modules.books.selection import SpanSelection, select_span
 
 
 class BookSelecting(Protocol):
-    async def select(self, user_id: UUID, span: BookSpan, context_limit: int) -> SpanSelection: ...
+    async def select(
+        self, user_id: UUID, span: BookSpan, context_limit: int, max_words: int | None
+    ) -> SpanSelection: ...
 
 
 class BookSelections:
@@ -24,7 +26,9 @@ class BookSelections:
         self._books = books
         self._reader = reader
 
-    async def select(self, user_id: UUID, span: BookSpan, context_limit: int) -> SpanSelection:
+    async def select(
+        self, user_id: UUID, span: BookSpan, context_limit: int, max_words: int | None
+    ) -> SpanSelection:
         book = await self._books.get_visible(span.book_id, user_id)
         if book is None:
             raise BookNotFoundError(span.book_id)
@@ -39,6 +43,7 @@ class BookSelections:
             span.char_start,
             span.char_end,
             context_limit,
+            max_words=max_words,
         )
 
 

@@ -5,27 +5,28 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@/entities/book';
+import { MAX_SELECTION_CHARS } from '@/entities/lexeme';
 import {
   lineHeightFor,
   readerPalette,
   ReaderTint,
   useReaderSettingsStore,
 } from '@/features/reader-settings';
-import { useScreenReaderEnabled } from '@/shared/lib';
+import { showNotice, useScreenReaderEnabled } from '@/shared/lib';
 import { CONTROL_HEIGHT, MAX_FONT_SCALE, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
 import { readingPercent } from '../lib/reading-percent';
-import type { TextSpan } from '../lib/selection-span';
-import { useReaderSelection } from '../model/use-reader-selection';
+import type { LookupSelection } from '../lib/selection-span';
+import { type ActiveSelection, useReaderSelection } from '../model/use-reader-selection';
+import { useSettledSelection } from '../model/use-settled-selection';
 import { ChapterFooter } from './chapter-footer';
 import { KeepScreenAwake } from './keep-screen-awake';
 import { ParagraphText } from './paragraph-text';
 import { ReaderHeader } from './reader-header';
 import { ReaderPanel } from './reader-panel';
 import { ReaderToolbar } from './reader-toolbar';
-import { SelectionBar } from './selection-bar';
 import { TocSheet } from './toc-sheet';
 
 type Props = {
@@ -36,7 +37,7 @@ type Props = {
   initialPosition: number | null;
   onFirstVisiblePosition: (position: number) => void;
   onSelectChapter: (chapterIndex: number) => void;
-  onLookup: (span: TextSpan) => void;
+  onLookup: (selection: LookupSelection) => void;
   onBack: () => void;
   onOpenSettings: () => void;
   onAsk?: () => void;
@@ -102,8 +103,33 @@ export function ReaderView({
   const togglePanels = useCallback(() => {
     setPanelsHidden((hidden) => !hidden);
   }, []);
-  const { selection, registerInput, changeSelection, clearSelection, rememberTouch, handleTap } =
-    useReaderSelection(chapterIndex, togglePanels);
+  const {
+    selection,
+    registerInput,
+    changeSelection,
+    snapSelection,
+    clearSelection,
+    rememberTouch,
+    handleTap,
+  } = useReaderSelection(chapterIndex, togglePanels);
+  const lookUpSettledSelection = useCallback(
+    (settled: ActiveSelection) => {
+      const { span, wordCount, withinLimits, needsSnap, chapterIndex: selectedIn } = settled;
+      if (selectedIn !== chapterIndex) {
+        return;
+      }
+      if (needsSnap) {
+        snapSelection(settled);
+      }
+      if (withinLimits) {
+        onLookup({ span, wordCount });
+      } else {
+        showNotice({ message: `Выделите не больше ${String(MAX_SELECTION_CHARS)} символов` });
+      }
+    },
+    [onLookup, chapterIndex, snapSelection],
+  );
+  useSettledSelection(selection, lookUpSettledSelection);
   const renderParagraph = useCallback(
     ({ item }: { item: Paragraph }) => (
       <ParagraphText
@@ -199,31 +225,19 @@ export function ReaderView({
             ListFooterComponent={footer}
             contentContainerStyle={contentStyle}
           />
-          {selection !== null && selection.chapterIndex === chapterIndex ? (
-            <ReaderPanel edge="bottom" offset={insets.bottom} visible>
-              <SelectionBar
-                selection={selection}
-                onLookup={() => {
-                  onLookup(selection.span);
-                  clearSelection();
-                }}
-              />
-            </ReaderPanel>
-          ) : (
-            <ReaderPanel
-              edge="bottom"
-              offset={insets.bottom}
-              visible={panelsVisible}
-              backgroundColor={palette.panelBackground}
-            >
-              <ReaderToolbar
-                palette={palette}
-                onOpenToc={openToc}
-                onOpenSettings={onOpenSettings}
-                onAsk={onAsk}
-              />
-            </ReaderPanel>
-          )}
+          <ReaderPanel
+            edge="bottom"
+            offset={insets.bottom}
+            visible={panelsVisible}
+            backgroundColor={palette.panelBackground}
+          >
+            <ReaderToolbar
+              palette={palette}
+              onOpenToc={openToc}
+              onOpenSettings={onOpenSettings}
+              onAsk={onAsk}
+            />
+          </ReaderPanel>
         </View>
         <ReaderTint brightness={brightness} warmth={warmth} />
       </View>

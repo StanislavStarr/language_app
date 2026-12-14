@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { Platform } from 'react-native';
 
 import { useNoticeStore } from '@/shared/lib';
 import { finishUndoWindow, installFakeBackend, renderScreen } from '@/shared/testing';
@@ -139,6 +140,27 @@ describe('LibraryPage', () => {
     ).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/books')).toHaveLength(1);
   });
+
+  it.each([
+    ['android', false],
+    ['ios', true],
+  ] as const)(
+    'on %s asks the picker to copy the file to the cache: %s',
+    async (platform, copies) => {
+      installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [] } });
+      jest.replaceProperty(Platform, 'OS', platform);
+      jest
+        .mocked(DocumentPicker.getDocumentAsync)
+        .mockResolvedValue({ canceled: true, assets: null });
+      await renderLibrary();
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
+
+      expect(DocumentPicker.getDocumentAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ copyToCacheDirectory: copies }),
+      );
+    },
+  );
 
   it('rejects an unsupported file before sending it', async () => {
     const backend = installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [] } });

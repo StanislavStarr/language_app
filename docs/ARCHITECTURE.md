@@ -275,7 +275,7 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
 - `book`: `{book_id, paragraph_id, char_start, char_end}`. Сервер сам берёт текст абзаца и
   предложение — клиенту не доверяем и не гоняем текст по сети.
   Смещения — в символах (code points) абзаца, как его отдаёт `GET /books/{id}/chapters/…`. Выделение
-  обрезается по краям, не больше 5 слов и 80 символов (иначе 422 `invalid_span`), предложение берётся из
+  обрезается по краям, не больше 2 слов (словарь хранит слова и выражения, не предложения) и 100 символов (иначе 422 `invalid_span`), предложение берётся из
   `sentence_spans` (длиннее 500 символов — окно вокруг выделения), фраза через границу предложения —
   422 `phrase_crosses_sentence`; абзац не из этой книги — 404 `paragraph_not_found`, книга не готова —
   409 `book_not_ready`.
@@ -308,6 +308,12 @@ AI-шаги 7–9 одного запроса учитываются одной 
 и `POST /lexemes/{id}/ai-meanings {context_sentence?}` — ещё значения от AI (одна единица `ai_lookup`;
 429 при исчерпании лимита, 503 `ai_temporarily_unavailable`, 404 `lexeme_not_found`). Конкурентные
 вызовы сериализуются `pg_advisory_xact_lock(lexeme_id)`.
+
+`POST /lexemes/translate {book_id, paragraph_id, char_start, char_end}` — перевод выделенного фрагмента книги
+без сохранения: до 100 символов, любое число слов (выбор текста тот же, что у lookup, без ограничения слов).
+ИИ (`translate_text`) возвращает один русский перевод; в таблицы лексикона ничего не пишется. Списывается одна
+единица `ai_lookup` (429 `usage_limit_exceeded`), нет ИИ или он не ответил — 503 `ai_temporarily_unavailable`.
+Сохранение слова из книги (`POST /vocabulary`, `source = book`) принимает не больше 2 слов.
 
 ### 6.3. Сохранение слова и подготовка карточки
 
@@ -468,7 +474,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Auth | `POST /auth/device` |
 | Users | `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` |
 | Languages | `GET /languages` |
-| Lexemes | `POST /lexemes/lookup`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
+| Lexemes | `POST /lexemes/lookup`, `POST /lexemes/translate`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
 | Vocabulary | `GET /vocabulary?collection_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}` |
 | Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}`, `POST /collections/{id}/items`, `DELETE /collections/{id}/items/{item_id}` |
 | Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress` |
@@ -546,6 +552,7 @@ POST /auth/device {install_id, device_secret}
 | Определение + пример | `generate_meaning_content` | `meaning_content` | `meaning_content.jsonl` |
 | Перевод значений | `translate_meanings` | `translation` | — (выборочная ручная проверка) |
 | Fallback значений | `generate_fallback_meanings` | `meaning` (source = ai) | `fallback_meanings.jsonl` |
+| Перевод фрагмента | `translate_text` | нет | — (выборочная ручная проверка) |
 | Ответ по книге | `answer_book_question` | нет | `book_qa.jsonl` |
 | Эмбеддинги | `EmbeddingProvider.embed` | `book_chunk.embedding` | входит в `book_qa` (recall@6) |
 

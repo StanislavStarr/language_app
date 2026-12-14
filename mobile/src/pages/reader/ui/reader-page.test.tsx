@@ -1,8 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 import { DEFAULT_FONT_SIZE, useReaderSettingsStore } from '@/features/reader-settings';
+import { useNoticeStore } from '@/shared/lib';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 import { COLORS } from '@/shared/ui';
 
@@ -49,6 +50,16 @@ const SECOND = {
     { id: 3, position: 2, text: 'A new day began.' },
     { id: 4, position: 3, text: 'The end.' },
   ],
+};
+const LOOKUP_MISS = {
+  lexeme: null,
+  recommended: null,
+  meanings: [],
+  has_more: false,
+  user_meaning_ids: [],
+  typo_suggestion: null,
+  ai_limited: false,
+  context_sentence: 'Hello there, friend.',
 };
 const TAP_START = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1000 } };
 const TAP_END = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1100 } };
@@ -203,12 +214,10 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
-    await screen.findByText('there');
 
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
 
-    expect(screen.queryByText('there')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
   });
 
@@ -219,7 +228,6 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
-    await screen.findByText('there');
 
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 3, end: 3 } },
@@ -310,23 +318,11 @@ describe('ReaderPage', () => {
     expect(screen.getByTestId('reader-warmth')).toHaveStyle({ opacity: 0.15 });
   });
 
-  it('looks a selected word up by its place in the book, only after the button is pressed', async () => {
+  it('looks a selected word up at once by its place in the book, without a confirmation step', async () => {
     const backend = installFakeBackend({
       ...ROUTES,
       'GET /api/v1/collections': { status: 200, body: [] },
-      'POST /api/v1/lexemes/lookup': {
-        status: 200,
-        body: {
-          lexeme: null,
-          recommended: null,
-          meanings: [],
-          has_more: false,
-          user_meaning_ids: [],
-          typo_suggestion: null,
-          ai_limited: false,
-          context_sentence: 'Hello there, friend.',
-        },
-      },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
     });
     await renderReaderWithSelectableText();
     const paragraph = await screen.findByTestId('paragraph-1');
@@ -335,13 +331,26 @@ describe('ReaderPage', () => {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
 
-    expect(await screen.findByText('there')).toBeOnTheScreen();
-    expect(screen.getByText('Слово или выражение')).toBeOnTheScreen();
-    expect(screen.getByText('В ЭТОМ ПРЕДЛОЖЕНИИ')).toBeOnTheScreen();
-    expect(screen.getByText('Hello there, friend.')).toBeOnTheScreen();
-    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
+      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 6, char_end: 11 },
+    ]);
+    expect(backend.callsTo('POST /api/v1/lexemes/translate')).toHaveLength(0);
+  });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Найти значение' }));
+  it('looks up the whole word when only a part of it was selected', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 8, end: 10 } },
+    });
 
     expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
@@ -349,25 +358,100 @@ describe('ReaderPage', () => {
     ]);
   });
 
-  it('offers a phrase of up to five words and refuses a longer one', async () => {
-    installFakeBackend(ROUTES);
+  it('looks up a two-word expression too', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
     await renderReaderWithSelectableText();
-    const paragraph = await screen.findByTestId('paragraph-2');
+    const paragraph = await screen.findByTestId('paragraph-1');
 
     await fireEvent(paragraph, 'selectionChange', {
-      nativeEvent: { selection: { start: 0, end: 'She said it was well-known today'.length } },
+      nativeEvent: { selection: { start: 0, end: 'Hello there'.length } },
     });
-    expect(await screen.findByText('Выделите не больше 5 слов и 80 символов')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Найти значение' })).toBeDisabled();
 
-    await fireEvent(paragraph, 'selectionChange', {
-      nativeEvent: { selection: { start: 0, end: 'She said it was well-known'.length } },
-    });
-    expect(await screen.findByText('She said it was well-known')).toBeOnTheScreen();
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
+      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 11 },
+    ]);
   });
 
-  it('looks a selected phrase up by its place in the book and explains a refusal', async () => {
+  it('translates a selection of more than two words without offering to save it', async () => {
     const backend = installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/translate': {
+        status: 200,
+        body: {
+          text: 'Hello there, friend',
+          translation: 'Привет, друг',
+          context_sentence: 'Hello there, friend.',
+        },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'Hello there, friend'.length } },
+    });
+
+    expect(await screen.findByText('Привет, друг')).toBeOnTheScreen();
+    expect(screen.queryByText('Hello there, friend')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Добавить/ })).not.toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/translate')).toEqual([
+      { book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 19 },
+    ]);
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+  });
+
+  it('explains why a passage could not be translated and lets the reader retry', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/translate': {
+        status: 503,
+        body: { error: { code: 'ai_temporarily_unavailable', message: 'x' } },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'Hello there, friend'.length } },
+    });
+    await screen.findByRole('button', { name: 'Повторить' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+
+    await waitFor(() => {
+      expect(backend.callsTo('POST /api/v1/lexemes/translate')).toHaveLength(2);
+    });
+  });
+
+  it('asks for a shorter selection instead of translating more than 100 characters', async () => {
+    const longParagraph = `${'word '.repeat(24)}end`;
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/books/b1/chapters/0': {
+        status: 200,
+        body: { ...FIRST, paragraphs: [{ id: 1, position: 0, text: longParagraph }] },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: longParagraph.length } },
+    });
+
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe('Выделите не больше 100 символов');
+    });
+    expect(backend.callsTo('POST /api/v1/lexemes/translate')).toHaveLength(0);
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+  });
+
+  it('explains a refused expression', async () => {
+    installFakeBackend({
       ...ROUTES,
       'GET /api/v1/collections': { status: 200, body: [] },
       'POST /api/v1/lexemes/lookup': {
@@ -379,67 +463,55 @@ describe('ReaderPage', () => {
     const paragraph = await screen.findByTestId('paragraph-1');
 
     await fireEvent(paragraph, 'selectionChange', {
-      nativeEvent: { selection: { start: 0, end: 'Hello there, friend'.length } },
+      nativeEvent: { selection: { start: 0, end: 'Hello there'.length } },
     });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Найти значение' }));
 
     expect(
       await screen.findByText('Выражение не должно переходить в другое предложение.'),
     ).toBeOnTheScreen();
+  });
+
+  it('waits until the selection stops changing, so dragging a handle costs one request', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 5 } },
+    });
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 6, end: 11 } },
+    });
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
-      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 19 },
+      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 6, char_end: 11 },
     ]);
   });
 
-  it('hides the button when the selection is cleared', async () => {
-    installFakeBackend(ROUTES);
+  it('does not look a selection up when it is cleared before it settles', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
     await renderReaderWithSelectableText();
     const paragraph = await screen.findByTestId('paragraph-1');
 
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 6, end: 11 } },
     });
-    await screen.findByText('there');
     await fireEvent(paragraph, 'selectionChange', {
       nativeEvent: { selection: { start: 3, end: 3 } },
     });
-
-    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
-  });
-
-  it('hides the button on a tap elsewhere or after the lookup starts', async () => {
-    installFakeBackend({ ...ROUTES, 'GET /api/v1/collections': { status: 200, body: [] } });
-    await renderReaderWithSelectableText();
-    const paragraph = await screen.findByTestId('paragraph-1');
-    const select = () =>
-      fireEvent(paragraph, 'selectionChange', {
-        nativeEvent: { selection: { start: 6, end: 11 } },
-      });
-
-    await select();
-    await screen.findByText('there');
-    await fireEvent(paragraph, 'touchStart', TAP_START);
-    await fireEvent(paragraph, 'touchEnd', TAP_END);
-    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
-
-    await select();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Найти значение' }));
-    expect(screen.queryByRole('button', { name: 'Найти значение' })).not.toBeOnTheScreen();
-  });
-
-  it('keeps the button while a selection handle is dragged', async () => {
-    installFakeBackend(ROUTES);
-    await renderReaderWithSelectableText();
-    const paragraph = await screen.findByTestId('paragraph-1');
-    await fireEvent(paragraph, 'selectionChange', {
-      nativeEvent: { selection: { start: 0, end: 5 } },
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
     });
-    await screen.findByText('Hello');
 
-    await fireEvent(paragraph, 'touchStart', TAP_START);
-    await fireEvent(paragraph, 'touchEnd', DRAG_END);
-
-    expect(screen.getByRole('button', { name: 'Найти значение' })).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
   });
 
   it('says so when the book has no chapters', async () => {

@@ -6,6 +6,7 @@ from app.integrations.ai.prompts import (
     meaning_content,
     select_sense,
     translate_meanings,
+    translate_text,
 )
 from app.integrations.ai.provider import (
     AIError,
@@ -16,11 +17,13 @@ from app.integrations.ai.provider import (
     GenerateMeaningContentRequest,
     SelectSenseRequest,
     TranslateMeaningsRequest,
+    TranslateTextRequest,
 )
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.integrations.ai.schemas.fallback_meanings import FallbackMeaningsOutput
 from app.integrations.ai.schemas.meaning_content import MeaningContentOutput
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
+from app.integrations.ai.schemas.text_translation import TextTranslationOutput
 from app.integrations.ai.schemas.translations import TranslationsOutput
 
 FAKE_MODEL = "fake-model"
@@ -42,6 +45,7 @@ class FakeAIProvider:
         translations: Answer[TranslateMeaningsRequest, TranslationsOutput] | None = None,
         fallback: Answer[GenerateFallbackMeaningsRequest, FallbackMeaningsOutput] | None = None,
         book_answer: Answer[AnswerBookQuestionRequest, BookAnswerOutput] | None = None,
+        text_translation: Answer[TranslateTextRequest, TextTranslationOutput] | None = None,
         error: AIError | None = None,
     ) -> None:
         self._sense = sense
@@ -49,6 +53,7 @@ class FakeAIProvider:
         self._translations = translations
         self._fallback = fallback
         self._book_answer = book_answer
+        self._text_translation = text_translation
         self._error = error
         self.calls: list[tuple[str, object]] = []
 
@@ -89,6 +94,13 @@ class FakeAIProvider:
     ) -> AIResult[FallbackMeaningsOutput]:
         return self._answer(
             "generate_fallback_meanings", fallback_meanings.PROMPT_VERSION, request, self._fallback
+        )
+
+    async def translate_text(
+        self, request: TranslateTextRequest
+    ) -> AIResult[TextTranslationOutput]:
+        return self._answer(
+            "translate_text", translate_text.PROMPT_VERSION, request, self._text_translation
         )
 
     async def answer_book_question(

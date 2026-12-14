@@ -104,13 +104,12 @@ export function LookupCard({
         </AppText>
       ) : null}
       {selected ? <AppText variant="title">{translationOf(selected)}</AppText> : null}
-      {contextSentence ? (
+      {contextTranslation ? (
         <Card tone="accent">
           <AppText variant="micro" tone="primary">
             В ЭТОМ ПРЕДЛОЖЕНИИ
           </AppText>
-          <AppText>{contextSentence}</AppText>
-          {contextTranslation ? <AppText tone="muted">{contextTranslation}</AppText> : null}
+          <AppText>{contextTranslation}</AppText>
         </Card>
       ) : null}
       <View style={styles.links}>
