@@ -39,6 +39,9 @@ jest.mock('@/widgets/reader-view', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, push: mockPush }),
 }));
+jest.mock('../api/use-peek-translation', () => ({
+  usePeekTranslation: () => ({ data: undefined, error: null }),
+}));
 jest.mock('@/widgets/word-lookup-sheet', () => ({ WordLookupSheet: () => null }));
 
 const BOOK = {

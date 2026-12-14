@@ -14,13 +14,14 @@ from app.modules.languages.models import Language
 from app.modules.languages.service import LanguageService
 from app.modules.lexicon.ai_access import AiAccess
 from app.modules.lexicon.enums import LexemeType, LexiconSource
+from app.modules.lexicon.lexeme_finder import LexemeFinder
 from app.modules.lexicon.lexeme_guard import require_lexeme
 from app.modules.lexicon.lexeme_sources import LexemeSources
 from app.modules.lexicon.lookup_target import LookupTarget, build_target, build_target_at
 from app.modules.lexicon.meaning_translator import MeaningTranslator
 from app.modules.lexicon.meaning_views import recommended_first, to_meaning_response
 from app.modules.lexicon.models import Lexeme, Meaning
-from app.modules.lexicon.repository import LexemeMatch, LexemeRepository
+from app.modules.lexicon.repository import LexemeRepository
 from app.modules.lexicon.schemas import (
     MAX_CONTEXT_LENGTH,
     MEANINGS_PAGE_SIZE,
@@ -78,7 +79,9 @@ class LookupService:
         target = await self._build_target(user_id, request)
         ai = AiAccess(self._providers.ai, self._usage, user_id)
         sources = LexemeSources(self._repository, self._providers.dictionary, english.id)
-        lexeme = await self._find_lexeme(english, target) or await sources.from_dictionary(target)
+        lexeme = await LexemeFinder(self._repository).find(
+            english.id, target
+        ) or await sources.from_dictionary(target)
         typo: str | None = None
         if lexeme is None or self._is_unverified_word(lexeme, target):
             typo = await self._typo_suggestion(english, target, lexeme)
@@ -112,25 +115,6 @@ class LookupService:
             meanings=[to_meaning_response(meaning) for meaning in meanings[:limit]],
             has_more=len(meanings) > limit,
         )
-
-    async def _find_lexeme(self, english: Language, target: LookupTarget) -> Lexeme | None:
-        matches = await self._repository.find_by_candidates(english.id, target.candidates)
-        if not matches:
-            return None
-        best = [match for match in matches if match.candidate == matches[0].candidate]
-        group = list({match.lexeme.id: match for match in best}.values())
-        if len(group) > 1 and target.part_of_speech is not None:
-            return await self._prefer_part_of_speech(group, target)
-        return group[0].lexeme
-
-    async def _prefer_part_of_speech(
-        self, group: Sequence[LexemeMatch], target: LookupTarget
-    ) -> Lexeme:
-        parts = await self._repository.parts_of_speech([match.lexeme.id for match in group])
-        for match in group:
-            if target.part_of_speech in parts[match.lexeme.id]:
-                return match.lexeme
-        return group[0].lexeme
 
     def _is_unverified_word(self, lexeme: Lexeme, target: LookupTarget) -> bool:
         return target.lexeme_type == LexemeType.WORD and lexeme.source != LexiconSource.WIKTIONARY

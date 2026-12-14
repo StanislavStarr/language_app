@@ -3,6 +3,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 import { DEFAULT_FONT_SIZE, useReaderSettingsStore } from '@/features/reader-settings';
+import { ApiError, getErrorMessage } from '@/shared/api';
 import { useNoticeStore } from '@/shared/lib';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 import { COLORS } from '@/shared/ui';
@@ -63,6 +64,10 @@ const LOOKUP_MISS = {
 };
 const TAP_START = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1000 } };
 const TAP_END = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1100 } };
+const UNAVAILABLE = new ApiError('ai_temporarily_unavailable', 'x', 503, null);
+const SECOND_TAP_START = { nativeEvent: { pageX: 52, pageY: 302, timestamp: 1200 } };
+const SECOND_TAP_END = { nativeEvent: { pageX: 52, pageY: 302, timestamp: 1300 } };
+const QUICK_TRANSLATION = { status: 200, body: { translation: 'там' } };
 const DRAG_END = { nativeEvent: { pageX: 120, pageY: 300, timestamp: 1100 } };
 
 const ROUTES = {
@@ -76,6 +81,28 @@ const cleanups: (() => void)[] = [];
 async function renderReaderWithSelectableText() {
   jest.replaceProperty(Platform, 'OS', 'android');
   await renderReader();
+}
+
+type Paragraph = ReturnType<typeof screen.getByTestId>;
+
+const AFTER_SETTLE_MS = 600;
+
+async function wait(ms: number) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+}
+
+async function selectWord(paragraph: Paragraph, start = 6, end = 11) {
+  await fireEvent(paragraph, 'selectionChange', { nativeEvent: { selection: { start, end } } });
+}
+
+async function tapTwice(paragraph: Paragraph, selectBetween?: () => Promise<void>) {
+  await fireEvent(paragraph, 'touchStart', TAP_START);
+  await fireEvent(paragraph, 'touchEnd', TAP_END);
+  await fireEvent(paragraph, 'touchStart', SECOND_TAP_START);
+  await selectBetween?.();
+  await fireEvent(paragraph, 'touchEnd', SECOND_TAP_END);
 }
 
 async function renderReader(peekPosition?: number) {
@@ -512,6 +539,293 @@ describe('ReaderPage', () => {
     });
 
     expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+  });
+
+  it('shows a short translation over a word on a double tap, without opening the lookup', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+    await wait(AFTER_SETTLE_MS);
+
+    expect(backend.callsTo('POST /api/v1/lexemes/quick-translation')).toEqual([
+      { book_id: 'b1', paragraph_id: 1, char_start: 6, char_end: 11 },
+    ]);
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+    expect(screen.queryByText('Ничего не найдено')).not.toBeOnTheScreen();
+  });
+
+  it('shows the translation even when the second tap never reports its end', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+    await fireEvent(paragraph, 'touchStart', SECOND_TAP_START);
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('shows the translation when the system swallows the second tap and only selects the word', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('opens the lookup for a word selected while the finger is down after a tap', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'touchStart', TAP_START);
+    await fireEvent(paragraph, 'touchEnd', TAP_END);
+    await fireEvent(paragraph, 'touchStart', {
+      nativeEvent: { pageX: 300, pageY: 500, timestamp: 5000 },
+    });
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/quick-translation')).toHaveLength(0);
+  });
+
+  it('shows the translation when the word is selected before the second tap ends', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph, () => selectWord(paragraph));
+
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+  });
+
+  it('says there is no translation for a word that is not in the dictionary', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': {
+        status: 200,
+        body: { translation: null },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('нет перевода')).toBeOnTheScreen();
+  });
+
+  it('keeps the short translation when Android reports the selection collapsing', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+    await selectWord(paragraph, 3, 3);
+    await wait(AFTER_SETTLE_MS);
+
+    expect(screen.getByText('там')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+  });
+
+  it('keeps the panels as they were after a double tap', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('removes the short translation with the next tap', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+
+    await fireEvent(paragraph, 'touchStart', {
+      nativeEvent: { ...TAP_START.nativeEvent, timestamp: 5000 },
+    });
+    await fireEvent(paragraph, 'touchEnd', {
+      nativeEvent: { ...TAP_END.nativeEvent, timestamp: 5100 },
+    });
+
+    expect(screen.queryByText('там')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+  });
+
+  it('opens the lookup instead when the selection is dragged to another word after a double tap', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+
+    await selectWord(paragraph, 0, 5);
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(screen.queryByText('там')).not.toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toEqual([
+      { source: 'book', book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 5 },
+    ]);
+  });
+
+  it('explains why a short translation could not be loaded', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': {
+        status: 503,
+        body: { error: { code: 'ai_temporarily_unavailable', message: 'x' } },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+
+    expect(await screen.findByText(getErrorMessage(UNAVAILABLE))).toBeOnTheScreen();
+  });
+
+  it('removes the short translation when the text starts to scroll', async () => {
+    installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await tapTwice(paragraph);
+    await selectWord(paragraph);
+    expect(await screen.findByText('там')).toBeOnTheScreen();
+
+    await fireEvent(paragraph, 'scrollBeginDrag');
+
+    expect(screen.queryByText('там')).not.toBeOnTheScreen();
+  });
+
+  it('opens the lookup for a selection that arrives long after a double tap', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await wait(AFTER_SETTLE_MS);
+    await selectWord(paragraph);
+    await wait(AFTER_SETTLE_MS);
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/quick-translation')).toHaveLength(0);
+  });
+
+  it('opens the lookup for a long press that starts after a double tap', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/quick-translation': QUICK_TRANSLATION,
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await fireEvent(paragraph, 'touchStart', {
+      nativeEvent: { pageX: 50, pageY: 300, timestamp: 1350 },
+    });
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/quick-translation')).toHaveLength(0);
+  });
+
+  it('does not show a short translation for a long press selection', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await selectWord(paragraph);
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/quick-translation')).toHaveLength(0);
+  });
+
+  it('opens the lookup for a double tap that selected two words', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await tapTwice(paragraph);
+    await selectWord(paragraph, 0, 'Hello there'.length);
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/quick-translation')).toHaveLength(0);
   });
 
   it('says so when the book has no chapters', async () => {

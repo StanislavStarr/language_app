@@ -17,6 +17,7 @@ import { CONTROL_HEIGHT, MAX_FONT_SCALE, MIN_TOUCH_TARGET, SPACING, useTheme } f
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
 import { firstVisiblePosition } from '../lib/first-visible-position';
+import type { PeekAnchor, PeekHighlight } from '../lib/peek-position';
 import { readingPercent } from '../lib/reading-percent';
 import type { LookupSelection } from '../lib/selection-span';
 import { type ActiveSelection, useReaderSelection } from '../model/use-reader-selection';
@@ -28,6 +29,8 @@ import { ReaderHeader } from './reader-header';
 import { ReaderPanel } from './reader-panel';
 import { ReaderToolbar } from './reader-toolbar';
 import { TocSheet } from './toc-sheet';
+import { WordHighlight } from './word-highlight';
+import { WordPeek, type WordPeekState } from './word-peek';
 
 type Props = {
   bookTitle: string;
@@ -38,6 +41,9 @@ type Props = {
   onFirstVisiblePosition: (position: number) => void;
   onSelectChapter: (chapterIndex: number) => void;
   onLookup: (selection: LookupSelection) => void;
+  peek: WordPeekState | null;
+  onPeek: (selection: LookupSelection, anchor: PeekAnchor) => void;
+  onPeekDismiss: () => void;
   onBack: () => void;
   onOpenSettings: () => void;
   onAsk?: () => void;
@@ -64,6 +70,9 @@ export function ReaderView({
   onFirstVisiblePosition,
   onSelectChapter,
   onLookup,
+  peek,
+  onPeek,
+  onPeekDismiss,
   onBack,
   onOpenSettings,
   onAsk,
@@ -75,6 +84,7 @@ export function ReaderView({
   const theme = useReaderSettingsStore((state) => state.theme);
   const [tocOpen, setTocOpen] = useState(false);
   const [panelsHidden, setPanelsHidden] = useState(false);
+  const [highlight, setHighlight] = useState<PeekHighlight | null>(null);
   const screenReader = useScreenReaderEnabled();
   const panelsVisible = !panelsHidden || screenReader;
   const [percent, setPercent] = useState(() =>
@@ -96,6 +106,9 @@ export function ReaderView({
     [insets.top, insets.bottom],
   );
   const lineHeight = lineHeightFor(fontSize);
+  const highlightedText = chapter.paragraphs.find(
+    (paragraph) => paragraph.id === highlight?.paragraphId,
+  )?.text;
   const initialIndex =
     initialPosition === null ? 0 : paragraphIndexAt(chapter.paragraphs, initialPosition);
 
@@ -103,19 +116,28 @@ export function ReaderView({
   const togglePanels = useCallback(() => {
     setPanelsHidden((hidden) => !hidden);
   }, []);
+  const dismissPeek = useCallback(() => {
+    setHighlight(null);
+    onPeekDismiss();
+  }, [onPeekDismiss]);
   const {
     selection,
     registerInput,
     changeSelection,
     snapSelection,
+    isPeeked,
     clearSelection,
     rememberTouch,
     handleTap,
-  } = useReaderSelection(chapterIndex, togglePanels);
+  } = useReaderSelection(chapterIndex, togglePanels, {
+    onPeek,
+    onHighlight: setHighlight,
+    onDismiss: dismissPeek,
+  });
   const lookUpSettledSelection = useCallback(
     (settled: ActiveSelection) => {
       const { span, wordCount, withinLimits, needsSnap, chapterIndex: selectedIn } = settled;
-      if (selectedIn !== chapterIndex) {
+      if (selectedIn !== chapterIndex || isPeeked(settled)) {
         return;
       }
       if (needsSnap) {
@@ -127,7 +149,7 @@ export function ReaderView({
         showNotice({ message: `Выделите не больше ${String(MAX_SELECTION_CHARS)} символов` });
       }
     },
-    [onLookup, chapterIndex, snapSelection],
+    [onLookup, chapterIndex, snapSelection, isPeeked],
   );
   useSettledSelection(selection, lookUpSettledSelection);
   const renderParagraph = useCallback(
@@ -199,6 +221,15 @@ export function ReaderView({
       {keepAwake ? <KeepScreenAwake /> : null}
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <View style={[styles.root, { backgroundColor: palette.background }]}>
+        {highlight === null || highlightedText === undefined ? null : (
+          <WordHighlight
+            text={highlightedText}
+            highlight={highlight}
+            fontSize={fontSize}
+            lineHeight={lineHeight}
+            palette={palette}
+          />
+        )}
         <View style={frameStyle}>
           <ReaderPanel
             edge="top"
@@ -239,6 +270,14 @@ export function ReaderView({
             />
           </ReaderPanel>
         </View>
+        {peek === null ? null : (
+          <WordPeek
+            peek={peek}
+            palette={palette}
+            lineHeight={lineHeight}
+            topInset={insets.top + HEADER_SPACE}
+          />
+        )}
         <ReaderTint brightness={brightness} warmth={warmth} />
       </View>
       {tocOpen ? (

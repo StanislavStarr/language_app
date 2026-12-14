@@ -9,11 +9,20 @@ import { useReadingProgress } from '@/features/save-reading-progress';
 import { getErrorMessage } from '@/shared/api';
 import { trackEvent } from '@/shared/lib';
 import { ErrorState, LoadingState } from '@/shared/ui';
-import { type LookupSelection, ReaderView } from '@/widgets/reader-view';
+import {
+  type LookupSelection,
+  type PeekAnchor,
+  ReaderView,
+  type WordPeekState,
+} from '@/widgets/reader-view';
 import { WordLookupSheet } from '@/widgets/word-lookup-sheet';
 
 import { type PassageTarget } from '../api/use-passage-translation';
+import { usePeekTranslation } from '../api/use-peek-translation';
+import { peekLabel } from '../lib/peek-label';
 import { PassageTranslationSheet } from './passage-translation-sheet';
+
+type PeekTarget = { target: PassageTarget; anchor: PeekAnchor };
 
 type Props = {
   book: Book;
@@ -47,6 +56,17 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
     },
     [book.id],
   );
+  const [peekTarget, setPeekTarget] = useState<PeekTarget | null>(null);
+  const peekTranslation = usePeekTranslation(peekTarget?.target ?? null);
+  const openPeek = useCallback(
+    ({ span }: LookupSelection, anchor: PeekAnchor) => {
+      setPeekTarget({ target: { bookId: book.id, ...span }, anchor });
+    },
+    [book.id],
+  );
+  const closePeek = useCallback(() => {
+    setPeekTarget(null);
+  }, []);
   const closeLookup = useCallback(() => {
     setLookupTarget(null);
   }, []);
@@ -71,6 +91,9 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
     setNavigated(true);
     setChapterIndex(index);
   }, []);
+
+  const peek: WordPeekState | null =
+    peekTarget === null ? null : { anchor: peekTarget.anchor, label: peekLabel(peekTranslation) };
 
   if (!settingsReady) {
     return <LoadingState />;
@@ -98,6 +121,9 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
         onFirstVisiblePosition={peekPosition === undefined ? reportPosition : ignorePosition}
         onSelectChapter={selectChapter}
         onLookup={openLookup}
+        peek={peek}
+        onPeek={openPeek}
+        onPeekDismiss={closePeek}
         onBack={goBack}
         onOpenSettings={openSettings}
         onAsk={peekPosition === undefined ? askBook : undefined}

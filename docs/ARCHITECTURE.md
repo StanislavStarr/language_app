@@ -315,6 +315,12 @@ AI-шаги 7–9 одного запроса учитываются одной 
 единица `ai_lookup` (429 `usage_limit_exceeded`), нет ИИ или он не ответил — 503 `ai_temporarily_unavailable`.
 Сохранение слова из книги (`POST /vocabulary`, `source = book`) принимает не больше 2 слов.
 
+`POST /lexemes/quick-translation {book_id, paragraph_id, char_start, char_end}` — короткий перевод одного слова
+из книги только по базе: выбор текста тот же, не больше одного слова; лемма и часть речи из spaCy, поиск
+лексемы как у lookup (`LexemeFinder`), ответ `{text, translation}` с первым русским переводом первого значения,
+у которого он есть, или `translation = null`. Free Dictionary и ИИ не вызываются, `ai_lookup` не списывается,
+в таблицы ничего не пишется.
+
 ### 6.3. Сохранение слова и подготовка карточки
 
 `POST /vocabulary` после commit ставит задачу `enrich_vocabulary_item` (`EnrichmentScheduler`); если
@@ -474,7 +480,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Auth | `POST /auth/device` |
 | Users | `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` |
 | Languages | `GET /languages` |
-| Lexemes | `POST /lexemes/lookup`, `POST /lexemes/translate`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
+| Lexemes | `POST /lexemes/lookup`, `POST /lexemes/translate`, `POST /lexemes/quick-translation`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
 | Vocabulary | `GET /vocabulary?collection_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}` |
 | Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}`, `POST /collections/{id}/items`, `DELETE /collections/{id}/items/{item_id}` |
 | Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress` |

@@ -47,6 +47,14 @@ class TranslationResponse(BaseModel):
     context_sentence: str
 
 
+class QuickTranslationRequest(BookSpan):
+    pass
+
+
+class QuickTranslationResponse(BaseModel):
+    translation: str | None
+
+
 class AiMeaningsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

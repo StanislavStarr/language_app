@@ -1,12 +1,9 @@
 import { useEffect, useRef } from 'react';
 
+import { selectionKey } from '../lib/selection-key';
 import type { ActiveSelection } from './use-reader-selection';
 
 export const SELECTION_SETTLE_MS = 500;
-
-function selectionKey({ chapterIndex, span }: ActiveSelection): string {
-  return `${String(chapterIndex)}:${String(span.paragraphId)}:${String(span.charStart)}:${String(span.charEnd)}`;
-}
 
 export function useSettledSelection(
   selection: ActiveSelection | null,

@@ -6,6 +6,7 @@ from app.core.database import SessionDep
 from app.modules.books.selection_service import build_book_selections
 from app.modules.languages.dependencies import LanguageServiceDep
 from app.modules.lexicon.ai_meanings_service import AiMeaningsService
+from app.modules.lexicon.quick_translation_service import QuickTranslationService
 from app.modules.lexicon.repository import LexemeRepository
 from app.modules.lexicon.service import LexiconProviders, LookupCollaborators, LookupService
 from app.modules.lexicon.translation_service import TranslationService
@@ -59,3 +60,16 @@ def get_translation_service(
 
 
 type TranslationServiceDep = Annotated[TranslationService, Depends(get_translation_service)]
+
+
+def get_quick_translation_service(
+    session: SessionDep, providers: LexiconProvidersDep, languages: LanguageServiceDep
+) -> QuickTranslationService:
+    return QuickTranslationService(
+        LexemeRepository(session), providers.analyzer, languages, build_book_selections(session)
+    )
+
+
+type QuickTranslationServiceDep = Annotated[
+    QuickTranslationService, Depends(get_quick_translation_service)
+]

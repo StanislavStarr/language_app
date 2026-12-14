@@ -1182,6 +1182,58 @@
         "title": "QuestionResponse",
         "type": "object"
       },
+      "QuickTranslationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "book_id": {
+            "format": "uuid",
+            "title": "Book Id",
+            "type": "string"
+          },
+          "char_end": {
+            "minimum": 1.0,
+            "title": "Char End",
+            "type": "integer"
+          },
+          "char_start": {
+            "minimum": 0.0,
+            "title": "Char Start",
+            "type": "integer"
+          },
+          "paragraph_id": {
+            "title": "Paragraph Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "book_id",
+          "paragraph_id",
+          "char_start",
+          "char_end"
+        ],
+        "title": "QuickTranslationRequest",
+        "type": "object"
+      },
+      "QuickTranslationResponse": {
+        "properties": {
+          "translation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translation"
+          }
+        },
+        "required": [
+          "translation"
+        ],
+        "title": "QuickTranslationResponse",
+        "type": "object"
+      },
       "RecommendedMeaning": {
         "properties": {
           "confidence": {
@@ -4141,6 +4193,92 @@
           }
         ],
         "summary": "Lookup",
+        "tags": [
+          "lexemes"
+        ]
+      }
+    },
+    "/api/v1/lexemes/quick-translation": {
+      "post": {
+        "operationId": "quick_translation_api_v1_lexemes_quick_translation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickTranslationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quick Translation",
         "tags": [
           "lexemes"
         ]

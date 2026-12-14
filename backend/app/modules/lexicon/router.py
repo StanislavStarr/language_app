@@ -7,6 +7,7 @@ from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
 from app.modules.lexicon.dependencies import (
     AiMeaningsServiceDep,
     LookupServiceDep,
+    QuickTranslationServiceDep,
     TranslationServiceDep,
 )
 from app.modules.lexicon.schemas import (
@@ -16,6 +17,8 @@ from app.modules.lexicon.schemas import (
     LookupRequest,
     LookupResponse,
     MeaningsPage,
+    QuickTranslationRequest,
+    QuickTranslationResponse,
     TranslationRequest,
     TranslationResponse,
 )
@@ -54,6 +57,20 @@ async def lookup(
 async def translate(
     payload: TranslationRequest, user: RateLimitedUser, service: TranslationServiceDep
 ) -> TranslationResponse:
+    return await service.translate(user.id, payload)
+
+
+@router.post(
+    "/quick-translation",
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+)
+async def quick_translation(
+    payload: QuickTranslationRequest, user: RateLimitedUser, service: QuickTranslationServiceDep
+) -> QuickTranslationResponse:
     return await service.translate(user.id, payload)
 
 
