@@ -27,7 +27,7 @@ import {
   SPACING,
 } from '@/shared/ui';
 
-const KEYBOARD_OFFSET = Platform.OS === 'ios' ? 96 : 0;
+import { useKeyboardOffset } from '../model/use-keyboard-offset';
 
 type Props = {
   bookId: string;
@@ -44,6 +44,7 @@ export function BookQaPage({ bookId }: Props) {
   const [text, setText] = useState('');
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
+  const { attachFrame, handleLayout, offset: keyboardOffset } = useKeyboardOffset();
 
   useEffect(
     () => () => {
@@ -174,40 +175,44 @@ export function BookQaPage({ bookId }: Props) {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={KEYBOARD_OFFSET}
-        style={styles.content}
-      >
-        <AppText variant="heading">{book.data.title}</AppText>
-        <Chip
-          label={chapter === null ? 'Без спойлеров' : `Без спойлеров · до главы ${String(chapter)}`}
-          success
-        />
-        <FlatList
-          inverted
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          data={history.data}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          ItemSeparatorComponent={Separator}
-          ListHeaderComponent={
-            pendingQuestion === null ? undefined : <PendingQuestion question={pendingQuestion} />
-          }
-          style={styles.list}
-        />
-        {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
-        <QuestionBar
-          value={text}
-          busy={pendingQuestion !== null}
-          onChange={setText}
-          onSend={() => {
-            void submit();
-          }}
-          onCancel={cancel}
-        />
-      </KeyboardAvoidingView>
+      <View ref={attachFrame} onLayout={handleLayout} style={styles.frame}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={keyboardOffset}
+          style={styles.content}
+        >
+          <AppText variant="heading">{book.data.title}</AppText>
+          <Chip
+            label={
+              chapter === null ? 'Без спойлеров' : `Без спойлеров · до главы ${String(chapter)}`
+            }
+            success
+          />
+          <FlatList
+            inverted
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            data={history.data}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            ItemSeparatorComponent={Separator}
+            ListHeaderComponent={
+              pendingQuestion === null ? undefined : <PendingQuestion question={pendingQuestion} />
+            }
+            style={styles.list}
+          />
+          {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
+          <QuestionBar
+            value={text}
+            busy={pendingQuestion !== null}
+            onChange={setText}
+            onSend={() => {
+              void submit();
+            }}
+            onCancel={cancel}
+          />
+        </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }
@@ -217,6 +222,7 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
+  frame: { flex: 1 },
   content: { flex: 1, gap: SPACING.md },
   list: { flex: 1 },
   scope: { gap: SPACING.xs },

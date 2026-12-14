@@ -142,11 +142,17 @@ export function TextField({
   );
 }
 
+const MULTILINE_MAX_HEIGHT = CONTROL_HEIGHT * 2;
+
 const styles = StyleSheet.create({
   field: { gap: SPACING.xs },
   box: { minHeight: CONTROL_HEIGHT, flexDirection: 'row', alignItems: 'center' },
   reveal: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   input: { flex: 1, paddingVertical: SPACING.sm },
   multiline: { minHeight: CONTROL_HEIGHT * 2, alignItems: 'stretch' },
-  multilineInput: { alignSelf: 'stretch', textAlignVertical: 'top' },
+  multilineInput: {
+    alignSelf: 'stretch',
+    maxHeight: MULTILINE_MAX_HEIGHT,
+    textAlignVertical: 'top',
+  },
 });
