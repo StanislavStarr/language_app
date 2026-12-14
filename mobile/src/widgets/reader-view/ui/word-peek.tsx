@@ -8,7 +8,7 @@ import { type PeekAnchor, peekPosition } from '../lib/peek-position';
 
 export type WordPeekState = {
   anchor: PeekAnchor;
-  label: string;
+  label: string | null;
 };
 
 type Props = {

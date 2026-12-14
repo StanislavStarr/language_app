@@ -1,16 +1,15 @@
 import { getErrorMessage } from '@/shared/api';
 
 export const NO_TRANSLATION = 'нет перевода';
-export const PEEK_LOADING = 'Переводим…';
 
 type PeekQuery = {
   data: { translation: string | null } | undefined;
   error: unknown;
 };
 
-export function peekLabel({ data, error }: PeekQuery): string {
+export function peekLabel({ data, error }: PeekQuery): string | null {
   if (data !== undefined) {
     return data.translation ?? NO_TRANSLATION;
   }
-  return error ? getErrorMessage(error) : PEEK_LOADING;
+  return error ? getErrorMessage(error) : null;
 }

@@ -17,7 +17,13 @@ describe('WordHighlight', () => {
     );
 
     const overlay = screen.getByTestId('word-highlight');
-    expect(overlay).toHaveStyle({ left: 20, top: 120, width: 300, position: 'absolute' });
+    expect(overlay).toHaveStyle({
+      left: 20,
+      top: 120,
+      width: 300,
+      position: 'absolute',
+      color: readerPalette('light').background,
+    });
     expect(screen.getByText('there')).toHaveStyle({
       backgroundColor: `${readerPalette('light').accent}40`,
     });

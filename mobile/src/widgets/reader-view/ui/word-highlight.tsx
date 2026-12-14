@@ -31,6 +31,7 @@ export function WordHighlight({ text, highlight, fontSize, lineHeight, palette }
           left: rect.x,
           top: rect.y,
           width: rect.width,
+          color: palette.background,
           fontFamily: typography.reader.fontFamily,
           fontSize,
           lineHeight,
@@ -47,5 +48,5 @@ export function WordHighlight({ text, highlight, fontSize, lineHeight, palette }
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: 'absolute', color: 'transparent' },
+  overlay: { position: 'absolute' },
 });

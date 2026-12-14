@@ -92,8 +92,9 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
     setChapterIndex(index);
   }, []);
 
+  const label = peekTarget === null ? null : peekLabel(peekTranslation);
   const peek: WordPeekState | null =
-    peekTarget === null ? null : { anchor: peekTarget.anchor, label: peekLabel(peekTranslation) };
+    peekTarget === null || label === null ? null : { anchor: peekTarget.anchor, label };
 
   if (!settingsReady) {
     return <LoadingState />;
