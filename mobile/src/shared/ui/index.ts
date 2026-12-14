@@ -27,6 +27,7 @@ export type { SegmentOption } from './segmented';
 export { Segmented } from './segmented';
 export { Slider } from './slider';
 export { StepHeader } from './step-header';
+export { SwipeDismissArea } from './swipe-dismiss-area';
 export { SwipeableRow } from './swipeable-row';
 export { TextField } from './text-field';
 export type { Colors, ColorScheme, TextVariant, Theme } from './theme';

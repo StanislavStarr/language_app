@@ -12,7 +12,7 @@ export {
   valueFromOffset,
 } from './gestures/slider-value';
 export { clampSwipeOffset, shouldStayOpen } from './gestures/swipe-gesture';
-export { useSwipeStore } from './gestures/swipe-store';
+export { closeOpenSwipeRow, useSwipeStore } from './gestures/swipe-store';
 export {
   type Notice,
   NOTICE_DURATION_MS,

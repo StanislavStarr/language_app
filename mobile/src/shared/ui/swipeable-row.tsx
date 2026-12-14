@@ -96,6 +96,9 @@ export function SwipeableRow({
     [animateTo, rowId],
   );
 
+  const touchRow = useCallback(() => {
+    useSwipeStore.getState().touch(rowId);
+  }, [rowId]);
   const [drag] = useState(() => ({ start: 0 }));
   const responder = useMemo(
     () => createSwipeResponder({ translate, drag, rowId, settle }),
@@ -120,7 +123,7 @@ export function SwipeableRow({
   });
 
   return (
-    <View>
+    <View onTouchStart={touchRow}>
       <Animated.View
         style={[
           styles.action,

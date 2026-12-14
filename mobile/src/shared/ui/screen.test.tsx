@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { useSwipeStore } from '@/shared/lib';
 
 import { AppText } from './app-text';
 import { Screen } from './screen';
@@ -25,4 +27,21 @@ describe('Screen', () => {
       expect(screen.getByText('Сохранить')).toBeOnTheScreen();
     },
   );
+
+  it('closes an open swipe action when the content starts to scroll', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={initialMetrics}>
+        <Screen scrollable>
+          <AppText>Содержимое</AppText>
+        </Screen>
+      </SafeAreaProvider>,
+    );
+    await act(() => {
+      useSwipeStore.getState().open('a');
+    });
+
+    await fireEvent(screen.getByText('Содержимое'), 'scrollBeginDrag');
+
+    expect(useSwipeStore.getState().openRowId).toBeNull();
+  });
 });

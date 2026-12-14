@@ -1,5 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import { useSwipeStore } from '@/shared/lib';
 import {
   finishUndoWindow,
   installFakeBackend,
@@ -20,6 +21,13 @@ const TRAVEL = { id: 'col-1', name: 'Путешествия', description: null,
 const NO_SESSION = {
   status: 404,
   body: { error: { code: 'study_session_not_found', message: 'x' } },
+};
+const SCROLL_EVENT = {
+  nativeEvent: {
+    contentOffset: { x: 0, y: 12 },
+    contentSize: { width: 320, height: 900 },
+    layoutMeasurement: { width: 320, height: 640 },
+  },
 };
 const cleanups: (() => void)[] = [];
 
@@ -161,5 +169,22 @@ describe('VocabularyHomePage', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Удалить слово «bank»' }));
 
     expect(screen.getByRole('button', { name: 'Все · 1' })).toBeOnTheScreen();
+  });
+
+  it('closes an open swipe action when the list starts to scroll', async () => {
+    install();
+    await renderHome();
+    await screen.findByRole('button', { name: 'Удалить слово «bank»' });
+    await act(() => {
+      useSwipeStore.getState().open('item-1');
+    });
+
+    await fireEvent(
+      screen.getByRole('header', { name: 'Словарь' }),
+      'scrollBeginDrag',
+      SCROLL_EVENT,
+    );
+
+    expect(useSwipeStore.getState().openRowId).toBeNull();
   });
 });

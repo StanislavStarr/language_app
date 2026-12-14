@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { TextField } from './text-field';
+import { CONTROL_HEIGHT } from './theme';
 
 describe('TextField', () => {
   it('reports typed text', async () => {
@@ -15,13 +16,13 @@ describe('TextField', () => {
   it('keeps a multiline field from growing without a limit', async () => {
     await render(<TextField label="Вопрос" value="" onChangeText={jest.fn()} multiline />);
 
-    expect(screen.getByLabelText('Вопрос')).toHaveStyle({ maxHeight: 208 });
+    expect(screen.getByLabelText('Вопрос')).toHaveStyle({ maxHeight: CONTROL_HEIGHT * 2 });
   });
 
   it('does not limit the height of a single-line field', async () => {
     await render(<TextField label="Слово" value="" onChangeText={jest.fn()} />);
 
-    expect(screen.getByLabelText('Слово')).not.toHaveStyle({ maxHeight: 208 });
+    expect(screen.getByLabelText('Слово')).not.toHaveStyle({ maxHeight: CONTROL_HEIGHT * 2 });
   });
 
   it('shows the error text', async () => {

@@ -7,7 +7,7 @@ import { useBooks } from '@/entities/book';
 import { useVocabularyList, type VocabularyItem, WordRow } from '@/entities/vocabulary-item';
 import { useDeleteWord } from '@/features/delete-word';
 import { getErrorMessage } from '@/shared/api';
-import { useWithoutHidden } from '@/shared/lib';
+import { closeOpenSwipeRow, useWithoutHidden } from '@/shared/lib';
 import { AppText, ErrorState, LoadingState, SPACING, SwipeableRow } from '@/shared/ui';
 
 type Props = {
@@ -90,6 +90,7 @@ export function WordList({ collectionId, header, empty }: Props) {
         isFetchingNextPage ? <AppText tone="muted">Загружаем ещё…</AppText> : null
       }
       extraData={bookTitles}
+      onScrollBeginDrag={closeOpenSwipeRow}
       onEndReached={() => {
         if (hasNextPage && !isFetchingNextPage) {
           void fetchNextPage();

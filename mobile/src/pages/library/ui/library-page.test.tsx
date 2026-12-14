@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
-import { useNoticeStore } from '@/shared/lib';
+import { useNoticeStore, useSwipeStore } from '@/shared/lib';
 import { finishUndoWindow, installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { LibraryPage } from './library-page';
@@ -31,6 +31,13 @@ const EMMA = {
   last_read_at: null,
 };
 const DEMO = { ...EMMA, id: 'b2', title: 'Alice', is_demo: true };
+const SCROLL_EVENT = {
+  nativeEvent: {
+    contentOffset: { x: 0, y: 12 },
+    contentSize: { width: 320, height: 900 },
+    layoutMeasurement: { width: 320, height: 640 },
+  },
+};
 const cleanups: (() => void)[] = [];
 
 async function renderLibrary() {
@@ -213,6 +220,23 @@ describe('LibraryPage', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Добавить книгу' }));
 
     expect(backend.callsTo('POST /api/v1/books')).toHaveLength(0);
+  });
+
+  it('closes an open swipe action when the shelf starts to scroll', async () => {
+    installFakeBackend({ 'GET /api/v1/books': { status: 200, body: [EMMA] } });
+    await renderLibrary();
+    await screen.findByText('Emma');
+    await act(() => {
+      useSwipeStore.getState().open('b1');
+    });
+
+    await fireEvent(
+      screen.getByRole('header', { name: 'Библиотека' }),
+      'scrollBeginDrag',
+      SCROLL_EVENT,
+    );
+
+    expect(useSwipeStore.getState().openRowId).toBeNull();
   });
 
   it('deletes a book from the swipe action without a dialog', async () => {

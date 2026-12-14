@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { closeOpenSwipeRow } from '@/shared/lib';
+
 import { SPACING, useTheme } from './theme';
 
 type Props = {
@@ -29,6 +31,7 @@ export function Screen({ children, scrollable = false, footer }: Props) {
             style={styles.screen}
             contentContainerStyle={[styles.scrollContent, footer ? styles.withFooter : null]}
             keyboardShouldPersistTaps="handled"
+            onScrollBeginDrag={closeOpenSwipeRow}
           >
             {children}
           </ScrollView>

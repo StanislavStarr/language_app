@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { type Book, BookCard, isBookReadable } from '@/entities/book';
 import { useDeleteBook } from '@/features/delete-book';
+import { closeOpenSwipeRow } from '@/shared/lib';
 import { AppText, SPACING, SwipeableRow } from '@/shared/ui';
 
 import { type ShelfRow, shelfRows } from '../lib/shelf-rows';
@@ -96,6 +97,7 @@ export function BookList({
       refreshing={refreshing}
       onRefresh={onRefresh}
       extraData={seriesLabels}
+      onScrollBeginDrag={closeOpenSwipeRow}
     />
   );
 }

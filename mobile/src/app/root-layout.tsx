@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 
+import { SwipeDismissArea } from '@/shared/ui';
 import { NoticeHost } from '@/widgets/notice-host';
 import { ServerWakeBanner } from '@/widgets/server-wake-banner';
 
@@ -20,7 +21,9 @@ export function RootLayout() {
         <ServerWakeBanner />
         <SessionGate>
           <ProfileGate>
-            <RootNavigator />
+            <SwipeDismissArea>
+              <RootNavigator />
+            </SwipeDismissArea>
           </ProfileGate>
         </SessionGate>
         <NoticeHost />
