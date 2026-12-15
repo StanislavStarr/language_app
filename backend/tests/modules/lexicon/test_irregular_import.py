@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from app.modules.languages.service import build_language_service
+from app.modules.lexicon.enums import FormPattern
 from app.modules.lexicon.irregular_import import (
     FormMismatch,
     IrregularVerbDataError,
@@ -116,6 +117,52 @@ async def test_a_verb_is_stored_with_the_audio_of_its_forms(db_session: AsyncSes
     assert (verb.past_simple, verb.past_participle, verb.translation) == ("went", "gone", "идти")
     assert verb.past_simple_audio_url == "https://audio.test/went.mp3"
     assert verb.past_participle_audio_url == "https://audio.test/gone.mp3"
+
+
+@pytest.mark.parametrize(
+    ("base", "past_simple", "past_participle", "expected"),
+    [
+        ("go", "went", "gone", FormPattern.ALL_DIFFERENT),
+        ("bend", "bent", "bent", FormPattern.SAME_PAST_FORMS),
+        ("come", "came", "come", FormPattern.SAME_BASE_AND_PARTICIPLE),
+        ("put", "put", "put", FormPattern.ALL_SAME),
+        ("burn", "burnt / burned", "burnt / burned", FormPattern.SAME_PAST_FORMS),
+        ("get", "got", "got / gotten", FormPattern.ALL_DIFFERENT),
+    ],
+)
+async def test_a_verb_is_stored_with_its_form_pattern(
+    db_session: AsyncSession,
+    base: str,
+    past_simple: str,
+    past_participle: str,
+    expected: FormPattern,
+) -> None:
+    await create_lexeme(
+        db_session,
+        base,
+        forms=sorted({*variants(past_simple), *variants(past_participle)} - {base}),
+    )
+
+    await IrregularVerbImporter(db_session, build_language_service(db_session)).import_entries(
+        [entry(base, past_simple, past_participle)]
+    )
+
+    [verb] = await stored(db_session)
+    assert verb.form_pattern == expected
+
+
+async def test_a_second_import_corrects_the_form_pattern(db_session: AsyncSession) -> None:
+    await create_lexeme(db_session, "go", forms=["went", "gone"])
+    importer = IrregularVerbImporter(db_session, build_language_service(db_session))
+    await importer.import_entries([entry()])
+    [verb] = await stored(db_session)
+    verb.form_pattern = FormPattern.ALL_SAME
+    await db_session.flush()
+
+    await importer.import_entries([entry()])
+
+    await db_session.refresh(verb)
+    assert verb.form_pattern == FormPattern.ALL_DIFFERENT
 
 
 async def test_a_form_without_a_lexeme_has_no_audio(db_session: AsyncSession) -> None:

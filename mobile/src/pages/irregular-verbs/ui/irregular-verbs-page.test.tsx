@@ -34,6 +34,14 @@ async function open(active: { status: number; body: unknown } = NO_ACTIVE) {
           past_participle: 'taken',
           translation: 'брать',
         }),
+        studyVerb({
+          id: 3,
+          base: 'put',
+          past_simple: 'put',
+          past_participle: 'put',
+          form_pattern: 'AAA',
+          translation: 'класть',
+        }),
       ],
     },
     [ACTIVE_URL]: active,
@@ -105,6 +113,87 @@ describe('IrregularVerbsPage', () => {
     expect(screen.getByText('take · took · taken')).toBeTruthy();
     expect(screen.queryByText('go · went · gone')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Поиск'), 'zzz');
+    expect(screen.getByText('Ничего не найдено.')).toBeTruthy();
+  });
+});
+
+describe('IrregularVerbsPage form filter', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => {
+      cleanup();
+    });
+    jest.restoreAllMocks();
+  });
+
+  async function choose(label: string) {
+    await fireEvent.press(await screen.findByRole('button', { name: label }));
+  }
+
+  it('starts with every verb and "Все" selected', async () => {
+    await open();
+
+    expect(await screen.findByText('put · put · put')).toBeTruthy();
+    expect(screen.getByText('go · went · gone')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Все · 3' }).props.accessibilityState.selected).toBe(
+      true,
+    );
+  });
+
+  it('shows how many verbs each chip holds and keeps the numbers while searching', async () => {
+    await open();
+
+    await screen.findByText('put · put · put');
+    ['Все · 3', 'AAA · 1', 'ABB · 0', 'ABA · 0', 'ABC · 2'].forEach((name) => {
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Поиск'), 'брат');
+
+    expect(screen.getByRole('button', { name: 'Все · 3' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'ABC · 2' })).toBeOnTheScreen();
+  });
+
+  it('keeps only the verbs of the chosen pattern and marks the chip', async () => {
+    await open();
+
+    await choose('AAA · 1');
+
+    expect(screen.getByText('put · put · put')).toBeTruthy();
+    expect(screen.queryByText('go · went · gone')).toBeNull();
+    expect(screen.getByRole('button', { name: 'AAA · 1' }).props.accessibilityState.selected).toBe(
+      true,
+    );
+    expect(screen.getByRole('button', { name: 'Все · 3' }).props.accessibilityState.selected).toBe(
+      false,
+    );
+  });
+
+  it('returns the whole list with "Все"', async () => {
+    await open();
+    await choose('AAA · 1');
+
+    await choose('Все · 3');
+
+    expect(screen.getByText('go · went · gone')).toBeTruthy();
+    expect(screen.getByText('take · took · taken')).toBeTruthy();
+    expect(screen.getByText('put · put · put')).toBeTruthy();
+  });
+
+  it('works together with the text search', async () => {
+    await open();
+    await choose('ABC · 2');
+
+    await fireEvent.changeText(screen.getByLabelText('Поиск'), 'брат');
+
+    expect(screen.getByText('take · took · taken')).toBeTruthy();
+    expect(screen.queryByText('go · went · gone')).toBeNull();
+    expect(screen.queryByText('put · put · put')).toBeNull();
+  });
+
+  it('says so when no verb has the chosen pattern', async () => {
+    await open();
+
+    await choose('ABB · 0');
+
     expect(screen.getByText('Ничего не найдено.')).toBeTruthy();
   });
 });

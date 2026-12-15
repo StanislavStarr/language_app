@@ -177,7 +177,7 @@ jobs (Procrastinate) → service
 | `translation` | `id`, `meaning_id`, `language_id`, `text`, `source` (`wiktionary`\|`ai`) | unique (`meaning_id`, `language_id`, `text`) |
 | `meaning_content` | `id`, `meaning_id`, `cefr_level`, `definition?`, `example?`, `status`, `provider`, `model`, `prompt_version`, `generated_at?` | unique (`meaning_id`, `cefr_level`, `prompt_version`) |
 | `sense_selection` | `id`, `lexeme_id`, `context_hash`, `selected_meaning_id?`, `contextual_translation?`, `confidence`, `model`, `prompt_version` | unique (`lexeme_id`, `context_hash`, `prompt_version`) |
-| `irregular_verb` | `id`, `base_lexeme_id`, `past_simple`, `past_participle`, `*_audio_url?`, `translation` | unique `base_lexeme_id` |
+| `irregular_verb` | `id`, `base_lexeme_id`, `past_simple`, `past_participle`, `form_pattern` (`AAA`\|`ABB`\|`ABA`\|`ABC`), `*_audio_url?`, `translation` | unique `base_lexeme_id`; check на `form_pattern` |
 
 Значения перечислений (varchar + CHECK): `part_of_speech` — `noun`, `verb`, `adj`, `adv`, `pron`, `prep`,
 `conj`, `det`, `intj`, `num`, `particle`, `phrase`, `other`; `meaning_content.status` — `pending`, `ready`,
@@ -462,7 +462,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 - **Неправильные глаголы.** Данные — `backend/scripts/data/irregular_verbs.json` (≈140 глаголов, формы через « / »),
   загрузка `python -m scripts.import_irregular_verbs [--dry-run]`: сверка форм с `lexeme_form` базового слова,
   аудио форм — из одноимённой лексемы (для вариантов вроде «burnt / burned» — первого; у части форм аудио нет — `null`), печать глаголов, у которых формы или
-  базовое слово не найдены. `GET /irregular-verbs` отдаёт все глаголы по алфавиту. `POST /study-sessions` с
+  базовое слово не найдены; тип сочетания форм `form_pattern` считается при импорте (`form_pattern()`: все три формы равны — `AAA`, равны вторая и третья — `ABB`, первая и третья — `ABA`, иначе `ABC`; сравнение без регистра и пробелов, вариант «burnt / burned» целой строкой) и отдаётся в ответе. `GET /irregular-verbs` отдаёт все глаголы по алфавиту. `POST /study-sessions` с
   `kind = irregular_verbs` берёт случайные `size` глаголов (тема, `mode` и `item_ids` не допускаются), в ответе
   `verbs`, а `items` пуст; этапы `introduction → forms («go → ? → ?») → past_simple («Past Simple of go»)`;
   личного прогресса по глаголам нет, `complete` только закрывает сессию. На мобильном этап `forms` — два поля (Past Simple, Past Participle), попытки считаются на пару; для форм с вариантами («was / were») подходит любой.

@@ -1,5 +1,7 @@
 from pydantic import BaseModel
 
+from app.modules.lexicon.enums import FormPattern
+
 
 class IrregularVerbResponse(BaseModel):
     id: int
@@ -10,4 +12,5 @@ class IrregularVerbResponse(BaseModel):
     past_simple_audio_url: str | None
     past_participle: str
     past_participle_audio_url: str | None
+    form_pattern: FormPattern
     translation: str

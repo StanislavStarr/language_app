@@ -931,6 +931,11 @@ export interface components {
       | 'study_started'
       | 'study_stage_completed'
       | 'study_completed';
+    /**
+     * FormPattern
+     * @enum {string}
+     */
+    FormPattern: 'AAA' | 'ABB' | 'ABA' | 'ABC';
     /** GapSentenceResponse */
     GapSentenceResponse: {
       /** Answer */
@@ -954,6 +959,7 @@ export interface components {
       base_audio_url: string | null;
       /** Base Ipa */
       base_ipa: string | null;
+      form_pattern: components['schemas']['FormPattern'];
       /** Id */
       id: number;
       /** Past Participle */

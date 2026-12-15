@@ -27,6 +27,7 @@ async def test_the_verbs_are_listed_alphabetically_with_their_forms_and_audio(
         "past_simple_audio_url": "https://audio.test/went.mp3",
         "past_participle": "gone",
         "past_participle_audio_url": None,
+        "form_pattern": "ABC",
         "translation": "перевод",
     }
 

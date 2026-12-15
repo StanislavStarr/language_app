@@ -2,7 +2,7 @@ from collections.abc import Awaitable, Callable
 
 import pytest
 from app.modules.languages.enums import CefrLevel
-from app.modules.lexicon.enums import MeaningContentStatus
+from app.modules.lexicon.enums import FormPattern, MeaningContentStatus
 from app.modules.lexicon.models import (
     IrregularVerb,
     Lexeme,
@@ -207,7 +207,11 @@ async def test_irregular_verb_is_unique_per_base_lexeme(db_session: AsyncSession
     async def insert() -> None:
         db_session.add(
             IrregularVerb(
-                base_lexeme_id=go.id, past_simple="went", past_participle="gone", translation="идти"
+                base_lexeme_id=go.id,
+                past_simple="went",
+                past_participle="gone",
+                form_pattern=FormPattern.ALL_DIFFERENT,
+                translation="идти",
             )
         )
         await db_session.flush()
@@ -215,6 +219,25 @@ async def test_irregular_verb_is_unique_per_base_lexeme(db_session: AsyncSession
     await insert()
 
     assert await violated_constraint(db_session, insert) == "uq_irregular_verb_base_lexeme_id"
+
+
+async def test_irregular_verb_rejects_an_unknown_form_pattern(db_session: AsyncSession) -> None:
+    go = await create_lexeme(db_session, "go")
+    db_session.add(
+        IrregularVerb(
+            base_lexeme_id=go.id,
+            past_simple="went",
+            past_participle="gone",
+            form_pattern=FormPattern.ALL_DIFFERENT,
+            translation="идти",
+        )
+    )
+    await db_session.flush()
+
+    async def update() -> None:
+        await db_session.execute(text("UPDATE irregular_verb SET form_pattern = 'x'"))
+
+    assert await violated_constraint(db_session, update) == "ck_irregular_verb_form_pattern"
 
 
 @pytest.mark.parametrize(

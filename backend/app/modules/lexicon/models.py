@@ -16,6 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base, string_enum
 from app.modules.languages.enums import CefrLevel
 from app.modules.lexicon.enums import (
+    FormPattern,
     LexemeType,
     LexiconSource,
     MeaningContentStatus,
@@ -156,6 +157,7 @@ class IrregularVerb(Base):
     )
     past_simple: Mapped[str]
     past_participle: Mapped[str]
+    form_pattern: Mapped[FormPattern] = mapped_column(string_enum(FormPattern, "form_pattern", 3))
     past_simple_audio_url: Mapped[str | None]
     past_participle_audio_url: Mapped[str | None]
     translation: Mapped[str]

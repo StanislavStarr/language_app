@@ -23,6 +23,7 @@ def to_response(verb: IrregularVerbView) -> IrregularVerbResponse:
         past_simple_audio_url=verb.past_simple_audio_url,
         past_participle=verb.past_participle,
         past_participle_audio_url=verb.past_participle_audio_url,
+        form_pattern=verb.form_pattern,
         translation=verb.translation,
     )
 

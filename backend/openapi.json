@@ -752,6 +752,16 @@
         "title": "EventName",
         "type": "string"
       },
+      "FormPattern": {
+        "enum": [
+          "AAA",
+          "ABB",
+          "ABA",
+          "ABC"
+        ],
+        "title": "FormPattern",
+        "type": "string"
+      },
       "GapSentenceResponse": {
         "properties": {
           "answer": {
@@ -812,6 +822,9 @@
             ],
             "title": "Base Ipa"
           },
+          "form_pattern": {
+            "$ref": "#/components/schemas/FormPattern"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -860,6 +873,7 @@
           "past_simple_audio_url",
           "past_participle",
           "past_participle_audio_url",
+          "form_pattern",
           "translation"
         ],
         "title": "IrregularVerbResponse",

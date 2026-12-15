@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.lexicon.enums import FormPattern
 from app.modules.lexicon.irregular_repository import IrregularVerbRepository
 from app.modules.lexicon.models import IrregularVerb, Lexeme
 
@@ -17,6 +18,7 @@ class IrregularVerbView:
     past_simple_audio_url: str | None
     past_participle: str
     past_participle_audio_url: str | None
+    form_pattern: FormPattern
     translation: str
 
 
@@ -50,6 +52,7 @@ def to_view(verb: IrregularVerb, lexeme: Lexeme) -> IrregularVerbView:
         past_simple_audio_url=verb.past_simple_audio_url,
         past_participle=verb.past_participle,
         past_participle_audio_url=verb.past_participle_audio_url,
+        form_pattern=verb.form_pattern,
         translation=verb.translation,
     )
 

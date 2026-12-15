@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.nlp.normalization import normalize_text
 from app.modules.languages.service import LanguageService
+from app.modules.lexicon.form_pattern import form_pattern
 from app.modules.lexicon.irregular_repository import IrregularVerbRepository
 from app.modules.lexicon.models import Lexeme
 
@@ -102,6 +103,7 @@ class IrregularVerbImporter:
             {
                 "past_simple": entry.past_simple,
                 "past_participle": entry.past_participle,
+                "form_pattern": form_pattern(entry.base, entry.past_simple, entry.past_participle),
                 "past_simple_audio_url": await self._audio(language_id, entry.past_simple),
                 "past_participle_audio_url": await self._audio(language_id, entry.past_participle),
                 "translation": entry.translation,

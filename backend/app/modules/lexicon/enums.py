@@ -37,3 +37,10 @@ class MeaningContentStatus(StrEnum):
     PENDING = "pending"
     READY = "ready"
     FAILED = "failed"
+
+
+class FormPattern(StrEnum):
+    ALL_SAME = "AAA"
+    SAME_PAST_FORMS = "ABB"
+    SAME_BASE_AND_PARTICIPLE = "ABA"
+    ALL_DIFFERENT = "ABC"

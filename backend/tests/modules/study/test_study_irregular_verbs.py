@@ -1,3 +1,4 @@
+from app.modules.lexicon.form_pattern import form_pattern
 from app.modules.lexicon.models import IrregularVerb
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +21,7 @@ async def seed_verbs(session: AsyncSession, count: int = 4) -> list[int]:
             base_lexeme_id=lexeme.id,
             past_simple=past_simple,
             past_participle=past_participle,
+            form_pattern=form_pattern(base, past_simple, past_participle),
             translation=f"перевод {base}",
         )
         session.add(verb)

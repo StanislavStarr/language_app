@@ -59,6 +59,7 @@ export function studyVerb(overrides: Partial<StudyVerb> = {}): StudyVerb {
     past_simple_audio_url: null,
     past_participle: 'gone',
     past_participle_audio_url: null,
+    form_pattern: 'ABC',
     translation: 'идти',
     ...overrides,
   };

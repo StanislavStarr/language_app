@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSwipeStore } from '@/shared/lib';
 
 import { AppText } from './app-text';
-import { Screen } from './screen';
+import { Screen, screenEdges } from './screen';
 import { type Scroller, useScroller } from './use-scroller';
 
 const initialMetrics = {
@@ -77,5 +77,12 @@ describe('Screen', () => {
     });
 
     expect(scrollingEnabled()).toBe(false);
+  });
+
+  it('keeps every edge by default and drops the ones that something else already covers', () => {
+    expect(screenEdges(false, false)).toEqual(['top', 'left', 'right', 'bottom']);
+    expect(screenEdges(true, false)).toEqual(['top', 'left', 'right']);
+    expect(screenEdges(false, true)).toEqual(['left', 'right', 'bottom']);
+    expect(screenEdges(true, true)).toEqual(['left', 'right']);
   });
 });

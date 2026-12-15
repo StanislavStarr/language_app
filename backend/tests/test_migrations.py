@@ -4,6 +4,7 @@ import psycopg
 import pytest
 from alembic import command
 from app.core.config import get_settings
+from app.modules.lexicon.form_pattern import form_pattern
 from sqlalchemy.engine import make_url
 
 from tests.conftest import build_alembic_config
@@ -89,3 +90,67 @@ def test_upgrade_seeds_languages_and_downgrade_removes_schema(scratch_database_u
     assert {("vector",), ("pg_trgm",), ("fuzzystrmatch",)} <= set(extensions)
     assert table_after_downgrade == [(None,)]
     assert {("vector",), ("pg_trgm",), ("fuzzystrmatch",)}.isdisjoint(extensions_after_downgrade)
+
+
+def execute(database_url: str, statement: str, *params: str) -> None:
+    dsn = make_url(database_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    with psycopg.connect(dsn) as connection:
+        connection.execute(statement, params)
+
+
+def test_form_pattern_migration_fills_the_verbs_that_already_exist(
+    scratch_database_url: str,
+) -> None:
+    config = build_alembic_config(scratch_database_url)
+    command.upgrade(config, "0018")
+    verbs = (
+        ("go", "went", "gone"),
+        ("bend", "bent", "bent"),
+        ("come", "came", "come"),
+        ("Put", "put ", "PUT"),
+        ("burn", "burnt / burned", "burnt / burned"),
+    )
+    for base, past_simple, past_participle in verbs:
+        execute(
+            scratch_database_url,
+            "INSERT INTO lexeme (language_id, text, normalized_text, type, source) "
+            "SELECT id, %s, lower(%s), 'word', 'wiktionary' FROM language WHERE code = 'en'",
+            base,
+            base,
+        )
+        execute(
+            scratch_database_url,
+            "INSERT INTO irregular_verb "
+            "(base_lexeme_id, past_simple, past_participle, translation) "
+            "SELECT id, %s, %s, 'x' FROM lexeme WHERE text = %s",
+            past_simple,
+            past_participle,
+            base,
+        )
+
+    command.upgrade(config, "0019")
+    filled = fetch_all(
+        scratch_database_url,
+        "SELECT lexeme.text, irregular_verb.form_pattern FROM irregular_verb "
+        "JOIN lexeme ON lexeme.id = irregular_verb.base_lexeme_id ORDER BY irregular_verb.id",
+    )
+    command.downgrade(config, "0018")
+    columns_after_downgrade = fetch_all(
+        scratch_database_url,
+        "SELECT count(*) FROM information_schema.columns "
+        "WHERE table_name = 'irregular_verb' AND column_name = 'form_pattern'",
+    )
+    command.upgrade(config, "0019")
+    filled_again = fetch_all(
+        scratch_database_url,
+        "SELECT lexeme.text, irregular_verb.form_pattern FROM irregular_verb "
+        "JOIN lexeme ON lexeme.id = irregular_verb.base_lexeme_id ORDER BY irregular_verb.id",
+    )
+
+    expected = [
+        (base, form_pattern(base, past_simple, past_participle).value)
+        for base, past_simple, past_participle in verbs
+    ]
+    assert filled == expected
+    assert columns_after_downgrade == [(0,)]
+    assert filled_again == expected

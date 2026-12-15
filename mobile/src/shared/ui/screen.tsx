@@ -12,25 +12,34 @@ type Props = {
   scrollable?: boolean;
   footer?: ReactNode;
   insideTabs?: boolean;
+  belowHeader?: boolean;
   scroller?: Scroller;
 };
 
-const TAB_SCREEN_EDGES: readonly Edge[] = ['top', 'left', 'right'];
 const SCROLL_EVENT_THROTTLE = 16;
-const ALL_EDGES: readonly Edge[] = ['top', 'left', 'right', 'bottom'];
+
+export function screenEdges(insideTabs: boolean, belowHeader: boolean): readonly Edge[] {
+  return [
+    ...(belowHeader ? [] : (['top'] as const)),
+    'left',
+    'right',
+    ...(insideTabs ? [] : (['bottom'] as const)),
+  ];
+}
 
 export function Screen({
   children,
   scrollable = false,
   footer,
   insideTabs = false,
+  belowHeader = false,
   scroller,
 }: Props) {
   const { colors, spacing } = useTheme();
 
   return (
     <SafeAreaView
-      edges={insideTabs ? TAB_SCREEN_EDGES : ALL_EDGES}
+      edges={screenEdges(insideTabs, belowHeader)}
       style={[
         styles.screen,
         { backgroundColor: colors.background, paddingHorizontal: spacing.s20 },
