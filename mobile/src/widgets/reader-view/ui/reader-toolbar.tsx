@@ -5,7 +5,7 @@ import { CONTROL_HEIGHT, MAX_FONT_SCALE, SPACING, useTheme } from '@/shared/ui';
 
 type Props = {
   palette: ReaderPalette;
-  onOpenToc: () => void;
+  onOpenNavigation: () => void;
   onOpenSettings: () => void;
   onAsk?: () => void;
 };
@@ -38,7 +38,7 @@ function ToolbarItem({ label, accessibilityLabel, palette, onPress }: ItemProps)
   );
 }
 
-export function ReaderToolbar({ palette, onOpenToc, onOpenSettings, onAsk }: Props) {
+export function ReaderToolbar({ palette, onOpenNavigation, onOpenSettings, onAsk }: Props) {
   const { radii } = useTheme();
 
   return (
@@ -49,10 +49,10 @@ export function ReaderToolbar({ palette, onOpenToc, onOpenSettings, onAsk }: Pro
       ]}
     >
       <ToolbarItem
-        label="Оглавление"
-        accessibilityLabel="Оглавление"
+        label="Навигация"
+        accessibilityLabel="Навигация"
         palette={palette}
-        onPress={onOpenToc}
+        onPress={onOpenNavigation}
       />
       <ToolbarItem
         label="Aa"

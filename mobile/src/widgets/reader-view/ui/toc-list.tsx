@@ -1,19 +1,15 @@
 import { FlashList } from '@shopify/flash-list';
 import { memo, useCallback } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { TocEntry } from '@/entities/book';
-import { AppText, BottomSheet, Button, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
+import { AppText, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 type Props = {
-  bookTitle: string;
   toc: readonly TocEntry[];
   currentIndex: number;
   onSelect: (chapterIndex: number) => void;
-  onClose: () => void;
 };
-
-const LIST_HEIGHT_RATIO = 0.45;
 
 function entryKey(entry: TocEntry): string {
   return String(entry.chapter_index);
@@ -56,8 +52,7 @@ const TocRow = memo(function TocRow({ entry, selected, onSelect }: RowProps) {
   );
 });
 
-export function TocSheet({ bookTitle, toc, currentIndex, onSelect, onClose }: Props) {
-  const { height } = useWindowDimensions();
+export function TocList({ toc, currentIndex, onSelect }: Props) {
   const renderEntry = useCallback(
     ({ item }: { item: TocEntry }) => (
       <TocRow entry={item} selected={item.chapter_index === currentIndex} onSelect={onSelect} />
@@ -66,29 +61,17 @@ export function TocSheet({ bookTitle, toc, currentIndex, onSelect, onClose }: Pr
   );
 
   return (
-    <BottomSheet onClose={onClose}>
-      <View style={styles.heading}>
-        <AppText variant="title">Оглавление</AppText>
-        <AppText variant="caption" tone="muted">
-          {bookTitle}
-        </AppText>
-      </View>
-      <View style={{ height: height * LIST_HEIGHT_RATIO }}>
-        <FlashList
-          data={toc}
-          keyExtractor={entryKey}
-          extraData={currentIndex}
-          renderItem={renderEntry}
-          initialScrollIndex={currentIndex}
-        />
-      </View>
-      <Button label="Закрыть" variant="secondary" onPress={onClose} />
-    </BottomSheet>
+    <FlashList
+      data={toc}
+      keyExtractor={entryKey}
+      extraData={currentIndex}
+      renderItem={renderEntry}
+      initialScrollIndex={currentIndex}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: SPACING.xs, paddingBottom: SPACING.sm },
   entry: {
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 
 import { getErrorMessage } from '@/shared/api';
@@ -24,7 +25,10 @@ export const useHiddenIdsStore = create<HiddenState>((set) => ({
 
 export function useWithoutHidden<T extends { id: string }>(items: readonly T[]): readonly T[] {
   const hiddenIds = useHiddenIdsStore((state) => state.hiddenIds);
-  return hiddenIds.length === 0 ? items : items.filter((item) => !hiddenIds.includes(item.id));
+  return useMemo(
+    () => (hiddenIds.length === 0 ? items : items.filter((item) => !hiddenIds.includes(item.id))),
+    [items, hiddenIds],
+  );
 }
 
 type DeleteWithUndoInput = {

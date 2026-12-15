@@ -1,20 +1,22 @@
 import { StyleSheet, View } from 'react-native';
 
 import { getErrorMessage } from '@/shared/api';
-import { AppText, BottomSheet, ErrorState, LoadingState, SPACING } from '@/shared/ui';
+import { AppText, BottomSheet, Button, ErrorState, LoadingState, SPACING } from '@/shared/ui';
 
 import { type PassageTarget, usePassageTranslation } from '../api/use-passage-translation';
 
 type Props = {
   target: PassageTarget | null;
+  onBookmark?: () => void;
   onClose: () => void;
 };
 
-export function PassageTranslationSheet({ target, onClose }: Props) {
+export function PassageTranslationSheet({ target, onBookmark, onClose }: Props) {
   return target === null ? null : (
     <SheetContent
       key={`${target.bookId}:${target.paragraphId}:${String(target.charStart)}:${String(target.charEnd)}`}
       target={target}
+      onBookmark={onBookmark}
       onClose={onClose}
     />
   );
@@ -22,10 +24,11 @@ export function PassageTranslationSheet({ target, onClose }: Props) {
 
 type ContentProps = {
   target: PassageTarget;
+  onBookmark?: () => void;
   onClose: () => void;
 };
 
-function SheetContent({ target, onClose }: ContentProps) {
+function SheetContent({ target, onBookmark, onClose }: ContentProps) {
   const translation = usePassageTranslation(target);
 
   return (
@@ -57,6 +60,9 @@ function SheetContent({ target, onClose }: ContentProps) {
             </AppText>
           </>
         ) : null}
+        {onBookmark === undefined ? null : (
+          <Button label="В закладки" variant="secondary" onPress={onBookmark} />
+        )}
       </View>
     </BottomSheet>
   );

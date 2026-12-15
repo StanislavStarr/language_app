@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { type GestureResponderEvent, Platform, type TextInputInstance } from 'react-native';
 
+import type { BookmarkHit } from '../lib/bookmark-hit';
 import { isDoubleTap } from '../lib/double-tap';
 import { isTap, type TouchPoint } from '../lib/is-tap';
 import type { PeekAnchor, PeekHighlight } from '../lib/peek-position';
@@ -14,6 +15,8 @@ export type PeekHandlers = {
   onPeek: (selection: LookupSelection, anchor: PeekAnchor) => void;
   onHighlight: (highlight: PeekHighlight) => void;
   onDismiss: () => void;
+  onBookmarkTap: (bookmarkId: string, anchor: PeekAnchor) => void;
+  onFlagTap: (bookmarkId: string) => void;
 };
 
 export const PEEK_WINDOW_MS = 600;
@@ -25,7 +28,7 @@ type PreviousTap = { point: TouchPoint; togglesPanels: boolean; at: number };
 export function useReaderSelection(
   chapterIndex: number,
   onTapWithoutSelection: () => void,
-  { onPeek, onHighlight, onDismiss }: PeekHandlers,
+  { onPeek, onHighlight, onDismiss, onBookmarkTap, onFlagTap }: PeekHandlers,
 ) {
   const [selection, setSelection] = useState<ActiveSelection | null>(null);
   const inputs = useRef(new Map<number, TextInputInstance>());
@@ -38,6 +41,7 @@ export function useReaderSelection(
   const peekedKey = useRef<string | null>(null);
   const secondTapOpen = useRef(false);
   const touchSinceTap = useRef(true);
+  const bookmarkHit = useRef<BookmarkHit | null>(null);
 
   const registerInput = useCallback((paragraphId: number, input: TextInputInstance | null) => {
     if (input === null) {
@@ -131,6 +135,9 @@ export function useReaderSelection(
     (active: ActiveSelection) => peekedKey.current === selectionKey(active),
     [],
   );
+  const reportBookmarkHit = useCallback((hit: BookmarkHit | null) => {
+    bookmarkHit.current = hit;
+  }, []);
   const clearSelection = useCallback(() => {
     collapseSelection();
     dropPeek();
@@ -143,6 +150,7 @@ export function useReaderSelection(
         timestamp: nativeEvent.timestamp,
       };
       touchStart.current = point;
+      bookmarkHit.current = null;
       touchSinceTap.current = true;
       doubleTap.current = null;
       secondTapOpen.current = false;
@@ -172,6 +180,19 @@ export function useReaderSelection(
         tryPeek();
         return;
       }
+      const hit = bookmarkHit.current;
+      bookmarkHit.current = null;
+      if (hit !== null) {
+        previousTap.current = { point: end, togglesPanels: false, at: Date.now() };
+        touchSinceTap.current = false;
+        clearSelection();
+        if (hit.flag) {
+          onFlagTap(hit.id);
+        } else {
+          onBookmarkTap(hit.id, { x: end.x, y: end.y });
+        }
+        return;
+      }
       const clearedAt = selectionClearedAt.current;
       const action = tapAction({
         selectionActive: activeSelection.current !== null || peekedKey.current !== null,
@@ -189,7 +210,7 @@ export function useReaderSelection(
         onTapWithoutSelection();
       }
     },
-    [clearSelection, onTapWithoutSelection, tryPeek],
+    [clearSelection, onTapWithoutSelection, onBookmarkTap, onFlagTap, tryPeek],
   );
 
   return {
@@ -199,6 +220,7 @@ export function useReaderSelection(
     snapSelection,
     isPeeked,
     clearSelection,
+    reportBookmarkHit,
     rememberTouch,
     handleTap,
   };

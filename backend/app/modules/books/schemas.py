@@ -1,9 +1,22 @@
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from app.modules.books.constants import MAX_BOOKMARK_COMMENT_LENGTH
 from app.modules.books.enums import BookErrorCode, BookFormat, BookStatus
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return value.strip() or None
+
+
+type BookmarkComment = Annotated[
+    str | None, Field(max_length=MAX_BOOKMARK_COMMENT_LENGTH), AfterValidator(_blank_to_none)
+]
 
 
 class BookResponse(BaseModel):
@@ -60,3 +73,31 @@ class BookSpan(BaseModel):
     paragraph_id: int
     char_start: int = Field(ge=0)
     char_end: int = Field(ge=1)
+
+
+class BookmarkCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    paragraph_id: int
+    char_start: int = Field(ge=0)
+    char_end: int = Field(ge=1)
+    comment: BookmarkComment = None
+
+
+class BookmarkUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    comment: BookmarkComment
+
+
+class BookmarkResponse(BaseModel):
+    id: UUID
+    paragraph_id: int
+    char_start: int
+    char_end: int
+    text: str
+    comment: str | None
+    chapter_index: int
+    paragraph_position: int
+    progress_percent: int
+    created_at: datetime

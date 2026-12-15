@@ -62,7 +62,7 @@ export function VocabularyHomePage() {
 
   if (total === 0 && visibleCollections.length === 0) {
     return (
-      <Screen>
+      <Screen insideTabs>
         <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
         {EMPTY_WORDS}
         <Button
@@ -117,11 +117,11 @@ export function VocabularyHomePage() {
   );
 
   return view === 'all' ? (
-    <Screen>
+    <Screen insideTabs>
       <WordList header={header} empty={EMPTY_WORDS} />
     </Screen>
   ) : (
-    <Screen scrollable>
+    <Screen scrollable insideTabs>
       {header}
       <CollectionsSection collections={visibleCollections} />
     </Screen>

@@ -24,7 +24,7 @@ export function ReaderHeader({ title, percent, palette, onBack }: Props) {
       >
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[typography.label, { color: palette.accent }]}
+          style={[typography.title, { color: palette.accent }]}
         >
           Назад
         </Text>

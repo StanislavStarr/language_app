@@ -36,6 +36,14 @@ export default defineConfig(
         },
       ],
       'no-restricted-exports': ['error', { restrictDefaultExports: { direct: true } }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.property.name=/^(toSorted|toReversed|toSpliced)$/]',
+          message:
+            'Hermes in Expo Go has no ES2023 copying array methods: copy with [...items], then sort or reverse the copy.',
+        },
+      ],
     },
   },
   {
@@ -56,7 +64,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['app/**/*.tsx', '*.config.*'],
+    files: ['app/**/*.tsx', '*.config.*', 'images.d.ts'],
     rules: { 'no-restricted-exports': 'off' },
   },
   {

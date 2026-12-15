@@ -5,6 +5,7 @@ export type ReaderPalette = {
   text: string;
   muted: string;
   accent: string;
+  bookmark: string;
   toolbarBackground: string;
   toolbarText: string;
   panelBackground: string;
@@ -18,6 +19,7 @@ const PALETTES: Record<ColorScheme, ReaderPalette> = {
     text: LIGHT.text,
     muted: LIGHT.textMuted,
     accent: LIGHT.primary,
+    bookmark: LIGHT.amber,
     toolbarBackground: LIGHT.primarySoft,
     toolbarText: LIGHT.primary,
     panelBackground: 'rgba(255, 252, 247, 0.92)',
@@ -27,6 +29,7 @@ const PALETTES: Record<ColorScheme, ReaderPalette> = {
     text: LIGHT.darkText,
     muted: LIGHT.darkMuted,
     accent: LIGHT.primary,
+    bookmark: LIGHT.amberSoft,
     toolbarBackground: LIGHT.primary,
     toolbarText: LIGHT.onPrimary,
     panelBackground: 'rgba(37, 33, 44, 0.92)',

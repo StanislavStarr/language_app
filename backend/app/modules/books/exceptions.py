@@ -102,3 +102,35 @@ class PhraseCrossesSentenceError(AppError):
 
     def __init__(self) -> None:
         super().__init__("The selection crosses a sentence boundary")
+
+
+class BookmarkNotFoundError(AppError):
+    code = "bookmark_not_found"
+    status_code = status.HTTP_404_NOT_FOUND
+
+    def __init__(self, bookmark_id: UUID) -> None:
+        super().__init__("Bookmark not found", {"bookmark_id": str(bookmark_id)})
+
+
+class InvalidBookmarkSpanError(AppError):
+    code = "invalid_bookmark_span"
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def __init__(self, limit: int) -> None:
+        super().__init__("The bookmarked text must be inside the paragraph", {"limit": limit})
+
+
+class BookmarkOverlapsError(AppError):
+    code = "bookmark_overlaps"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self) -> None:
+        super().__init__("This text is already bookmarked")
+
+
+class BookmarkLimitReachedError(AppError):
+    code = "bookmark_limit_reached"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, limit: int) -> None:
+        super().__init__("Too many bookmarks in this book", {"limit": limit})

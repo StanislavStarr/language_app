@@ -34,7 +34,7 @@ export function LibraryPage() {
 
   if (isPending && !error) {
     return (
-      <Screen>
+      <Screen insideTabs>
         <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
         <LoadingState
           label="Загружаем библиотеку"
@@ -45,7 +45,7 @@ export function LibraryPage() {
   }
   if (books === undefined) {
     return (
-      <Screen>
+      <Screen insideTabs>
         <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
         <ErrorState
           message={getErrorMessage(error)}
@@ -58,7 +58,7 @@ export function LibraryPage() {
   }
   if (visibleBooks.length === 0) {
     return (
-      <Screen>
+      <Screen insideTabs>
         <ScreenHeader title="Библиотека" right={HEADER_RIGHT} />
         <EmptyState
           title="Библиотека пуста"
@@ -92,7 +92,7 @@ export function LibraryPage() {
   );
 
   return (
-    <Screen>
+    <Screen insideTabs>
       <BookList
         books={visibleBooks}
         seriesLabels={labels}

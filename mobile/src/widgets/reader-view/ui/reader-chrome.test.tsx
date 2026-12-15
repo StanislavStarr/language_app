@@ -22,22 +22,22 @@ describe('ReaderHeader', () => {
 });
 
 describe('ReaderToolbar', () => {
-  it('offers the contents, the settings and the questions', async () => {
-    const handlers = { onOpenToc: jest.fn(), onOpenSettings: jest.fn(), onAsk: jest.fn() };
+  it('offers the navigation, the settings and the questions', async () => {
+    const handlers = { onOpenNavigation: jest.fn(), onOpenSettings: jest.fn(), onAsk: jest.fn() };
     await render(<ReaderToolbar palette={palette} {...handlers} />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Оглавление' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Навигация' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Настройки чтения' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Спросить книгу' }));
 
-    expect(handlers.onOpenToc).toHaveBeenCalledTimes(1);
+    expect(handlers.onOpenNavigation).toHaveBeenCalledTimes(1);
     expect(handlers.onOpenSettings).toHaveBeenCalledTimes(1);
     expect(handlers.onAsk).toHaveBeenCalledTimes(1);
   });
 
   it('has no question button when the text is only being looked at', async () => {
     await render(
-      <ReaderToolbar palette={palette} onOpenToc={jest.fn()} onOpenSettings={jest.fn()} />,
+      <ReaderToolbar palette={palette} onOpenNavigation={jest.fn()} onOpenSettings={jest.fn()} />,
     );
 
     expect(screen.queryByRole('button', { name: 'Спросить книгу' })).not.toBeOnTheScreen();

@@ -1,10 +1,17 @@
 import { FlashList, type ViewToken } from '@shopify/flash-list';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@/entities/book';
+import type { Bookmark } from '@/entities/bookmark';
 import { MAX_SELECTION_CHARS } from '@/entities/lexeme';
 import {
   lineHeightFor,
@@ -13,7 +20,7 @@ import {
   useReaderBrightness,
   useReaderSettingsStore,
 } from '@/features/reader-settings';
-import { showNotice, useScreenReaderEnabled } from '@/shared/lib';
+import { showNotice, useAfterSheetClose, useScreenReaderEnabled } from '@/shared/lib';
 import { CONTROL_HEIGHT, MAX_FONT_SCALE, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
 
 import { createRestoreGuard } from '../lib/create-restore-guard';
@@ -21,30 +28,45 @@ import { firstVisiblePosition } from '../lib/first-visible-position';
 import type { PeekAnchor, PeekHighlight } from '../lib/peek-position';
 import { readingPercent } from '../lib/reading-percent';
 import type { LookupSelection } from '../lib/selection-span';
+import { upperViewOffset } from '../lib/viewport-offset';
+import { useBookmarkMarks } from '../model/use-bookmark-marks';
 import { type ActiveSelection, useReaderSelection } from '../model/use-reader-selection';
 import { useSettledSelection } from '../model/use-settled-selection';
 import { ChapterFooter } from './chapter-footer';
 import { KeepScreenAwake } from './keep-screen-awake';
+import { NavigationSheet } from './navigation-sheet';
+import { FLAG_GUTTER } from './paragraph-marks';
 import { ParagraphText } from './paragraph-text';
 import { ReaderHeader } from './reader-header';
 import { ReaderPanel } from './reader-panel';
 import { ReaderToolbar } from './reader-toolbar';
-import { TocSheet } from './toc-sheet';
+import { ReturnPill } from './return-pill';
 import { WordHighlight } from './word-highlight';
 import { WordPeek, type WordPeekState } from './word-peek';
 
+export type ReaderRestore = {
+  position: number | null;
+  topShare: number;
+  token: number;
+};
+
 type Props = {
+  bookId: string;
   bookTitle: string;
   paragraphCount: number;
   chapter: Chapter;
   toc: readonly TocEntry[];
-  initialPosition: number | null;
+  restore: ReaderRestore;
   onFirstVisiblePosition: (position: number) => void;
   onSelectChapter: (chapterIndex: number) => void;
   onLookup: (selection: LookupSelection) => void;
   peek: WordPeekState | null;
   onPeek: (selection: LookupSelection, anchor: PeekAnchor) => void;
   onPeekDismiss: () => void;
+  onJumpToBookmark: (bookmark: Bookmark) => void;
+  onEditBookmark: (bookmark: Bookmark) => void;
+  onDeleteBookmark: (bookmarkId: string) => void;
+  onReturn?: () => void;
   onBack: () => void;
   onOpenSettings: () => void;
   onAsk?: () => void;
@@ -63,17 +85,22 @@ function ParagraphGap() {
 }
 
 export function ReaderView({
+  bookId,
   bookTitle,
   paragraphCount,
   chapter,
   toc,
-  initialPosition,
+  restore,
   onFirstVisiblePosition,
   onSelectChapter,
   onLookup,
   peek,
   onPeek,
   onPeekDismiss,
+  onJumpToBookmark,
+  onEditBookmark,
+  onDeleteBookmark,
+  onReturn,
   onBack,
   onOpenSettings,
   onAsk,
@@ -84,20 +111,21 @@ export function ReaderView({
   useReaderBrightness(brightness);
   const warmth = useReaderSettingsStore((state) => state.warmth);
   const theme = useReaderSettingsStore((state) => state.theme);
-  const [tocOpen, setTocOpen] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const [panelsHidden, setPanelsHidden] = useState(false);
   const [highlight, setHighlight] = useState<PeekHighlight | null>(null);
   const screenReader = useScreenReaderEnabled();
   const panelsVisible = !panelsHidden || screenReader;
   const [percent, setPercent] = useState(() =>
-    readingPercent(initialPosition ?? 0, paragraphCount),
+    readingPercent(restore.position ?? 0, paragraphCount),
   );
   const { typography } = useTheme();
   const palette = readerPalette(theme);
   const insets = useSafeAreaInsets();
   const contentStyle = useMemo(
     () => ({
-      paddingHorizontal: SPACING.s20,
+      paddingLeft: SPACING.s20,
+      paddingRight: SPACING.s20 - FLAG_GUTTER,
       paddingTop: HEADER_SPACE,
       paddingBottom: TOOLBAR_SPACE,
     }),
@@ -112,9 +140,35 @@ export function ReaderView({
     (paragraph) => paragraph.id === highlight?.paragraphId,
   )?.text;
   const initialIndex =
-    initialPosition === null ? 0 : paragraphIndexAt(chapter.paragraphs, initialPosition);
+    restore.position === null ? 0 : paragraphIndexAt(chapter.paragraphs, restore.position);
+  const { height: windowHeight } = useWindowDimensions();
+  const initialScrollParams = useMemo(
+    () => ({
+      viewOffset: upperViewOffset({
+        share: restore.topShare,
+        viewportHeight: windowHeight,
+        index: initialIndex,
+        minItemHeight: lineHeight + SPACING.md,
+        leadingSpace: HEADER_SPACE,
+      }),
+    }),
+    [restore.topShare, windowHeight, initialIndex, lineHeight],
+  );
 
   const chapterIndex = chapter.chapter_index;
+  const marks = useBookmarkMarks(bookId);
+  const { bookmarksOf, findBookmark, hidePeek: hideBookmarkPeek } = marks;
+  const afterSheetClose = useAfterSheetClose();
+  const shownPeek = peek ?? marks.peek;
+  const editFromFlag = useCallback(
+    (bookmarkId: string) => {
+      const bookmark = findBookmark(bookmarkId);
+      if (bookmark !== undefined) {
+        onEditBookmark(bookmark);
+      }
+    },
+    [findBookmark, onEditBookmark],
+  );
   const togglePanels = useCallback(() => {
     setPanelsHidden((hidden) => !hidden);
   }, []);
@@ -129,13 +183,27 @@ export function ReaderView({
     snapSelection,
     isPeeked,
     clearSelection,
+    reportBookmarkHit,
     rememberTouch,
     handleTap,
   } = useReaderSelection(chapterIndex, togglePanels, {
     onPeek,
     onHighlight: setHighlight,
     onDismiss: dismissPeek,
+    onBookmarkTap: marks.showPeek,
+    onFlagTap: editFromFlag,
   });
+  const handleTouchStart = useCallback(
+    (event: GestureResponderEvent) => {
+      hideBookmarkPeek();
+      rememberTouch(event);
+    },
+    [hideBookmarkPeek, rememberTouch],
+  );
+  const handleScrollBegin = useCallback(() => {
+    hideBookmarkPeek();
+    clearSelection();
+  }, [hideBookmarkPeek, clearSelection]);
   const lookUpSettledSelection = useCallback(
     (settled: ActiveSelection) => {
       const { span, wordCount, withinLimits, needsSnap, chapterIndex: selectedIn } = settled;
@@ -162,13 +230,25 @@ export function ReaderView({
         fontSize={fontSize}
         lineHeight={lineHeight}
         palette={palette}
+        bookmarks={bookmarksOf(item.id)}
         onSelectionChange={changeSelection}
         registerInput={registerInput}
+        onBookmarkTouch={reportBookmarkHit}
+        onFlagActivate={editFromFlag}
       />
     ),
-    [fontSize, lineHeight, palette, changeSelection, registerInput],
+    [
+      fontSize,
+      lineHeight,
+      palette,
+      bookmarksOf,
+      changeSelection,
+      registerInput,
+      reportBookmarkHit,
+      editFromFlag,
+    ],
   );
-  const restoreGuard = useMemo(() => createRestoreGuard(initialPosition), [initialPosition]);
+  const restoreGuard = useMemo(() => createRestoreGuard(restore.position), [restore]);
   const handleViewableChange = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Paragraph>[] }) => {
       const position = firstVisiblePosition(viewableItems);
@@ -181,10 +261,26 @@ export function ReaderView({
   );
   const selectFromToc = useCallback(
     (chapterIndex: number) => {
-      setTocOpen(false);
+      setNavigationOpen(false);
       onSelectChapter(chapterIndex);
     },
     [onSelectChapter],
+  );
+  const jumpToBookmark = useCallback(
+    (bookmark: Bookmark) => {
+      setNavigationOpen(false);
+      onJumpToBookmark(bookmark);
+    },
+    [onJumpToBookmark],
+  );
+  const editFromSheet = useCallback(
+    (bookmark: Bookmark) => {
+      setNavigationOpen(false);
+      afterSheetClose(() => {
+        onEditBookmark(bookmark);
+      });
+    },
+    [afterSheetClose, onEditBookmark],
   );
   const header = useMemo(
     () => (
@@ -202,20 +298,22 @@ export function ReaderView({
   );
   const footer = useMemo(
     () => (
-      <ChapterFooter
-        chapterIndex={chapter.chapter_index}
-        chapterCount={toc.length}
-        onSelectChapter={onSelectChapter}
-      />
+      <View style={styles.footer}>
+        <ChapterFooter
+          chapterIndex={chapter.chapter_index}
+          chapterCount={toc.length}
+          onSelectChapter={onSelectChapter}
+        />
+      </View>
     ),
     [chapter.chapter_index, toc.length, onSelectChapter],
   );
 
-  const closeToc = useCallback(() => {
-    setTocOpen(false);
+  const closeNavigation = useCallback(() => {
+    setNavigationOpen(false);
   }, []);
-  const openToc = useCallback(() => {
-    setTocOpen(true);
+  const openNavigation = useCallback(() => {
+    setNavigationOpen(true);
   }, []);
 
   return (
@@ -242,17 +340,18 @@ export function ReaderView({
             <ReaderHeader title={bookTitle} percent={percent} palette={palette} onBack={onBack} />
           </ReaderPanel>
           <FlashList
-            key={chapter.chapter_index}
+            key={`${String(chapter.chapter_index)}:${String(restore.token)}`}
             data={chapter.paragraphs}
             keyExtractor={paragraphKey}
             renderItem={renderParagraph}
             extraData={renderParagraph}
             initialScrollIndex={initialIndex > 0 ? initialIndex : undefined}
+            initialScrollIndexParams={initialScrollParams}
             viewabilityConfig={VIEWABILITY_CONFIG}
             onViewableItemsChanged={handleViewableChange}
-            onTouchStart={rememberTouch}
+            onTouchStart={handleTouchStart}
             onTouchEnd={handleTap}
-            onScrollBeginDrag={clearSelection}
+            onScrollBeginDrag={handleScrollBegin}
             ItemSeparatorComponent={ParagraphGap}
             ListHeaderComponent={header}
             ListFooterComponent={footer}
@@ -266,15 +365,22 @@ export function ReaderView({
           >
             <ReaderToolbar
               palette={palette}
-              onOpenToc={openToc}
+              onOpenNavigation={openNavigation}
               onOpenSettings={onOpenSettings}
               onAsk={onAsk}
             />
           </ReaderPanel>
         </View>
-        {peek === null ? null : (
+        {onReturn === undefined ? null : (
+          <ReturnPill
+            palette={palette}
+            bottom={insets.bottom + TOOLBAR_SPACE + SPACING.sm}
+            onPress={onReturn}
+          />
+        )}
+        {shownPeek === null ? null : (
           <WordPeek
-            peek={peek}
+            peek={shownPeek}
             palette={palette}
             lineHeight={lineHeight}
             topInset={insets.top + HEADER_SPACE}
@@ -282,13 +388,17 @@ export function ReaderView({
         )}
         <ReaderTint warmth={warmth} />
       </View>
-      {tocOpen ? (
-        <TocSheet
+      {navigationOpen ? (
+        <NavigationSheet
+          bookId={bookId}
           bookTitle={bookTitle}
           toc={toc}
           currentIndex={chapter.chapter_index}
-          onSelect={selectFromToc}
-          onClose={closeToc}
+          onSelectChapter={selectFromToc}
+          onJumpToBookmark={jumpToBookmark}
+          onEditBookmark={editFromSheet}
+          onDeleteBookmark={onDeleteBookmark}
+          onClose={closeNavigation}
         />
       ) : null}
     </>
@@ -298,6 +408,7 @@ export function ReaderView({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   reader: { flex: 1 },
-  title: { paddingBottom: SPACING.md },
+  title: { paddingBottom: SPACING.md, paddingRight: FLAG_GUTTER },
+  footer: { paddingRight: FLAG_GUTTER },
   gap: { height: SPACING.md },
 });

@@ -209,6 +209,7 @@ jobs (Procrastinate) → service
 | `book_chapter` | `id`, `book_id`, `chapter_index`, `title` | unique (`book_id`, `chapter_index`) |
 | `book_paragraph` | `id bigint`, `book_id`, `chapter_id`, `position` (сквозной номер в книге), `text`, `sentence_spans int[]` (пары start/end) | unique (`book_id`, `position`) |
 | `reading_progress` | `user_id`, `book_id`, `paragraph_position` | PK (`user_id`, `book_id`) |
+| `bookmark` | `id uuid`, `user_id` (cascade), `book_id` (cascade), `paragraph_id` (FK `book_paragraph`, cascade), `char_start`, `char_end` (кодпоинты, `char_start < char_end`), `comment?` (≤ 300), `created_at`, `updated_at` | индекс (`user_id`, `book_id`); закладка личная, фрагмент не хранится (текст берётся из абзаца) |
 | `book_chunk` | `id bigint`, `book_id`, `chapter_id`, `start_position`, `end_position`, `text`, `embedding vector(512)`, `search_vector tsvector` (generated, `english`) | HNSW (`embedding vector_cosine_ops`); GIN (`search_vector`); индекс (`book_id`, `end_position`) |
 | `book_series` | `id uuid`, `owner_user_id`, `title` | индекс (`owner_user_id`) |
 | `book_series_item` | `series_id`, `book_id`, `owner_user_id`, `position` (порядок томов) | PK (`series_id`, `book_id`); unique (`owner_user_id`, `book_id`) — книга в серии пользователя одна; unique (`series_id`, `position`) |
@@ -395,6 +396,7 @@ job index_book:
 - Слова в тексте не подсвечиваются. Каждый абзац — нередактируемый `TextInput` (нативное выделение); выделение слова или фразы показывает нижнюю карточку «Найти значение», которая скрывается коротким тапом, прокруткой и после поиска (на iOS при этом сбрасывается и нативное выделение). Системное меню выделения скрыто только на iOS: на Android без него выделение сбрасывается.
 - `BookResponse` отдаёт `paragraph_position` (сохранённая позиция чтения) и `progress_percent`; по ним клиент
   восстанавливает место чтения и показывает прогресс.
+- `GET /books/{id}/bookmarks` — закладки пользователя в книге (не больше 200) по порядку в тексте: `id`, `paragraph_id`, `char_start`, `char_end`, `text` (сам фрагмент), `comment`, `chapter_index`, `paragraph_position`, `progress_percent`, `created_at`. `POST /books/{id}/bookmarks {paragraph_id, char_start, char_end, comment?}` (фрагмент обрезается по пробелам, не длиннее 300 символов, внутри абзаца; пустой комментарий хранится как `null`), `PATCH /books/{id}/bookmarks/{bookmark_id} {comment}`, `DELETE` (204). Книга должна быть видна пользователю (демо-книги тоже), для создания читаемой; закладки в одной книге не пересекаются, на книгу не больше 200 (проверка под advisory-блокировкой). Ошибки: `bookmark_not_found` (404), `invalid_bookmark_span` (422), `bookmark_overlaps` (409), `bookmark_limit_reached` (409).
 - `PUT /books/{id}/progress {paragraph_position}` — debounce 2 секунды на клиенте; допустимо
   `0 ≤ позиция < paragraph_count`, иначе 422 `invalid_progress_position`; у каждого пользователя свой
   прогресс, в том числе в демо-книгах.
@@ -485,7 +487,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Lexemes | `POST /lexemes/lookup`, `POST /lexemes/translate`, `POST /lexemes/quick-translation`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
 | Vocabulary | `GET /vocabulary?collection_id=&cursor=&limit=`, `POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/{id}` |
 | Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}`, `POST /collections/{id}/items`, `DELETE /collections/{id}/items/{item_id}` |
-| Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress` |
+| Books | `GET /books`, `POST /books`, `GET /books/{id}`, `DELETE /books/{id}`, `GET /books/{id}/toc`, `GET /books/{id}/chapters/{chapter_index}`, `PUT /books/{id}/progress`, `GET`/`POST /books/{id}/bookmarks`, `PATCH`/`DELETE /books/{id}/bookmarks/{bookmark_id}` |
 | Book QA | `POST /books/{id}/questions`, `GET /books/{id}/questions` |
 | Study | `POST /study-sessions`, `GET /study-sessions/active`, `GET /study-sessions/{id}`, `PATCH /study-sessions/{id}/progress`, `POST /study-sessions/{id}/complete`, `POST /study-sessions/{id}/abandon` (204, идемпотентно) |
 | Irregular verbs | `GET /irregular-verbs` |
@@ -510,7 +512,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   `book_already_in_series`, `series_limit_reached` (409).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
   `book_not_found` (404), `book_cover_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
-  (404), `invalid_progress_position` (422), `paragraph_not_found` (404), `invalid_span`,
+  (404), `invalid_progress_position` (422), `bookmark_not_found` (404), `invalid_bookmark_span` (422), `bookmark_overlaps` (409), `bookmark_limit_reached` (409), `paragraph_not_found` (404), `invalid_span`,
   `phrase_crosses_sentence` (422). `POST /books`: 201 для новой книги, 200 для
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
   файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,

@@ -39,7 +39,7 @@ export function ProfileForm({ user }: Props) {
     books.data === undefined ? null : books.data.filter((book) => !book.is_demo).length;
 
   return (
-    <Screen scrollable>
+    <Screen scrollable insideTabs>
       <ScreenHeader title="Профиль" right={<LevelChip />} />
       <View style={styles.stats}>
         <Stat value={wordsTotal} label={pluralizeRu(wordsTotal ?? 0, WORD_FORMS)} />

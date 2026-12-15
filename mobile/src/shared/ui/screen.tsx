@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { closeOpenSwipeRow } from '@/shared/lib';
 
@@ -10,13 +10,18 @@ type Props = {
   children: ReactNode;
   scrollable?: boolean;
   footer?: ReactNode;
+  insideTabs?: boolean;
 };
 
-export function Screen({ children, scrollable = false, footer }: Props) {
+const TAB_SCREEN_EDGES: readonly Edge[] = ['top', 'left', 'right'];
+const ALL_EDGES: readonly Edge[] = ['top', 'left', 'right', 'bottom'];
+
+export function Screen({ children, scrollable = false, footer, insideTabs = false }: Props) {
   const { colors, spacing } = useTheme();
 
   return (
     <SafeAreaView
+      edges={insideTabs ? TAB_SCREEN_EDGES : ALL_EDGES}
       style={[
         styles.screen,
         { backgroundColor: colors.background, paddingHorizontal: spacing.s20 },

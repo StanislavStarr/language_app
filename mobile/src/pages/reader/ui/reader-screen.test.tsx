@@ -43,6 +43,9 @@ jest.mock('../api/use-peek-translation', () => ({
   usePeekTranslation: () => ({ data: undefined, error: null }),
 }));
 jest.mock('@/widgets/word-lookup-sheet', () => ({ WordLookupSheet: () => null }));
+jest.mock('../api/use-delete-bookmark', () => ({ useDeleteBookmark: () => jest.fn() }));
+jest.mock('./create-bookmark-sheet', () => ({ CreateBookmarkSheet: () => null }));
+jest.mock('./edit-bookmark-sheet', () => ({ EditBookmarkSheet: () => null }));
 
 const BOOK = {
   id: 'b1',

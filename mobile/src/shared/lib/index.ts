@@ -30,5 +30,6 @@ export {
   resetTrackedEvents,
   trackEvent,
 } from './track-event';
+export { SHEET_SWAP_MS, useAfterSheetClose } from './use-after-sheet-close';
 export { useReduceMotion } from './use-reduce-motion';
 export { useScreenReaderEnabled } from './use-screen-reader-enabled';

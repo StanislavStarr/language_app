@@ -6,6 +6,7 @@ export default defineConfig([
   {
     files: [
       './src/entities/book/**',
+      './src/entities/bookmark/**',
       './src/features/ask-book/**',
       './src/features/manage-series/**',
       './src/features/upload-book/**',

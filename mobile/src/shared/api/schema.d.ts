@@ -94,6 +94,42 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/books/{book_id}/bookmarks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Bookmarks */
+    get: operations['list_bookmarks_api_v1_books__book_id__bookmarks_get'];
+    put?: never;
+    /** Create Bookmark */
+    post: operations['create_bookmark_api_v1_books__book_id__bookmarks_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/books/{book_id}/bookmarks/{bookmark_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Bookmark */
+    delete: operations['delete_bookmark_api_v1_books__book_id__bookmarks__bookmark_id__delete'];
+    options?: never;
+    head?: never;
+    /** Update Bookmark */
+    patch: operations['update_bookmark_api_v1_books__book_id__bookmarks__bookmark_id__patch'];
+    trace?: never;
+  };
   '/api/v1/books/{book_id}/chapters/{chapter_index}': {
     parameters: {
       query?: never;
@@ -715,6 +751,50 @@ export interface components {
        * @enum {string}
        */
       source: 'book';
+    };
+    BookmarkComment: string | null;
+    /** BookmarkCreate */
+    BookmarkCreate: {
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      comment?: components['schemas']['BookmarkComment'];
+      /** Paragraph Id */
+      paragraph_id: number;
+    };
+    /** BookmarkResponse */
+    BookmarkResponse: {
+      /** Chapter Index */
+      chapter_index: number;
+      /** Char End */
+      char_end: number;
+      /** Char Start */
+      char_start: number;
+      /** Comment */
+      comment: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Paragraph Id */
+      paragraph_id: number;
+      /** Paragraph Position */
+      paragraph_position: number;
+      /** Progress Percent */
+      progress_percent: number;
+      /** Text */
+      text: string;
+    };
+    /** BookmarkUpdate */
+    BookmarkUpdate: {
+      comment: components['schemas']['BookmarkComment'];
     };
     /**
      * CefrLevel
@@ -1977,6 +2057,255 @@ export interface operations {
       };
     };
   };
+  list_bookmarks_api_v1_books__book_id__bookmarks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookmarkResponse'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  create_bookmark_api_v1_books__book_id__bookmarks_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookmarkResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  delete_bookmark_api_v1_books__book_id__bookmarks__bookmark_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+        bookmark_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  update_bookmark_api_v1_books__book_id__bookmarks__bookmark_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        book_id: string;
+        bookmark_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkUpdate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookmarkResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   book_chapter_api_v1_books__book_id__chapters__chapter_index__get: {
     parameters: {
       query?: never;
@@ -2085,15 +2414,6 @@ export interface operations {
       };
       /** @description Unprocessable Content */
       422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Too Many Requests */
-      429: {
         headers: {
           [name: string]: unknown;
         };

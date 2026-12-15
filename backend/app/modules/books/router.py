@@ -5,8 +5,11 @@ from fastapi import APIRouter, Depends, Response, UploadFile, status
 from app.core.errors import ErrorResponse
 from app.modules.auth.dependencies import CurrentUser, RateLimitedUser, get_rate_limited_user
 from app.modules.books.constants import COVER_CACHE_CONTROL, COVER_MEDIA_TYPE, MAX_UPLOAD_BODY_BYTES
-from app.modules.books.dependencies import BookServiceDep, ReaderServiceDep
+from app.modules.books.dependencies import BookmarkServiceDep, BookServiceDep, ReaderServiceDep
 from app.modules.books.schemas import (
+    BookmarkCreate,
+    BookmarkResponse,
+    BookmarkUpdate,
     BookResponse,
     ChapterResponse,
     ProgressResponse,
@@ -93,6 +96,50 @@ async def save_progress(
     book_id: UUID, payload: ProgressUpdate, user: RateLimitedUser, service: ReaderServiceDep
 ) -> ProgressResponse:
     return await service.save_progress(user.id, book_id, payload.paragraph_position)
+
+
+@router.get("/{book_id}/bookmarks", responses={404: {"model": ErrorResponse}})
+async def list_bookmarks(
+    book_id: UUID, user: RateLimitedUser, service: BookmarkServiceDep
+) -> list[BookmarkResponse]:
+    return await service.list_bookmarks(user.id, book_id)
+
+
+@router.post(
+    "/{book_id}/bookmarks",
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+)
+async def create_bookmark(
+    book_id: UUID, payload: BookmarkCreate, user: RateLimitedUser, service: BookmarkServiceDep
+) -> BookmarkResponse:
+    return await service.create_bookmark(user.id, book_id, payload)
+
+
+@router.patch("/{book_id}/bookmarks/{bookmark_id}", responses={404: {"model": ErrorResponse}})
+async def update_bookmark(
+    book_id: UUID,
+    bookmark_id: UUID,
+    payload: BookmarkUpdate,
+    user: RateLimitedUser,
+    service: BookmarkServiceDep,
+) -> BookmarkResponse:
+    return await service.update_comment(user.id, book_id, bookmark_id, payload.comment)
+
+
+@router.delete(
+    "/{book_id}/bookmarks/{bookmark_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorResponse}},
+)
+async def delete_bookmark(
+    book_id: UUID, bookmark_id: UUID, user: RateLimitedUser, service: BookmarkServiceDep
+) -> None:
+    await service.delete_bookmark(user.id, book_id, bookmark_id)
 
 
 cover_router = APIRouter(

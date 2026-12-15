@@ -74,6 +74,7 @@ const DRAG_END = { nativeEvent: { pageX: 120, pageY: 300, timestamp: 1100 } };
 const ROUTES = {
   'GET /api/v1/books/b1': { status: 200, body: BOOK },
   'GET /api/v1/books/b1/toc': { status: 200, body: TOC },
+  'GET /api/v1/books/b1/bookmarks': { status: 200, body: [] },
   'GET /api/v1/books/b1/chapters/0': { status: 200, body: FIRST },
   'GET /api/v1/books/b1/chapters/1': { status: 200, body: SECOND },
 };
@@ -202,16 +203,16 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReaderWithSelectableText();
     const paragraph = await screen.findByTestId('paragraph-1');
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
 
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
-    expect(screen.queryByRole('button', { name: 'Оглавление' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Навигация' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Назад' })).not.toBeOnTheScreen();
 
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('keeps the panels for a screen reader that cannot tap the text', async () => {
@@ -223,7 +224,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
 
-    expect(await screen.findByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('does not switch the panels while the finger scrolls', async () => {
@@ -234,7 +235,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', DRAG_END);
 
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('only removes the selection on a tap and keeps the panels as they were', async () => {
@@ -248,7 +249,7 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
 
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('treats the tap that collapsed the selection as the one that removed it', async () => {
@@ -265,14 +266,14 @@ describe('ReaderPage', () => {
     await fireEvent(paragraph, 'touchStart', TAP_START);
     await fireEvent(paragraph, 'touchEnd', TAP_END);
 
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('marks the chapter that is being read in the contents', async () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Оглавление' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Навигация' }));
 
     expect(await screen.findByText('Читаешь')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: /Chapter One/, selected: true })).toBeOnTheScreen();
@@ -296,7 +297,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Оглавление' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Навигация' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Chapter Two' }));
 
     expect(await screen.findByDisplayValue('A new day began.')).toBeOnTheScreen();
@@ -590,7 +591,7 @@ describe('ReaderPage', () => {
     await selectWord(paragraph);
 
     expect(await screen.findByText('там')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('shows the translation when the system swallows the second tap and only selects the word', async () => {
@@ -606,7 +607,7 @@ describe('ReaderPage', () => {
     await selectWord(paragraph);
 
     expect(await screen.findByText('там')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('opens the lookup for a word selected while the finger is down after a tap', async () => {
@@ -692,7 +693,7 @@ describe('ReaderPage', () => {
     await selectWord(paragraph);
 
     expect(await screen.findByText('там')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('removes the short translation with the next tap', async () => {
@@ -714,7 +715,7 @@ describe('ReaderPage', () => {
     });
 
     expect(screen.queryByText('там')).not.toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Оглавление' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Навигация' })).toBeOnTheScreen();
   });
 
   it('opens the lookup instead when the selection is dragged to another word after a double tap', async () => {

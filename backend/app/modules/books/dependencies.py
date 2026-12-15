@@ -3,6 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.core.database import SessionDep
+from app.modules.books.bookmark_repository import BookmarkRepository
+from app.modules.books.bookmark_service import BookmarkService
 from app.modules.books.reader import ReaderService
 from app.modules.books.reader_repository import ReaderRepository
 from app.modules.books.repository import BookRepository
@@ -32,3 +34,12 @@ def get_reader_service(session: SessionDep) -> ReaderService:
 
 
 type ReaderServiceDep = Annotated[ReaderService, Depends(get_reader_service)]
+
+
+def get_bookmark_service(session: SessionDep) -> BookmarkService:
+    return BookmarkService(
+        session, BookRepository(session), ReaderRepository(session), BookmarkRepository(session)
+    )
+
+
+type BookmarkServiceDep = Annotated[BookmarkService, Depends(get_bookmark_service)]
