@@ -10,6 +10,7 @@ import {
   lineHeightFor,
   readerPalette,
   ReaderTint,
+  useReaderBrightness,
   useReaderSettingsStore,
 } from '@/features/reader-settings';
 import { showNotice, useScreenReaderEnabled } from '@/shared/lib';
@@ -80,6 +81,7 @@ export function ReaderView({
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
   const keepAwake = useReaderSettingsStore((state) => state.keepAwake);
   const brightness = useReaderSettingsStore((state) => state.brightness);
+  useReaderBrightness(brightness);
   const warmth = useReaderSettingsStore((state) => state.warmth);
   const theme = useReaderSettingsStore((state) => state.theme);
   const [tocOpen, setTocOpen] = useState(false);
@@ -278,7 +280,7 @@ export function ReaderView({
             topInset={insets.top + HEADER_SPACE}
           />
         )}
-        <ReaderTint brightness={brightness} warmth={warmth} />
+        <ReaderTint warmth={warmth} />
       </View>
       {tocOpen ? (
         <TocSheet

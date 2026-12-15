@@ -68,6 +68,13 @@ jest.mock('expo-audio', () => {
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 
+jest.mock('expo-brightness', () => ({
+  getBrightnessAsync: jest.fn(() => Promise.resolve(0.6)),
+  getSystemBrightnessAsync: jest.fn(() => Promise.resolve(0.6)),
+  setBrightnessAsync: jest.fn(() => Promise.resolve()),
+  restoreSystemBrightnessAsync: jest.fn(() => Promise.resolve()),
+}));
+
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve(true)),
   hideAsync: jest.fn(() => Promise.resolve()),

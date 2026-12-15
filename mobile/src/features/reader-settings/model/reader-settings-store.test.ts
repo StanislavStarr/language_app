@@ -1,13 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE } from '../lib/font-size';
-import { DEFAULT_BRIGHTNESS, DEFAULT_WARMTH } from '../lib/screen-tint';
+import { DEFAULT_WARMTH } from '../lib/screen-tint';
 import { READER_SETTINGS_STORAGE_KEY, useReaderSettingsStore } from './reader-settings-store';
 
 const DEFAULTS = {
   fontSize: DEFAULT_FONT_SIZE,
   theme: 'light',
-  brightness: DEFAULT_BRIGHTNESS,
+  brightness: null,
   warmth: DEFAULT_WARMTH,
   keepAwake: true,
 } as const;
@@ -74,7 +74,7 @@ describe('reader settings store', () => {
 
     expect(JSON.parse(stored ?? '{}')).toEqual({
       state: { ...DEFAULTS, theme: 'dark' },
-      version: 0,
+      version: 1,
     });
   });
 
@@ -89,15 +89,44 @@ describe('reader settings store', () => {
     expect(useReaderSettingsStore.getState()).toMatchObject({
       fontSize: MIN_FONT_SIZE,
       theme: 'dark',
-      brightness: 1,
+      brightness: null,
       warmth: DEFAULT_WARMTH,
     });
+  });
+
+  it.each([0.4, 0.95, 1])(
+    'forgets a brightness of %s saved by the version that dimmed the page',
+    async (saved) => {
+      await AsyncStorage.setItem(
+        READER_SETTINGS_STORAGE_KEY,
+        JSON.stringify({ state: { brightness: saved }, version: 0 }),
+      );
+
+      await useReaderSettingsStore.persist.rehydrate();
+
+      expect(useReaderSettingsStore.getState().brightness).toBeNull();
+    },
+  );
+
+  it.each([
+    [1, 1],
+    [0.5, 0.5],
+    [null, null],
+  ])('keeps a brightness of %s chosen for the system screen', async (saved, expected) => {
+    await AsyncStorage.setItem(
+      READER_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ state: { brightness: saved }, version: 1 }),
+    );
+
+    await useReaderSettingsStore.persist.rehydrate();
+
+    expect(useReaderSettingsStore.getState().brightness).toBe(expected);
   });
 
   it('keeps the brightness and the warmth inside their sliders', () => {
     useReaderSettingsStore.getState().setBrightness(0);
     useReaderSettingsStore.getState().setWarmth(9);
 
-    expect(useReaderSettingsStore.getState()).toMatchObject({ brightness: 0.4, warmth: 1 });
+    expect(useReaderSettingsStore.getState()).toMatchObject({ brightness: 0.1, warmth: 1 });
   });
 });

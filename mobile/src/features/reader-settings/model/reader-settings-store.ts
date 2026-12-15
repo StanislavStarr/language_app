@@ -5,19 +5,17 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ColorScheme } from '@/shared/ui';
 
 import { clampFontSize, DEFAULT_FONT_SIZE } from '../lib/font-size';
-import {
-  clampBrightness,
-  clampWarmth,
-  DEFAULT_BRIGHTNESS,
-  DEFAULT_WARMTH,
-} from '../lib/screen-tint';
+import { clampBrightness, clampWarmth, DEFAULT_WARMTH } from '../lib/screen-tint';
 
 export const READER_SETTINGS_STORAGE_KEY = 'reader-settings';
+
+const SYSTEM_BRIGHTNESS_VERSION = 1;
+const STORAGE_VERSION = SYSTEM_BRIGHTNESS_VERSION;
 
 type ReaderSettings = {
   fontSize: number;
   theme: ColorScheme;
-  brightness: number;
+  brightness: number | null;
   warmth: number;
   keepAwake: boolean;
 };
@@ -45,6 +43,9 @@ function storedSettings(value: unknown): Partial<ReaderSettings> {
   if ('brightness' in value && typeof value.brightness === 'number') {
     stored.brightness = clampBrightness(value.brightness);
   }
+  if ('brightness' in value && value.brightness === null) {
+    stored.brightness = null;
+  }
   if ('warmth' in value && typeof value.warmth === 'number') {
     stored.warmth = clampWarmth(value.warmth);
   }
@@ -57,13 +58,13 @@ function storedSettings(value: unknown): Partial<ReaderSettings> {
 const DEFAULT_SETTINGS: ReaderSettings = {
   fontSize: DEFAULT_FONT_SIZE,
   theme: 'light',
-  brightness: DEFAULT_BRIGHTNESS,
+  brightness: null,
   warmth: DEFAULT_WARMTH,
   keepAwake: true,
 };
 
 export const useReaderSettingsStore = create<ReaderSettingsState>()(
-  persist(
+  persist<ReaderSettingsState, [], [], ReaderSettings>(
     (set) => ({
       ...DEFAULT_SETTINGS,
       setFontSize: (fontSize) => {
@@ -87,6 +88,12 @@ export const useReaderSettingsStore = create<ReaderSettingsState>()(
     }),
     {
       name: READER_SETTINGS_STORAGE_KEY,
+      version: STORAGE_VERSION,
+      migrate: (persisted, version) => ({
+        ...DEFAULT_SETTINGS,
+        ...storedSettings(persisted),
+        ...(version < SYSTEM_BRIGHTNESS_VERSION ? { brightness: null } : {}),
+      }),
       merge: (persisted, current) => ({ ...current, ...storedSettings(persisted) }),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ fontSize, theme, brightness, warmth, keepAwake }): ReaderSettings => ({

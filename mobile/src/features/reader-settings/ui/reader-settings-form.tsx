@@ -16,6 +16,7 @@ import { FONT_SIZE_STEP, lineHeightFor, MAX_FONT_SIZE, MIN_FONT_SIZE } from '../
 import { readerPalette } from '../lib/reader-palette';
 import { BRIGHTNESS_RANGE, WARMTH_RANGE } from '../lib/screen-tint';
 import { useReaderSettingsStore } from '../model/reader-settings-store';
+import { useSystemBrightness } from '../model/use-system-brightness';
 import { ReaderTint } from './reader-tint';
 
 const PREVIEW_TEXT = '“He had one notebook for his favorite words.”';
@@ -55,6 +56,8 @@ export function ReaderSettingsForm() {
   const theme = useReaderSettingsStore((state) => state.theme);
   const palette = readerPalette(theme);
   const brightness = useReaderSettingsStore((state) => state.brightness);
+  const systemBrightness = useSystemBrightness(brightness === null);
+  const shownBrightness = brightness ?? systemBrightness;
   const warmth = useReaderSettingsStore((state) => state.warmth);
   const setFontSize = useReaderSettingsStore((state) => state.setFontSize);
   const setTheme = useReaderSettingsStore((state) => state.setTheme);
@@ -84,9 +87,16 @@ export function ReaderSettingsForm() {
           onChange={setFontSize}
         />
       </SliderCard>
-      <SliderCard title="Яркость" minLabel="Темнее" maxLabel="Светлее">
-        <Slider label="Яркость" value={brightness} {...BRIGHTNESS_RANGE} onChange={setBrightness} />
-      </SliderCard>
+      {shownBrightness === null ? null : (
+        <SliderCard title="Яркость" minLabel="Темнее" maxLabel="Светлее">
+          <Slider
+            label="Яркость"
+            value={shownBrightness}
+            {...BRIGHTNESS_RANGE}
+            onChange={setBrightness}
+          />
+        </SliderCard>
+      )}
       <SliderCard title="Температура" minLabel="Нейтральнее" maxLabel="Теплее">
         <Slider label="Температура" value={warmth} {...WARMTH_RANGE} onChange={setWarmth} />
       </SliderCard>
@@ -131,7 +141,7 @@ export function ReaderSettingsForm() {
             {PREVIEW_TEXT}
           </Text>
         </View>
-        <ReaderTint brightness={brightness} warmth={warmth} />
+        <ReaderTint warmth={warmth} />
       </View>
       <AppText variant="caption" tone="muted">
         Изменения применяются сразу.

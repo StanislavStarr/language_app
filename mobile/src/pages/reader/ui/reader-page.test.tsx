@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { AccessibilityInfo, Platform } from 'react-native';
 
@@ -113,6 +114,8 @@ async function renderReader(peekPosition?: number) {
 describe('ReaderPage', () => {
   afterEach(() => {
     jest.mocked(useKeepAwake).mockClear();
+    jest.mocked(Brightness.setBrightnessAsync).mockClear();
+    jest.mocked(Brightness.getBrightnessAsync).mockClear();
     cleanups.splice(0).forEach((cleanup) => {
       cleanup();
     });
@@ -341,8 +344,19 @@ describe('ReaderPage', () => {
       fontSize: DEFAULT_FONT_SIZE + 2,
       color: COLORS.light.darkText,
     });
-    expect(screen.getByTestId('reader-dim')).toHaveStyle({ opacity: 0.35 });
     expect(screen.getByTestId('reader-warmth')).toHaveStyle({ opacity: 0.15 });
+    await waitFor(() => {
+      expect(Brightness.setBrightnessAsync).toHaveBeenCalledWith(0.5);
+    });
+  });
+
+  it('leaves the system brightness alone until the reader chooses one', async () => {
+    installFakeBackend(ROUTES);
+    await renderReader();
+
+    await screen.findByDisplayValue('Hello there, friend.');
+
+    expect(Brightness.getBrightnessAsync).not.toHaveBeenCalled();
   });
 
   it('looks a selected word up at once by its place in the book, without a confirmation step', async () => {
