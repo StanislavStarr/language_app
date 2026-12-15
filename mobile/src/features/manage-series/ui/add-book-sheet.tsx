@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BookCover } from '@/entities/book';
 import { AppText, BORDER_WIDTH, Button, SPACING, useTheme } from '@/shared/ui';
 
-import type { EditorBook } from './series-form';
+import type { EditorBook } from './volume-row';
 
 const SHEET_MAX_HEIGHT = '85%';
 

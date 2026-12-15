@@ -46,3 +46,5 @@ export {
   TYPOGRAPHY,
   useTheme,
 } from './theme';
+export type { Scroller, ViewportEdges } from './use-scroller';
+export { useScroller } from './use-scroller';

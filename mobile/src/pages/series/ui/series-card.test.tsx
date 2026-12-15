@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { Book } from '@/entities/book';
 import type { Series } from '@/entities/book-line';
+import { installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { SeriesCard } from './series-card';
 
@@ -60,5 +61,25 @@ describe('SeriesCard', () => {
     );
 
     expect(screen.queryByRole('button', { name: /Продолжить/ })).not.toBeOnTheScreen();
+  });
+
+  it('shows the cover picture of a volume that has one and draws the others', async () => {
+    const backend = installFakeBackend({
+      'GET /api/v1/books/a/cover': { status: 200, body: { any: 'bytes' } },
+    });
+    const view = await renderScreen(
+      <SeriesCard
+        series={SERIES}
+        books={[{ ...book('a', 0), has_cover: true }, book('b', 0)]}
+        onContinue={jest.fn()}
+        onEdit={jest.fn()}
+      />,
+    );
+
+    expect(await screen.findByTestId('book-cover-image')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('book-cover-image')).toHaveLength(1);
+    expect(screen.getByText('B', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(backend.callsTo('GET /api/v1/books/b/cover')).toHaveLength(0);
+    view.cleanup();
   });
 });

@@ -71,5 +71,5 @@ export function NavigationSheet({
 
 const styles = StyleSheet.create({
   heading: { gap: SPACING.xs, paddingBottom: SPACING.sm },
-  segments: { paddingBottom: SPACING.sm }
+  segments: { paddingBottom: SPACING.sm },
 });

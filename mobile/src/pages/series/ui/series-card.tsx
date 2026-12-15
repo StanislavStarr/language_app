@@ -29,6 +29,7 @@ export function SeriesCard({ series, books, onContinue, onEdit }: Props) {
             <BookCover
               key={volume.id}
               title={volume.title}
+              coverOf={books.find((book) => book.id === volume.id)}
               highlighted={volume.id === current?.bookId}
             />
           ))}

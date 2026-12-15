@@ -85,6 +85,56 @@ async function confirmDelete() {
   }
 }
 
+async function moveVia(label: string, actionName: string) {
+  await fireEvent(await screen.findByLabelText(label), 'accessibilityAction', {
+    nativeEvent: { actionName },
+  });
+}
+
+const ROW_HEIGHT = 100;
+const ROW_STEP = ROW_HEIGHT + 8;
+
+async function layOutRows(ids: string[]) {
+  for (const [index, id] of ids.entries()) {
+    await fireEvent(await screen.findByTestId(`volume-${id}`), 'layout', {
+      nativeEvent: { layout: { x: 0, y: index * ROW_STEP, width: 300, height: ROW_HEIGHT } },
+    });
+  }
+}
+
+function touchEvent(y: number, startY: number) {
+  return {
+    nativeEvent: { pageX: 0, pageY: y },
+    touchHistory: {
+      indexOfSingleActiveTouch: 0,
+      mostRecentTimeStamp: 1,
+      numberActiveTouches: 1,
+      touchBank: [
+        {
+          touchActive: true,
+          startPageX: 0,
+          startPageY: startY,
+          startTimeStamp: 0,
+          currentPageX: 0,
+          currentPageY: y,
+          currentTimeStamp: 1,
+          previousPageX: 0,
+          previousPageY: startY,
+          previousTimeStamp: 0,
+        },
+      ],
+    },
+  };
+}
+
+async function dragHandle(id: string, dy: number, finish = 'responderRelease') {
+  const handle = await screen.findByTestId(`drag-handle-${id}`);
+  const start = 200;
+  await fireEvent(handle, 'responderGrant', touchEvent(start, start));
+  await fireEvent(handle, 'responderMove', touchEvent(start + dy, start));
+  await fireEvent(handle, finish, touchEvent(start + dy, start));
+}
+
 async function addBook(title: string) {
   await press('Добавить книгу');
   await press(`Добавить: ${title}`);
@@ -134,7 +184,7 @@ describe('series pages', () => {
     await fireEvent.changeText(await screen.findByLabelText('Название серии'), ' Saga ');
     await addBook('One');
     await addBook('Two');
-    await press('Выше: Two');
+    await moveVia('2. Two', 'moveUp');
     await press('Создать серию');
 
     await waitFor(() => {
@@ -188,12 +238,71 @@ describe('series pages', () => {
     });
 
     await screen.findByText('1 · One');
-    await press('Ниже: One');
+    await moveVia('1. One', 'moveDown');
     await press('Сохранить порядок');
 
     await waitFor(() => {
       expect(backend.callsTo('PUT /api/v1/book-series/s1')).toEqual([
         { title: 'Saga', book_ids: ['b2', 'b1'] },
+      ]);
+    });
+  });
+
+  it('offers the move actions only where a move is possible', async () => {
+    await openEditor('s1', [SAGA]);
+
+    const first = await screen.findByLabelText('1. One');
+    const second = screen.getByLabelText('2. Two');
+
+    expect(first.props.accessibilityActions).toEqual([{ name: 'moveDown', label: 'Ниже' }]);
+    expect(second.props.accessibilityActions).toEqual([{ name: 'moveUp', label: 'Выше' }]);
+  });
+
+  it('reorders volumes by dragging the handle and saves the new order', async () => {
+    const backend = await openEditor('s1', [SAGA], {
+      'PUT /api/v1/book-series/s1': { status: 200, body: SAGA },
+    });
+
+    await layOutRows(['b1', 'b2']);
+    await dragHandle('b1', ROW_STEP + 10);
+    expect(await screen.findByText('1 · Two')).toBeOnTheScreen();
+    await press('Сохранить порядок');
+
+    await waitFor(() => {
+      expect(backend.callsTo('PUT /api/v1/book-series/s1')).toEqual([
+        { title: 'Saga', book_ids: ['b2', 'b1'] },
+      ]);
+    });
+  });
+
+  it('keeps the order when the system cancels the drag', async () => {
+    const backend = await openEditor('s1', [SAGA], {
+      'PUT /api/v1/book-series/s1': { status: 200, body: SAGA },
+    });
+
+    await layOutRows(['b1', 'b2']);
+    await dragHandle('b1', ROW_STEP + 10, 'responderTerminate');
+    await press('Сохранить порядок');
+
+    await waitFor(() => {
+      expect(backend.callsTo('PUT /api/v1/book-series/s1')).toEqual([
+        { title: 'Saga', book_ids: ['b1', 'b2'] },
+      ]);
+    });
+  });
+
+  it('keeps the order when a row is dropped near its own place', async () => {
+    const backend = await openEditor('s1', [SAGA], {
+      'PUT /api/v1/book-series/s1': { status: 200, body: SAGA },
+    });
+
+    await layOutRows(['b1', 'b2']);
+    await dragHandle('b2', -20);
+    await press('Сохранить порядок');
+
+    await waitFor(() => {
+      expect(backend.callsTo('PUT /api/v1/book-series/s1')).toEqual([
+        { title: 'Saga', book_ids: ['b1', 'b2'] },
       ]);
     });
   });

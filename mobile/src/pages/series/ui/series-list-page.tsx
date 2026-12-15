@@ -49,9 +49,6 @@ export function SeriesListPage() {
   return (
     <Screen scrollable>
       <AppText variant="heading">Твои серии</AppText>
-      <AppText variant="caption" tone="muted">
-        Истории по порядку — от первого тома.
-      </AppText>
       {series.map((item) => (
         <SeriesCard
           key={item.id}

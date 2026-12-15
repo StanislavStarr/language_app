@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { MAX_BOOKS_PER_SERIES } from '../config/limits';
-import { moveEarlier, moveLater, withBook, withoutBook } from '../lib/series-order';
+import { moveEarlier, moveLater, moveTo, withBook, withoutBook } from '../lib/series-order';
 
 export type SeriesDraft = {
   title: string;
@@ -13,6 +13,7 @@ export type SeriesDraft = {
   remove: (bookId: string) => void;
   moveUp: (index: number) => void;
   moveDown: (index: number) => void;
+  move: (from: number, to: number) => void;
 };
 
 export function useSeriesDraft(
@@ -39,6 +40,9 @@ export function useSeriesDraft(
     },
     moveDown: (index) => {
       setBookIds((current) => moveLater(current, index));
+    },
+    move: (from, to) => {
+      setBookIds((current) => moveTo(current, from, to));
     },
   };
 }

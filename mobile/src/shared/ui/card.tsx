@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { BORDER_WIDTH, type Colors, useTheme } from './theme';
+import { BORDER_WIDTH, type Colors, SPACING, useTheme } from './theme';
 
 export type CardTone = 'default' | 'accent' | 'success' | 'warning';
 
@@ -17,9 +17,16 @@ type Props = {
   tone?: CardTone;
   onPress?: () => void;
   accessibilityLabel?: string;
+  lifted?: boolean;
 };
 
-export function Card({ children, tone = 'default', onPress, accessibilityLabel }: Props) {
+export function Card({
+  children,
+  tone = 'default',
+  onPress,
+  accessibilityLabel,
+  lifted = false,
+}: Props) {
   const { colors, radii, spacing } = useTheme();
   const style = [
     styles.card,
@@ -29,6 +36,7 @@ export function Card({ children, tone = 'default', onPress, accessibilityLabel }
       borderRadius: radii.r16,
       padding: spacing.md,
     },
+    lifted ? [styles.lifted, { shadowColor: colors.text }] : null,
   ];
 
   if (!onPress) {
@@ -47,6 +55,17 @@ export function Card({ children, tone = 'default', onPress, accessibilityLabel }
   );
 }
 
+const LIFT_SHADOW_OPACITY = 0.28;
+const LIFT_SHADOW_RADIUS = SPACING.md;
+const LIFT_SHADOW_OFFSET = SPACING.sm;
+const LIFT_ELEVATION = SPACING.md;
+
 const styles = StyleSheet.create({
   card: { borderWidth: BORDER_WIDTH },
+  lifted: {
+    shadowOpacity: LIFT_SHADOW_OPACITY,
+    shadowRadius: LIFT_SHADOW_RADIUS,
+    shadowOffset: { width: 0, height: LIFT_SHADOW_OFFSET },
+    elevation: LIFT_ELEVATION,
+  },
 });

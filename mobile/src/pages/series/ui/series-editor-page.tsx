@@ -14,7 +14,15 @@ import {
   useSeriesDraft,
 } from '@/features/manage-series';
 import { getErrorMessage } from '@/shared/api';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, SPACING } from '@/shared/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Screen,
+  SPACING,
+  useScroller,
+} from '@/shared/ui';
 
 const NEW_SERIES = 'new';
 
@@ -51,6 +59,7 @@ function SeriesEditorContent({ seriesId, edited, books, candidates, onDone }: Co
   const remove = useDeleteSeries(seriesId ?? '');
   const [picking, setPicking] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const scroller = useScroller();
 
   const known = [...books, ...(edited?.books ?? [])].map(toEditorBook);
   const available = candidates.filter((book) => !draft.bookIds.includes(book.id)).map(toEditorBook);
@@ -59,6 +68,7 @@ function SeriesEditorContent({ seriesId, edited, books, candidates, onDone }: Co
   return (
     <Screen
       scrollable
+      scroller={scroller}
       footer={
         <View style={styles.footer}>
           <Button
@@ -93,6 +103,7 @@ function SeriesEditorContent({ seriesId, edited, books, candidates, onDone }: Co
         draft={draft}
         books={known}
         existing={edited !== undefined}
+        scroller={scroller}
         error={error ? getErrorMessage(error) : null}
         onAddBook={() => {
           setPicking(true);

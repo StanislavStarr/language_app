@@ -5,18 +5,27 @@ import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { closeOpenSwipeRow } from '@/shared/lib';
 
 import { SPACING, useTheme } from './theme';
+import type { Scroller } from './use-scroller';
 
 type Props = {
   children: ReactNode;
   scrollable?: boolean;
   footer?: ReactNode;
   insideTabs?: boolean;
+  scroller?: Scroller;
 };
 
 const TAB_SCREEN_EDGES: readonly Edge[] = ['top', 'left', 'right'];
+const SCROLL_EVENT_THROTTLE = 16;
 const ALL_EDGES: readonly Edge[] = ['top', 'left', 'right', 'bottom'];
 
-export function Screen({ children, scrollable = false, footer, insideTabs = false }: Props) {
+export function Screen({
+  children,
+  scrollable = false,
+  footer,
+  insideTabs = false,
+  scroller,
+}: Props) {
   const { colors, spacing } = useTheme();
 
   return (
@@ -33,7 +42,13 @@ export function Screen({ children, scrollable = false, footer, insideTabs = fals
       >
         {scrollable ? (
           <ScrollView
+            ref={scroller?.ref}
             style={styles.screen}
+            scrollEnabled={scroller?.enabled ?? true}
+            scrollEventThrottle={SCROLL_EVENT_THROTTLE}
+            onScroll={scroller?.onScroll}
+            onLayout={scroller?.onLayout}
+            onContentSizeChange={scroller?.onContentSizeChange}
             contentContainerStyle={[styles.scrollContent, footer ? styles.withFooter : null]}
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={closeOpenSwipeRow}
