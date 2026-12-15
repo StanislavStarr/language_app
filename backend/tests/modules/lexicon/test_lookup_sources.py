@@ -1,3 +1,4 @@
+import pytest
 from app.integrations.ai.provider import AIProviderError, AIUnavailableError
 from app.integrations.dictionary.provider import (
     DictionaryEntry,
@@ -198,3 +199,57 @@ async def test_ai_provider_error_degrades_too(
     install_providers(ai=FakeAIProvider(error=AIProviderError("bad key")))
 
     assert (await lookup(client, "blorp")).json()["lexeme"] is None
+
+
+MISSPELLINGS = [
+    ("houze", "house", [("house", 186), ("hose", 10710), ("hour", 675)]),
+    ("recieve", "receive", [("receive", 1496), ("relieve", 10117), ("believe", 286)]),
+    ("wotter", "water", [("water", 284), ("wetter", 32652), ("potter", 5999)]),
+]
+
+
+@pytest.mark.parametrize("scenario", MISSPELLINGS, ids=[item[0] for item in MISSPELLINGS])
+async def test_a_misspelt_word_gets_the_common_word_that_sounds_alike(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    install_providers: InstallProviders,
+    scenario: tuple[str, str, list[tuple[str, int]]],
+) -> None:
+    typo, expected, known = scenario
+    for text, rank in known:
+        lexeme = await create_lexeme(db_session, text, frequency_rank=rank)
+        await create_meaning(db_session, lexeme, f"About {text}.", 1)
+    install_providers(ai=FakeAIProvider(fallback=fallback_output(found=False)))
+
+    body = (await lookup(client, typo)).json()
+
+    assert body["lexeme"] is None
+    assert body["typo_suggestion"] == expected
+
+
+async def test_a_short_word_may_differ_by_one_letter_only(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    for text in ("bark", "bake"):
+        lexeme = await create_lexeme(db_session, text)
+        await create_meaning(db_session, lexeme, f"About {text}.", 1)
+    install_providers(ai=FakeAIProvider(fallback=fallback_output(found=False)))
+
+    near = (await lookup(client, "bart")).json()
+    far = (await lookup(client, "bxqt")).json()
+
+    assert near["typo_suggestion"] == "bark"
+    assert far["typo_suggestion"] is None
+
+
+async def test_a_correctly_spelt_word_gets_no_suggestion(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    for text in ("house", "hose"):
+        lexeme = await create_lexeme(db_session, text)
+        await create_meaning(db_session, lexeme, f"About {text}.", 1, translations={"ru": ["дом"]})
+
+    body = (await lookup(client, "house")).json()
+
+    assert body["lexeme"]["lemma"] == "house"
+    assert body["typo_suggestion"] is None

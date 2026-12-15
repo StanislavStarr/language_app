@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,6 +21,17 @@ class LexemeMatch:
     lexeme: Lexeme
     candidate: str
     matched_by_form: bool
+
+
+MAX_FUZZY_TEXT_BYTES = 255
+METAPHONE_LENGTH = 8
+
+
+@dataclass(frozen=True, slots=True)
+class SimilarityPolicy:
+    threshold: float
+    max_distance: int
+    confident_similarity: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,21 +115,36 @@ class LexemeRepository:
         return list(await self._session.scalars(statement))
 
     async def find_similar(
-        self, language_id: int, normalized_text: str, threshold: float, limit: int
+        self, language_id: int, normalized_text: str, policy: SimilarityPolicy, limit: int
     ) -> list[SimilarLexeme]:
+        if len(normalized_text.encode()) > MAX_FUZZY_TEXT_BYTES:
+            return []
         await self._session.execute(
-            select(func.set_config("pg_trgm.similarity_threshold", str(threshold), True))
+            select(func.set_config("pg_trgm.similarity_threshold", str(policy.threshold), True))
         )
         similarity = func.similarity(Lexeme.normalized_text, normalized_text)
+        distance = func.levenshtein(Lexeme.normalized_text, normalized_text)
+        query_sound = func.metaphone(normalized_text, METAPHONE_LENGTH)
+        sounds_alike = and_(
+            query_sound != "",
+            func.metaphone(Lexeme.normalized_text, METAPHONE_LENGTH) == query_sound,
+        )
         statement = (
             select(Lexeme, similarity.label("similarity"))
             .where(
                 Lexeme.language_id == language_id,
+                func.octet_length(Lexeme.normalized_text) <= MAX_FUZZY_TEXT_BYTES,
                 Lexeme.normalized_text.op("%")(normalized_text),
+                or_(
+                    distance <= policy.max_distance,
+                    similarity >= policy.confident_similarity,
+                ),
             )
             .order_by(
-                similarity.desc(),
+                sounds_alike.desc(),
+                case((sounds_alike, 0), else_=distance),
                 Lexeme.frequency_rank.asc().nulls_last(),
+                similarity.desc(),
                 Lexeme.id,
             )
             .limit(limit)

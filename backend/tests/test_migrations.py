@@ -86,6 +86,6 @@ def test_upgrade_seeds_languages_and_downgrade_removes_schema(scratch_database_u
     assert jobs_table == [("procrastinate_jobs",)]
     assert jobs_table_after_downgrade == [(None,)]
     assert seeded == [("en",), ("ru",)]
-    assert {("vector",), ("pg_trgm",)} <= set(extensions)
+    assert {("vector",), ("pg_trgm",), ("fuzzystrmatch",)} <= set(extensions)
     assert table_after_downgrade == [(None,)]
-    assert {("vector",), ("pg_trgm",)}.isdisjoint(extensions_after_downgrade)
+    assert {("vector",), ("pg_trgm",), ("fuzzystrmatch",)}.isdisjoint(extensions_after_downgrade)

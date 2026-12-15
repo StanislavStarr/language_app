@@ -21,7 +21,7 @@ from app.modules.lexicon.lookup_target import LookupTarget, build_target, build_
 from app.modules.lexicon.meaning_translator import MeaningTranslator
 from app.modules.lexicon.meaning_views import recommended_first, to_meaning_response
 from app.modules.lexicon.models import Lexeme, Meaning
-from app.modules.lexicon.repository import LexemeRepository
+from app.modules.lexicon.repository import LexemeRepository, SimilarityPolicy
 from app.modules.lexicon.schemas import (
     MAX_CONTEXT_LENGTH,
     MEANINGS_PAGE_SIZE,
@@ -34,7 +34,11 @@ from app.modules.lexicon.schemas import (
 from app.modules.lexicon.sense_choice import SenseChooser
 from app.modules.usage.service import UsageService
 
-TYPO_SIMILARITY_THRESHOLD = 0.35
+TYPO_SIMILARITY_THRESHOLD = 0.2
+TYPO_CONFIDENT_SIMILARITY = 0.35
+TYPO_SHORT_WORD_LENGTH = 4
+TYPO_MAX_DISTANCE = 2
+TYPO_MAX_DISTANCE_SHORT_WORD = 1
 MAX_LEXEME_MEANINGS = 50
 
 
@@ -124,9 +128,15 @@ class LookupService:
     ) -> str | None:
         if target.lexeme_type != LexemeType.WORD:
             return None
-        similar = await self._repository.find_similar(
-            english.id, target.text, TYPO_SIMILARITY_THRESHOLD, 2
+        max_distance = (
+            TYPO_MAX_DISTANCE_SHORT_WORD
+            if len(target.text) <= TYPO_SHORT_WORD_LENGTH
+            else TYPO_MAX_DISTANCE
         )
+        policy = SimilarityPolicy(
+            TYPO_SIMILARITY_THRESHOLD, max_distance, TYPO_CONFIDENT_SIMILARITY
+        )
+        similar = await self._repository.find_similar(english.id, target.text, policy, 2)
         others = [item for item in similar if found is None or item.lexeme.id != found.id]
         return others[0].lexeme.text if others else None
 

@@ -4,12 +4,19 @@ from contextlib import contextmanager
 import pytest
 from app.modules.languages.repository import LanguageRepository
 from app.modules.lexicon.enums import LexemeType
-from app.modules.lexicon.repository import LexemeRepository
+from app.modules.lexicon.repository import LexemeRepository, SimilarityPolicy
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import create_lexeme, create_meaning
 
 TYPO_THRESHOLD = 0.45
+CONFIDENT = 0.35
+LOOSE = SimilarityPolicy(0.2, 2, CONFIDENT)
+SHORT_WORD = SimilarityPolicy(0.2, 1, CONFIDENT)
+
+
+def strict(threshold: float) -> SimilarityPolicy:
+    return SimilarityPolicy(threshold, 2, CONFIDENT)
 
 
 async def language_id(session: AsyncSession, code: str) -> int:
@@ -166,23 +173,18 @@ async def test_list_meanings_loads_translations_without_per_meaning_queries(
     assert len(statements) == 2
 
 
-async def test_find_similar_suggests_close_spellings_ordered_by_similarity(
-    db_session: AsyncSession,
-) -> None:
+async def test_find_similar_suggests_close_spellings(db_session: AsyncSession) -> None:
     beautiful = await create_lexeme(db_session, "beautiful")
     await create_lexeme(db_session, "beautify")
     await create_lexeme(db_session, "house")
     english = await language_id(db_session, "en")
 
     similar = await LexemeRepository(db_session).find_similar(
-        english, "beautifull", TYPO_THRESHOLD, 3
+        english, "beautifull", strict(TYPO_THRESHOLD), 3
     )
 
     assert next(item.lexeme.id for item in similar) == beautiful.id
     assert all(item.similarity >= TYPO_THRESHOLD for item in similar)
-    assert [item.similarity for item in similar] == sorted(
-        (item.similarity for item in similar), reverse=True
-    )
 
 
 async def test_find_similar_suggests_phrases(db_session: AsyncSession) -> None:
@@ -190,7 +192,7 @@ async def test_find_similar_suggests_phrases(db_session: AsyncSession) -> None:
     english = await language_id(db_session, "en")
 
     similar = await LexemeRepository(db_session).find_similar(
-        english, "lookk forward to", TYPO_THRESHOLD, 3
+        english, "lookk forward to", strict(TYPO_THRESHOLD), 3
     )
 
     assert [item.lexeme.id for item in similar] == [phrase.id]
@@ -203,9 +205,71 @@ async def test_find_similar_respects_the_threshold(
     await create_lexeme(db_session, "house")
     english = await language_id(db_session, "en")
 
-    similar = await LexemeRepository(db_session).find_similar(english, typo, TYPO_THRESHOLD, 3)
+    similar = await LexemeRepository(db_session).find_similar(
+        english, typo, strict(TYPO_THRESHOLD), 3
+    )
 
     assert bool(similar) is expected
+
+
+@pytest.mark.parametrize(
+    ("typo", "expected", "rivals"),
+    [
+        ("houze", "house", [("house", 186), ("hose", 10710), ("hour", 675), ("home", 149)]),
+        (
+            "recieve",
+            "receive",
+            [("receive", 1496), ("relieve", 10117), ("believe", 286), ("recipe", 4886)],
+        ),
+        ("wotter", "water", [("water", 284), ("wetter", 32652), ("potter", 5999), ("better", 168)]),
+    ],
+)
+async def test_find_similar_puts_the_word_that_sounds_alike_and_is_common_first(
+    db_session: AsyncSession, typo: str, expected: str, rivals: list[tuple[str, int]]
+) -> None:
+    for text, rank in rivals:
+        await create_lexeme(db_session, text, frequency_rank=rank)
+    english = await language_id(db_session, "en")
+
+    similar = await LexemeRepository(db_session).find_similar(english, typo, LOOSE, 2)
+
+    assert similar[0].lexeme.text == expected
+
+
+async def test_find_similar_ignores_words_that_are_too_far_away(db_session: AsyncSession) -> None:
+    await create_lexeme(db_session, "housing")
+    english = await language_id(db_session, "en")
+
+    similar = await LexemeRepository(db_session).find_similar(english, "houze", LOOSE, 3)
+
+    assert similar == []
+
+
+async def test_find_similar_allows_one_change_for_a_short_word(db_session: AsyncSession) -> None:
+    await create_lexeme(db_session, "bark")
+    await create_lexeme(db_session, "bake")
+    english = await language_id(db_session, "en")
+    repository = LexemeRepository(db_session)
+
+    one = await repository.find_similar(english, "bart", SHORT_WORD, 3)
+    two = await repository.find_similar(english, "bart", LOOSE, 3)
+
+    assert {item.lexeme.text for item in one} == {"bark"}
+    assert {item.lexeme.text for item in two} == {"bark", "bake"}
+
+
+async def test_find_similar_gives_up_on_a_text_too_long_for_the_distance_function(
+    db_session: AsyncSession,
+) -> None:
+    english = await language_id(db_session, "en")
+
+    repository = LexemeRepository(db_session)
+
+    ascii_text = await repository.find_similar(english, "a" * 300, LOOSE, 3)
+    multibyte = await repository.find_similar(english, "日" * 90, LOOSE, 3)
+
+    assert ascii_text == []
+    assert multibyte == []
 
 
 async def test_find_similar_honours_limit_and_language(db_session: AsyncSession) -> None:
@@ -215,8 +279,8 @@ async def test_find_similar_honours_limit_and_language(db_session: AsyncSession)
     russian = await language_id(db_session, "ru")
     repository = LexemeRepository(db_session)
 
-    limited = await repository.find_similar(english, "bank", 0.3, 2)
-    other_language = await repository.find_similar(russian, "bank", 0.3, 2)
+    limited = await repository.find_similar(english, "bank", strict(0.3), 2)
+    other_language = await repository.find_similar(russian, "bank", strict(0.3), 2)
 
     assert len(limited) == 2
     assert other_language == []

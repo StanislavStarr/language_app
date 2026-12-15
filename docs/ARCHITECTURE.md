@@ -74,7 +74,7 @@ language_app/
 | Язык и пакеты | Python 3.13, `uv` (`pyproject.toml` + `uv.lock`) |
 | Web | FastAPI, Pydantic v2, pydantic-settings |
 | БД | PostgreSQL 17, SQLAlchemy 2.x async + `psycopg` 3 (один драйвер и для ORM, и для Procrastinate), Alembic |
-| Расширения БД | `vector` (pgvector), `pg_trgm`, встроенный FTS (`tsvector`) |
+| Расширения БД | `vector` (pgvector), `pg_trgm`, `fuzzystrmatch`, встроенный FTS (`tsvector`) |
 | Фоновые задачи | Procrastinate (очередь в PostgreSQL), воркер в процессе API |
 | NLP | spaCy `en_core_web_sm` (закреплён wheel-ссылкой в `pyproject.toml`) — лемматизация, части речи, деление на предложения; пайплайн без парсера и NER (`senter` для границ предложений) |
 | Парсинг книг | `ebooklib` (EPUB), `defusedxml` + `lxml` (FB2, XHTML), `selectolax` (HTML → текст), `charset-normalizer` (TXT) |
@@ -288,7 +288,7 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
    phrase → нормализованная фраза; затем вариант с леммой первого слова ("looked forward to" → "look forward to")
 4. Поиск lexeme в БД по кандидатам (приоритет: совпадение POS из spaCy)
 5. Не найдено → FreeDictionaryProvider → сохранить lexeme/meanings (source = free_dictionary)
-6. Не найдено → typo-подсказка (только для одного слова, не для фразы): pg_trgm similarity ≥ 0.35 по lexeme.normalized_text; для слова, найденного не в Wiktionary, подсказка возвращается вместе со значениями
+6. Не найдено → typo-подсказка (только для одного слова, не для фразы): кандидаты по pg_trgm similarity ≥ 0.2 по lexeme.normalized_text, остаются слова с расстоянием Левенштейна ≤ 2 (≤ 1 для слов до 4 букв) или similarity ≥ 0.35; порядок: слова, звучащие так же (`metaphone`), затем по частоте, остальные по расстоянию, частоте и similarity; для слова, найденного не в Wiktionary, подсказка возвращается вместе со значениями
 7. Не найдено → AI fallback значений (с контекстом, если есть; вызывается и при наличии typo-подсказки) → lexeme/meanings (source = ai); подсказка возвращается вместе со значениями ИИ, как и для слов из Free Dictionary (одинаково при первом и повторном поиске)
 8. Есть значения без русского перевода → AI-перевод батчем, сохранить translation (source = ai)
 9. Есть контекст и значений > 1 → выбор значения (кэш sense_selection по lexeme + sha256(контекст) + версия промпта)
@@ -629,7 +629,7 @@ backend/evals/
   «Сервер просыпается…» и ретраит `/health`. Внешний пинг `/health` раз в 10 минут (cron-job.org)
   держит сервис активным в пределах 750 бесплатных часов.
 - Файловая система Render эфемерная — на диск ничего не сохраняем.
-- Миграции — только Alembic. Расширения `vector` и `pg_trgm` создаются первой миграцией.
+- Миграции — только Alembic. Расширения `vector` и `pg_trgm` создаются первой миграцией, `fuzzystrmatch` — миграцией 0016.
 - Бэкап: `pg_dump` против Neon вручную раз в неделю (`scripts/backup.sh`) + история Neon.
 
 ## 13. Тестирование
