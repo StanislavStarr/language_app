@@ -205,6 +205,7 @@ jobs (Procrastinate) → service
 | --- | --- | --- |
 | `book` | `id uuid`, `owner_user_id?` (NULL = демо-книга), `title`, `author?`, `format` (`epub`\|`fb2`\|`txt`), `status` (`uploaded`\|`parsing`\|`indexing`\|`ready`\|`failed`), `error_code?`, `file_sha256`, `chapter_count`, `paragraph_count`, `word_count` | unique (`owner_user_id`, `file_sha256`) |
 | `book_upload` | `book_id`, `content bytea` | временно, удаляется после парсинга |
+| `book_cover` | `book_id` (PK, FK, cascade), `content bytea` (JPEG ≤ 300×450, ~15–60 КБ), `created_at` | обложка из файла EPUB или FB2; у `book` есть флаг `has_cover` |
 | `book_chapter` | `id`, `book_id`, `chapter_index`, `title` | unique (`book_id`, `chapter_index`) |
 | `book_paragraph` | `id bigint`, `book_id`, `chapter_id`, `position` (сквозной номер в книге), `text`, `sentence_spans int[]` (пары start/end) | unique (`book_id`, `position`) |
 | `reading_progress` | `user_id`, `book_id`, `paragraph_position` | PK (`user_id`, `book_id`) |
@@ -363,7 +364,7 @@ job parse_book:
   2. нормализация: пробелы, переносы строк внутри абзаца, пустые абзацы, мусор (номера страниц)
   3. проверка языка: доля английских стоп-слов ≥ порога, иначе failed(not_english)
   4. sentence_spans для каждого абзаца (spaCy `senter`, текст не длиннее 20 000 символов за вызов)
-  5. insert chapters + paragraphs батчами; счётчики; удалить book_upload
+  5. insert chapters + paragraphs батчами; счётчики; обложка (если нашлась) в book_cover; удалить book_upload
   6. статус indexing → defer index_book
 
 job index_book:
@@ -383,6 +384,7 @@ job index_book:
 
 ### 6.5. Читалка
 
+- `GET /books/{id}/cover` — обложка книги (`image/jpeg`, `Cache-Control: private, max-age=86400`); 404 `book_cover_not_found`, если у книги её нет; доступ как у самой книги; лимит запросов в минуту не действует (экран с полкой запрашивает по обложке на книгу). `BookResponse.has_cover` говорит, есть ли обложка.
 - `GET /books/{id}/toc` — главы с `start_position` и `paragraph_count`.
 - `GET /books/{id}/chapters/{chapter_index}` — абзацы главы (`id`, `position`, `text`). Читать можно со
   статуса `indexing`; раньше — 409 `book_not_ready`. Глава не больше 400 абзацев: более длинные
@@ -507,7 +509,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   `ai_temporarily_unavailable` (503). Серии: `series_not_found`, `book_not_found` (404),
   `book_already_in_series`, `series_limit_reached` (409).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
-  `book_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
+  `book_not_found` (404), `book_cover_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
   (404), `invalid_progress_position` (422), `paragraph_not_found` (404), `invalid_span`,
   `phrase_crosses_sentence` (422). `POST /books`: 201 для новой книги, 200 для
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер

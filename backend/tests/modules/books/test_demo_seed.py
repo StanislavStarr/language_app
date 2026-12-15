@@ -1,10 +1,11 @@
 from app.modules.books.demo_seed import DemoBookSeeder
 from app.modules.books.enums import BookErrorCode, BookStatus
-from app.modules.books.models import Book, BookParagraph, BookUpload
-from sqlalchemy import func, select
+from app.modules.books.models import Book, BookCover, BookParagraph, BookUpload
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.nlp import FakeTextAnalyzer
-from tests.modules.books.parsers.book_builders import build_epub, english_paragraphs
+from tests.modules.books.parsers.book_builders import EpubCover, build_epub, english_paragraphs
+from tests.modules.books.parsers.cover_images import image_bytes
 
 ALICE = build_epub(
     [("CHAPTER I", english_paragraphs(4)), ("CHAPTER II", english_paragraphs(4, 2))],
@@ -61,3 +62,38 @@ async def test_a_book_that_cannot_be_processed_is_reported_and_retried_next_time
     assert [b.error_code for b in broken] == [BookErrorCode.NOT_ENGLISH]
     assert len(second.failed) == 1
     assert len(await demo_books(db_session)) == 2
+
+
+async def test_a_demo_book_seeded_before_covers_existed_gets_its_cover_on_the_next_run(
+    db_session: AsyncSession,
+) -> None:
+    with_cover = build_epub(
+        [("Chapter I", english_paragraphs(5, 1))],
+        metadata=("Oz", "L. Frank Baum"),
+        cover=EpubCover(image_bytes((600, 900))),
+    )
+    seeder = DemoBookSeeder(db_session, FakeTextAnalyzer())
+    await seeder.seed([with_cover])
+    book = (await demo_books(db_session))[0]
+    book.has_cover = False
+    await db_session.execute(delete(BookCover))
+    await db_session.flush()
+
+    result = await seeder.seed([with_cover])
+
+    assert result.skipped == ["Oz"]
+    refreshed = (await demo_books(db_session))[0]
+    await db_session.refresh(refreshed)
+    assert refreshed.has_cover is True
+    assert await db_session.scalar(select(func.count()).select_from(BookCover)) == 1
+
+
+async def test_a_demo_book_without_a_cover_in_its_file_stays_without_one(
+    db_session: AsyncSession,
+) -> None:
+    seeder = DemoBookSeeder(db_session, FakeTextAnalyzer())
+    await seeder.seed([OZ])
+
+    await seeder.seed([OZ])
+
+    assert (await demo_books(db_session))[0].has_cover is False

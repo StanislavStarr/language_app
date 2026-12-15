@@ -28,6 +28,7 @@ const ERROR_MESSAGES = {
   file_too_large: 'Файл больше 10 МБ.',
   unsupported_book_format: 'Формат не поддерживается. Нужен EPUB, FB2 или TXT.',
   book_limit_reached: 'Достигнут предел количества книг. Удалите ненужную книгу.',
+  book_cover_not_found: 'У книги нет обложки.',
   book_not_found: 'Книга не найдена.',
   demo_book_read_only: 'Демо-книгу нельзя удалить.',
   book_not_ready: 'Книга ещё обрабатывается.',

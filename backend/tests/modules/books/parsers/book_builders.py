@@ -1,6 +1,9 @@
+import base64
 import io
 import zipfile
 from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Literal
 from xml.sax.saxutils import escape
 
 SENTENCES = (
@@ -32,13 +35,21 @@ def xhtml(title: str | None, paragraphs: Sequence[str], heading: str | None = No
     )
 
 
-def build_epub(
+@dataclass(frozen=True, slots=True)
+class EpubCover:
+    data: bytes
+    declared: Literal["meta", "properties"] = "meta"
+    media_type: str = "image/jpeg"
+
+
+def build_epub(  # noqa: PLR0913
     chapters: Sequence[Chapter],
     *,
     metadata: tuple[str, str] = ("A Test Book", "Jane Author"),
     toc: str = "ncx",
     documents: dict[str, str] | None = None,
     extra_files: dict[str, bytes] | None = None,
+    cover: EpubCover | None = None,
 ) -> bytes:
     title, author = metadata
     manifest = []
@@ -59,6 +70,15 @@ def build_epub(
             f'<content src="{name}"/></navPoint>'
         )
         nav_items.append(f'<li><a href="{name}">{escape(chapter_title)}</a></li>')
+    cover_meta = ""
+    if cover is not None:
+        files["OEBPS/cover.img"] = cover.data
+        properties = ' properties="cover-image"' if cover.declared == "properties" else ""
+        manifest.append(
+            f'<item id="cover-img" href="cover.img" media-type="{cover.media_type}"{properties}/>'
+        )
+        if cover.declared == "meta":
+            cover_meta = '<meta name="cover" content="cover-img"/>'
     spine_attr = ""
     if toc == "ncx":
         manifest.append('<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>')
@@ -80,7 +100,8 @@ def build_epub(
     opf = (
         '<package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
         '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
-        f"<dc:title>{escape(title)}</dc:title><dc:creator>{escape(author)}</dc:creator></metadata>"
+        f"<dc:title>{escape(title)}</dc:title><dc:creator>{escape(author)}</dc:creator>{cover_meta}"
+        "</metadata>"
         f"<manifest>{''.join(manifest)}</manifest><spine{spine_attr}>{''.join(spine)}</spine></package>"
     )
     return zip_files(
@@ -106,13 +127,14 @@ def zip_files(files: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-def build_fb2(
+def build_fb2(  # noqa: PLR0913
     sections: Sequence[Chapter],
     *,
     title: str = "A Test Book",
     first_name: str = "Jane",
     last_name: str = "Author",
     extra_bodies: str = "",
+    cover: tuple[str, str] | None = None,
 ) -> bytes:
     body = "".join(
         f"<section><title><p>{escape(name)}</p></title>"
@@ -120,10 +142,19 @@ def build_fb2(
         + "</section>"
         for name, paragraphs in sections
     )
+    coverpage = '<coverpage><image xlink:href="#cover.jpg"/></coverpage>' if cover else ""
+    binary = (
+        f'<binary id="cover.jpg" content-type="{cover[0]}">{cover[1]}</binary>' if cover else ""
+    )
     return (
         '<?xml version="1.0" encoding="utf-8"?>'
-        '<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info>'
+        '<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink"><description><title-info>'
         f"<author><first-name>{first_name}</first-name><last-name>{last_name}</last-name></author>"
-        f"<book-title>{escape(title)}</book-title></title-info></description>"
-        f"<body>{body}</body>{extra_bodies}</FictionBook>"
+        f"<book-title>{escape(title)}</book-title>{coverpage}</title-info></description>"
+        f"<body>{body}</body>{extra_bodies}{binary}</FictionBook>"
     ).encode()
+
+
+def base64_of(data: bytes) -> str:
+    return base64.b64encode(data).decode()

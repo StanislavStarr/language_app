@@ -49,12 +49,23 @@ class Book(Base):
     chapter_count: Mapped[int] = mapped_column(server_default="0", default=0)
     paragraph_count: Mapped[int] = mapped_column(server_default="0", default=0)
     word_count: Mapped[int] = mapped_column(server_default="0", default=0)
+    has_cover: Mapped[bool] = mapped_column(server_default="false", default=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
 
 class BookUpload(Base):
     __tablename__ = "book_upload"
+
+    book_id: Mapped[UUID] = mapped_column(
+        ForeignKey("book.id", ondelete="CASCADE"), primary_key=True
+    )
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class BookCover(Base):
+    __tablename__ = "book_cover"
 
     book_id: Mapped[UUID] = mapped_column(
         ForeignKey("book.id", ondelete="CASCADE"), primary_key=True

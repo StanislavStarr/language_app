@@ -54,6 +54,7 @@ const BOOK = {
   chapter_count: 1,
   paragraph_count: 10,
   word_count: 100,
+  has_cover: false,
   is_demo: false,
   paragraph_position: 5,
   progress_percent: 50,

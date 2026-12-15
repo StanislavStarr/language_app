@@ -11,6 +11,7 @@ const BOOK: Book = {
   chapter_count: 3,
   paragraph_count: 100,
   word_count: 1000,
+  has_cover: false,
   is_demo: false,
   paragraph_position: 0,
   progress_percent: 0,

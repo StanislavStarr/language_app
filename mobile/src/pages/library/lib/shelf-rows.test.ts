@@ -12,6 +12,7 @@ const book = (id: string, isDemo: boolean): Book => ({
   chapter_count: 1,
   paragraph_count: 10,
   word_count: 100,
+  has_cover: false,
   is_demo: isDemo,
   paragraph_position: 0,
   progress_percent: 0,

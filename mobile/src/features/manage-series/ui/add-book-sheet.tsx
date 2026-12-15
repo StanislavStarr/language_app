@@ -62,7 +62,7 @@ export function AddBookSheet({ books, onPick, onClose }: Props) {
                     },
                   ]}
                 >
-                  <BookCover title={book.title} compact />
+                  <BookCover title={book.title} compact coverOf={book} />
                   <View style={styles.optionText}>
                     <AppText variant="title">{book.title}</AppText>
                     {book.author ? (

@@ -30,8 +30,18 @@ type ContentProps = {
   onDone: () => void;
 };
 
-function toEditorBook(book: { id: string; title: string; author?: string | null }): EditorBook {
-  return { id: book.id, title: book.title, author: book.author ?? null };
+function toEditorBook(book: {
+  id: string;
+  title: string;
+  author?: string | null;
+  has_cover?: boolean;
+}): EditorBook {
+  return {
+    id: book.id,
+    title: book.title,
+    author: book.author ?? null,
+    has_cover: book.has_cover ?? false,
+  };
 }
 
 function SeriesEditorContent({ seriesId, edited, books, candidates, onDone }: ContentProps) {

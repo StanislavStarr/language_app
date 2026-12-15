@@ -24,6 +24,7 @@ class Package:
     manifest: dict[str, ManifestItem]
     spine: tuple[str, ...]
     toc_id: str | None
+    cover_id: str | None
 
 
 def resolve_path(base: str, href: str) -> str | None:
@@ -80,7 +81,18 @@ def parse_package(opf_xml: bytes, opf_path: str) -> Package:
         manifest=manifest,
         spine=spine,
         toc_id=spine_nodes[0].get("toc") if spine_nodes else None,
+        cover_id=cover_item_id(root, manifest),
     )
+
+
+def cover_item_id(root: Element, manifest: dict[str, ManifestItem]) -> str | None:
+    for item_id, item in manifest.items():
+        if "cover-image" in item.properties:
+            return item_id
+    for node in descendants(root, "meta"):
+        if node.get("name") == "cover" and node.get("content") in manifest:
+            return node.get("content")
+    return None
 
 
 def ncx_titles(ncx_xml: bytes, base: str) -> dict[str, str]:

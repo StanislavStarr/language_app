@@ -10,6 +10,7 @@ export type EditorBook = {
   id: string;
   title: string;
   author: string | null;
+  has_cover: boolean;
 };
 
 type Props = {
@@ -57,7 +58,7 @@ export function SeriesForm({ draft, books, existing, error, onAddBook }: Props) 
             >
               <Card>
                 <View style={styles.volumeContent}>
-                  <BookCover title={title} compact />
+                  <BookCover title={title} compact coverOf={book} />
                   <View style={styles.volumeText}>
                     <AppText variant="button">{`${String(index + 1)} · ${title}`}</AppText>
                     {book?.author ? (

@@ -144,6 +144,7 @@ class BookProcessing:
             await self._session.rollback()
             return False
         await self._repository.replace_content(book_id, parsed)
+        await self._repository.replace_cover(book_id, parsed.cover)
         apply_parsed(book, parsed)
         await self._repository.delete_upload(book_id)
         await self._session.commit()
@@ -167,5 +168,6 @@ def apply_parsed(book: Book, parsed: ParsedBook) -> None:
     book.chapter_count = len(parsed.chapters)
     book.paragraph_count = parsed.paragraph_count
     book.word_count = parsed.word_count
+    book.has_cover = parsed.cover is not None
     book.status = BookStatus.INDEXING
     book.error_code = None

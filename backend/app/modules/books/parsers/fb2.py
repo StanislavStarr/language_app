@@ -1,7 +1,15 @@
+import binascii
+from base64 import b64decode
 from xml.etree.ElementTree import Element
 
 from app.modules.books.enums import BookErrorCode
-from app.modules.books.parsers.constants import DEFAULT_CHAPTER_TITLE, MAX_XML_DEPTH
+from app.modules.books.parsers.constants import (
+    BASE64_PAYLOAD_RATIO_DENOMINATOR,
+    BASE64_PAYLOAD_RATIO_NUMERATOR,
+    DEFAULT_CHAPTER_TITLE,
+    MAX_COVER_SOURCE_BYTES,
+    MAX_XML_DEPTH,
+)
 from app.modules.books.parsers.model import BookParseError, ParsedBook, ParsedChapter
 from app.modules.books.parsers.text_normalizer import normalize_text, to_paragraphs
 from app.modules.books.parsers.xml_utils import local_name, parse_xml
@@ -74,6 +82,39 @@ def chapter_of(section: Element, index: int) -> ParsedChapter | None:
     return ParsedChapter(title or f"{DEFAULT_CHAPTER_TITLE} {index}", tuple(paragraphs))
 
 
+def cover_reference(root: Element) -> str | None:
+    for info in children_named(root, "description"):
+        for title_info in children_named(info, "title-info"):
+            for coverpage in children_named(title_info, "coverpage"):
+                for image in children_named(coverpage, "image"):
+                    href = next((v for k, v in image.attrib.items() if k.endswith("href")), None)
+                    if href and href.startswith("#"):
+                        return href[1:]
+    return None
+
+
+def cover_bytes(root: Element) -> bytes | None:
+    reference = cover_reference(root)
+    if reference is None:
+        return None
+    for binary in children_named(root, "binary"):
+        if binary.get("id") != reference:
+            continue
+        encoded = "".join((binary.text or "").split())
+        payload = len(encoded) * BASE64_PAYLOAD_RATIO_NUMERATOR // BASE64_PAYLOAD_RATIO_DENOMINATOR
+        if payload > MAX_COVER_SOURCE_BYTES:
+            return None
+        try:
+            return b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError):
+            return None
+    return None
+
+
+def fb2_cover(content: bytes) -> bytes | None:
+    return cover_bytes(parse_xml(content))
+
+
 def parse_fb2(content: bytes) -> ParsedBook:
     root = parse_xml(content)
     chapters: list[ParsedChapter] = []
@@ -85,4 +126,4 @@ def parse_fb2(content: bytes) -> ParsedBook:
             chapter = chapter_of(section, len(chapters) + 1)
             if chapter is not None:
                 chapters.append(chapter)
-    return ParsedBook(book_title(root), author_name(root), tuple(chapters))
+    return ParsedBook(book_title(root), author_name(root), tuple(chapters), cover_bytes(root))

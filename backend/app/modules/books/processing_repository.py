@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import delete, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.books.models import Book, BookChapter, BookParagraph, BookUpload
+from app.modules.books.models import Book, BookChapter, BookCover, BookParagraph, BookUpload
 from app.modules.books.parsers.model import ParsedBook
 
 INSERT_BATCH_SIZE = 1000
@@ -33,6 +33,11 @@ class BookProcessingRepository:
 
     async def delete_upload(self, book_id: UUID) -> None:
         await self._session.execute(delete(BookUpload).where(BookUpload.book_id == book_id))
+
+    async def replace_cover(self, book_id: UUID, content: bytes | None) -> None:
+        await self._session.execute(delete(BookCover).where(BookCover.book_id == book_id))
+        if content is not None:
+            self._session.add(BookCover(book_id=book_id, content=content))
 
     async def replace_content(self, book_id: UUID, parsed: ParsedBook) -> None:
         await self._session.execute(delete(BookChapter).where(BookChapter.book_id == book_id))

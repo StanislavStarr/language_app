@@ -3,8 +3,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response, UploadFile, status
 
 from app.core.errors import ErrorResponse
-from app.modules.auth.dependencies import RateLimitedUser, get_rate_limited_user
-from app.modules.books.constants import MAX_UPLOAD_BODY_BYTES
+from app.modules.auth.dependencies import CurrentUser, RateLimitedUser, get_rate_limited_user
+from app.modules.books.constants import COVER_CACHE_CONTROL, COVER_MEDIA_TYPE, MAX_UPLOAD_BODY_BYTES
 from app.modules.books.dependencies import BookServiceDep, ReaderServiceDep
 from app.modules.books.schemas import (
     BookResponse,
@@ -93,3 +93,22 @@ async def save_progress(
     book_id: UUID, payload: ProgressUpdate, user: RateLimitedUser, service: ReaderServiceDep
 ) -> ProgressResponse:
     return await service.save_progress(user.id, book_id, payload.paragraph_position)
+
+
+cover_router = APIRouter(
+    prefix="/books",
+    tags=["books"],
+    responses={401: {"model": ErrorResponse}},
+)
+
+
+@cover_router.get(
+    "/{book_id}/cover",
+    response_class=Response,
+    responses={200: {"content": {COVER_MEDIA_TYPE: {}}}, 404: {"model": ErrorResponse}},
+)
+async def book_cover(book_id: UUID, user: CurrentUser, service: BookServiceDep) -> Response:
+    content = await service.get_cover(user.id, book_id)
+    return Response(
+        content=content, media_type=COVER_MEDIA_TYPE, headers={"Cache-Control": COVER_CACHE_CONTROL}
+    )

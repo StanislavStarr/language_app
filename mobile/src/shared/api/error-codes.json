@@ -2,6 +2,7 @@
   "ai_temporarily_unavailable",
   "already_in_vocabulary",
   "book_already_in_series",
+  "book_cover_not_found",
   "book_limit_reached",
   "book_not_found",
   "book_not_indexed",

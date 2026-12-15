@@ -26,6 +26,7 @@ class ParsedBook:
     title: str | None
     author: str | None
     chapters: tuple[ParsedChapter, ...]
+    cover: bytes | None = None
 
     @property
     def paragraph_count(self) -> int:

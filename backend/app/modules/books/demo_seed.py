@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -11,6 +12,7 @@ from app.modules.book_qa.indexer import build_book_indexer
 from app.modules.books.book_file import BookFile, detect_format, title_from_filename
 from app.modules.books.enums import BookStatus
 from app.modules.books.models import Book, BookUpload
+from app.modules.books.parsers.parse_book import extract_cover
 from app.modules.books.processing import BookProcessing, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
 from app.modules.books.repository import BookRepository
@@ -51,6 +53,7 @@ class DemoBookSeeder:
             book_id = await self._ensure_book(content)
             book = await self._session.get_one(Book, book_id, populate_existing=True)
             if book.status == BookStatus.READY:
+                await self._add_missing_cover(book, content)
                 result.skipped.append(book.title)
                 continue
             await self._process(book_id)
@@ -58,6 +61,16 @@ class DemoBookSeeder:
             target = result.created if book.status == BookStatus.READY else result.failed
             target.append(book.title)
         return result
+
+    async def _add_missing_cover(self, book: Book, content: bytes) -> None:
+        if book.has_cover:
+            return
+        cover = await asyncio.to_thread(extract_cover, content, book.format)
+        if cover is None:
+            return
+        await BookProcessingRepository(self._session).replace_cover(book.id, cover)
+        book.has_cover = True
+        await self._session.commit()
 
     async def _ensure_book(self, content: bytes) -> UUID:
         digest = hashlib.sha256(content).hexdigest()

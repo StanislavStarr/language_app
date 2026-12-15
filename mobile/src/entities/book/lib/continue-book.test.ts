@@ -11,6 +11,7 @@ const BASE: Book = {
   chapter_count: 1,
   paragraph_count: 100,
   word_count: 1000,
+  has_cover: false,
   is_demo: false,
   paragraph_position: 10,
   progress_percent: 10,

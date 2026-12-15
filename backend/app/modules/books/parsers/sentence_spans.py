@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from app.integrations.nlp.provider import TextAnalyzer
 from app.modules.books.parsers.model import ParsedBook, ParsedChapter, ParsedParagraph
 
@@ -11,4 +13,4 @@ async def with_sentence_spans(book: ParsedBook, analyzer: TextAnalyzer) -> Parse
             flat = tuple(bound for span in spans for bound in (span.start, span.end))
             paragraphs.append(ParsedParagraph(paragraph.text, flat))
         chapters.append(ParsedChapter(chapter.title, tuple(paragraphs)))
-    return ParsedBook(book.title, book.author, tuple(chapters))
+    return replace(book, chapters=tuple(chapters))

@@ -43,7 +43,7 @@ export function BookCard({ book, onPress, seriesLabel }: Props) {
         },
       ]}
     >
-      <BookCover title={book.title} />
+      <BookCover title={book.title} coverOf={book} />
       <View style={[styles.details, { gap: spacing.sm }]}>
         <AppText variant="title">{book.title}</AppText>
         {details ? (

@@ -32,6 +32,25 @@ describe('stageBookFile', () => {
     expect(write).toHaveBeenCalledWith(Uint8Array.of(80, 75));
   });
 
+  it('copies a file the picker saved under a generated name, so the book keeps its own name', async () => {
+    const write = jest.spyOn(File.prototype, 'write');
+
+    const staged = await stageBookFile({
+      uri: 'file:///cache/DocumentPicker/E0F90B3D-26AA-49CA-A903-900821AD098D.epub',
+      name: 'Amazing_Medical_People-FH_Cornish.epub',
+      size: 38690,
+    });
+
+    expect(staged.uri).toBe('file:///cache/Amazing_Medical_People-FH_Cornish.epub');
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('recognises an encoded path that already carries the real name', async () => {
+    const file = { uri: 'file:///cache/My%20Book.epub', name: 'My Book.epub', size: 5 };
+
+    await expect(stageBookFile(file)).resolves.toBe(file);
+  });
+
   it('replaces characters that cannot be in a file name', async () => {
     const staged = await stageBookFile({
       uri: 'content://media/document%3A1',

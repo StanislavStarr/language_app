@@ -11,3 +11,6 @@ EPUB_MIMETYPE = b"application/epub+zip"
 FB2_ROOT_TAG = b"<fictionbook"
 MAX_SELECTION_CHARS = 100
 MAX_VOCABULARY_WORDS = 2
+COVER_FORMAT = "JPEG"
+COVER_MEDIA_TYPE = "image/jpeg"
+COVER_CACHE_CONTROL = "private, max-age=86400"

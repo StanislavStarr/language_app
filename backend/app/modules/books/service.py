@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.books.book_file import BookFile, inspect_book_file, title_from_filename
 from app.modules.books.constants import MAX_BOOKS_PER_USER
 from app.modules.books.exceptions import (
+    BookCoverNotFoundError,
     BookLimitReachedError,
     BookNotFoundError,
     DemoBookReadOnlyError,
@@ -56,6 +57,7 @@ def to_response(book: Book, paragraph_position: int, last_read_at: datetime | No
         chapter_count=book.chapter_count,
         paragraph_count=book.paragraph_count,
         word_count=book.word_count,
+        has_cover=book.has_cover,
         is_demo=book.owner_user_id is None,
         paragraph_position=paragraph_position,
         progress_percent=progress_percent(paragraph_position, book.paragraph_count),
@@ -121,6 +123,13 @@ class BookService:
     async def get_book(self, user_id: UUID, book_id: UUID) -> BookResponse:
         book = await self._require_visible(user_id, book_id)
         return await self._with_progress(user_id, book)
+
+    async def get_cover(self, user_id: UUID, book_id: UUID) -> bytes:
+        book = await self._require_visible(user_id, book_id)
+        cover = await self._repository.get_cover(book.id) if book.has_cover else None
+        if cover is None:
+            raise BookCoverNotFoundError(book_id)
+        return cover
 
     async def _with_progress(self, user_id: UUID, book: Book) -> BookResponse:
         states = await self._repository.reading_states(user_id, [book.id])

@@ -15,7 +15,7 @@ export function ContinueReadingCard({ book, onContinue }: Props) {
     <Card tone="accent">
       <View style={styles.content}>
         <View style={styles.book}>
-          <BookCover title={book.title} />
+          <BookCover title={book.title} coverOf={book} />
           <View style={styles.details}>
             <AppText variant="caption" tone="primary">
               ПРОДОЛЖИТЬ

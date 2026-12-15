@@ -1,3 +1,7 @@
+export const bookCoverKeys = {
+  detail: (bookId: string) => ['book-covers', bookId] as const,
+};
+
 export const bookKeys = {
   all: () => ['books'] as const,
   list: () => ['books', 'list'] as const,

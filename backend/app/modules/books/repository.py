@@ -6,7 +6,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.books.enums import BookStatus
-from app.modules.books.models import Book, BookUpload, ReadingProgress
+from app.modules.books.models import Book, BookCover, BookUpload, ReadingProgress
 
 
 def visible_to(user_id: UUID) -> ColumnElement[bool]:
@@ -87,6 +87,11 @@ class BookRepository:
             ).where(ReadingProgress.user_id == user_id, ReadingProgress.book_id.in_(book_ids))
         )
         return {book_id: (position, read_at) for book_id, position, read_at in rows.all()}
+
+    async def get_cover(self, book_id: UUID) -> bytes | None:
+        return await self._session.scalar(
+            select(BookCover.content).where(BookCover.book_id == book_id)
+        )
 
     def add(self, book: Book, upload: BookUpload) -> None:
         self._session.add(book)

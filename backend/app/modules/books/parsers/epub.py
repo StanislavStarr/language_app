@@ -159,6 +159,22 @@ def add_document(
             chapters.append(ParsedChapter(title, chapter.paragraphs))
 
 
+def read_cover(reader: ArchiveReader, package: Package) -> bytes | None:
+    item = package.manifest.get(package.cover_id or "")
+    path = resolve_path(package.base, item.href) if item else None
+    if path is None:
+        return None
+    try:
+        return reader.read(path)
+    except BookParseError:
+        return None
+
+
+def epub_cover(content: bytes) -> bytes | None:
+    reader = ArchiveReader(content)
+    return read_cover(reader, read_package(reader))
+
+
 def parse_epub(content: bytes) -> ParsedBook:
     reader = ArchiveReader(content)
     package = read_package(reader)
@@ -168,4 +184,4 @@ def parse_epub(content: bytes) -> ParsedBook:
     for (toc_title, _), blocks in zip(documents, trimmed, strict=True):
         title = usable_toc_title(toc_title)
         add_document(chapters, chapters_from_blocks(blocks, title), title)
-    return ParsedBook(package.title, package.author, tuple(chapters))
+    return ParsedBook(package.title, package.author, tuple(chapters), read_cover(reader, package))

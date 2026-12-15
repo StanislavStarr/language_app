@@ -37,6 +37,14 @@ class BookNotFoundError(AppError):
         super().__init__("Book not found", {"book_id": str(book_id)})
 
 
+class BookCoverNotFoundError(AppError):
+    code = "book_cover_not_found"
+    status_code = status.HTTP_404_NOT_FOUND
+
+    def __init__(self, book_id: UUID) -> None:
+        super().__init__("The book has no cover", {"book_id": str(book_id)})
+
+
 class DemoBookReadOnlyError(AppError):
     code = "demo_book_read_only"
     status_code = status.HTTP_403_FORBIDDEN

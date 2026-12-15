@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from app.modules.books.parsers.constants import (
     MAX_FRONT_MATTER_PARAGRAPHS,
     MAX_PARAGRAPHS_PER_CHAPTER,
@@ -20,7 +22,7 @@ def is_boilerplate_chapter(chapter: ParsedChapter, book_title: str | None) -> bo
 
 def drop_boilerplate(book: ParsedBook) -> ParsedBook:
     kept = tuple(c for c in book.chapters if not is_boilerplate_chapter(c, book.title))
-    return ParsedBook(book.title, book.author, kept or book.chapters)
+    return replace(book, chapters=kept or book.chapters)
 
 
 def split_oversized(chapter: ParsedChapter) -> list[ParsedChapter]:
@@ -39,4 +41,4 @@ def split_oversized(chapter: ParsedChapter) -> list[ParsedChapter]:
 
 def limit_chapter_size(book: ParsedBook) -> ParsedBook:
     chapters = tuple(part for chapter in book.chapters for part in split_oversized(chapter))
-    return ParsedBook(book.title, book.author, chapters)
+    return replace(book, chapters=chapters)
