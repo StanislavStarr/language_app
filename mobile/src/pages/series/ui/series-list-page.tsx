@@ -37,7 +37,7 @@ export function SeriesListPage() {
   );
   if (series.length === 0) {
     return (
-      <Screen>
+      <Screen belowHeader>
         <EmptyState
           title="Серий пока нет"
           description="Объедини книги в серию, чтобы читать историю по порядку."
@@ -47,7 +47,7 @@ export function SeriesListPage() {
     );
   }
   return (
-    <Screen scrollable>
+    <Screen belowHeader scrollable>
       <AppText variant="heading">Твои серии</AppText>
       {series.map((item) => (
         <SeriesCard

@@ -97,6 +97,7 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
 
   return (
     <Screen
+      belowHeader
       scrollable
       footer={
         <Button

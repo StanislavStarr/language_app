@@ -3,7 +3,7 @@ import { Screen } from '@/shared/ui';
 
 export function ReaderSettingsPage() {
   return (
-    <Screen scrollable>
+    <Screen belowHeader scrollable>
       <ReaderSettingsForm />
     </Screen>
   );

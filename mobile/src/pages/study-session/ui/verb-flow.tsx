@@ -62,7 +62,7 @@ export function VerbFlow({ session }: Props) {
 
   return (
     <CompletionGate session={session} finished={state.finished}>
-      <Screen>
+      <Screen belowHeader>
         <StudyMenu sessionId={session.id} />
         <StepHeader left={header.left} value={header.value} accessibilityLabel={header.left} />
         <VerbStage state={state} dispatch={dispatch} />

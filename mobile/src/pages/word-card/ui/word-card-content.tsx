@@ -34,7 +34,11 @@ export function WordCardContent({ item }: Props) {
   const definition = item.content?.definition ?? item.meaning.gloss;
 
   return (
-    <Screen scrollable footer={<StudyStartButton itemId={item.id} label="Учить слово" />}>
+    <Screen
+      belowHeader
+      scrollable
+      footer={<StudyStartButton itemId={item.id} label="Учить слово" />}
+    >
       <Stack.Screen options={{ headerRight: () => <WordMenu item={item} /> }} />
       <AppText variant="heading">{item.lexeme.text}</AppText>
       <AppText variant="caption" tone="muted">

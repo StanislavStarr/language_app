@@ -15,7 +15,7 @@ export function AboutPage() {
   const version = Constants.expoConfig?.version;
 
   return (
-    <Screen scrollable>
+    <Screen belowHeader scrollable>
       <AppText variant="heading">Language Reader</AppText>
       {version ? <AppText variant="caption" tone="muted">{`Версия ${version}`}</AppText> : null}
       <AppText tone="muted">

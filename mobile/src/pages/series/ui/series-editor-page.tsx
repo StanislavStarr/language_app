@@ -67,6 +67,7 @@ function SeriesEditorContent({ seriesId, edited, books, candidates, onDone }: Co
 
   return (
     <Screen
+      belowHeader
       scrollable
       scroller={scroller}
       footer={

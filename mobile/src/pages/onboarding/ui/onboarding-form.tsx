@@ -58,6 +58,7 @@ export function OnboardingForm({ user }: Props) {
   if (step === 'welcome') {
     return (
       <Screen
+        belowHeader
         scrollable
         footer={
           <Button
@@ -98,6 +99,7 @@ export function OnboardingForm({ user }: Props) {
 
   return (
     <Screen
+      belowHeader
       scrollable
       footer={
         <>

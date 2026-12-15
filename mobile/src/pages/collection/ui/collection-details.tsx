@@ -50,6 +50,7 @@ export function CollectionDetails({ collectionId }: Props) {
   }
   return (
     <Screen
+      belowHeader
       footer={
         <View style={styles.footer}>
           {collection.item_count > 0 ? (

@@ -136,6 +136,7 @@ export function BookQaPage({ bookId }: Props) {
   if (history.data.length === 0 && pendingQuestion === null) {
     return (
       <Screen
+        belowHeader
         scrollable
         footer={
           <Button
@@ -174,7 +175,7 @@ export function BookQaPage({ bookId }: Props) {
   }
 
   return (
-    <Screen>
+    <Screen belowHeader>
       <View ref={attachFrame} onLayout={handleLayout} style={styles.frame}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}

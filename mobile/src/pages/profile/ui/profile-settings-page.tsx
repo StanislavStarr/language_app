@@ -15,7 +15,7 @@ function SettingsForm({ user }: Props) {
   const { mutate, isPending, error } = useUpdateProfile();
 
   return (
-    <Screen scrollable>
+    <Screen belowHeader scrollable>
       <Card>
         <AppText variant="button">Родной язык</AppText>
         <AppText variant="caption" tone="muted">

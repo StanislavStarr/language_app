@@ -35,6 +35,7 @@ export function NewCollectionPage() {
 
   return (
     <Screen
+      belowHeader
       scrollable
       footer={<Button label="Создать тему" loading={create.isPending} onPress={submit} />}
     >

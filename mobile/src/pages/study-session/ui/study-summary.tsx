@@ -57,6 +57,7 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
 
   return (
     <Screen
+      belowHeader
       scrollable
       footer={
         <View style={styles.footer}>

@@ -29,7 +29,7 @@ export function VerbCardPage({ verbId }: Props) {
     return <EmptyState title="Глагол не найден" description="Вернитесь к списку глаголов." />;
   }
   return (
-    <Screen scrollable insideTabs>
+    <Screen scrollable belowHeader>
       <VerbForms verb={verb} />
     </Screen>
   );

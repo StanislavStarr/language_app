@@ -66,6 +66,7 @@ export function AddWordPage() {
   if (step === 'form') {
     return (
       <Screen
+        belowHeader
         scrollable
         footer={<Button label="Найти значения" onPress={submit} loading={lookup.isPending} />}
       >
@@ -81,7 +82,7 @@ export function AddWordPage() {
   }
   if (lookup.isPending) {
     return (
-      <Screen>
+      <Screen belowHeader>
         <QuerySummary text={values.text} />
         <LoadingState label="Ищем значения…" />
       </Screen>
@@ -89,7 +90,10 @@ export function AddWordPage() {
   }
   if (lookup.error) {
     return (
-      <Screen footer={<Button label="Изменить запрос" variant="secondary" onPress={edit} />}>
+      <Screen
+        belowHeader
+        footer={<Button label="Изменить запрос" variant="secondary" onPress={edit} />}
+      >
         <QuerySummary text={values.text} />
         <FormError message={getErrorMessage(lookup.error)} />
       </Screen>
@@ -97,7 +101,7 @@ export function AddWordPage() {
   }
   if (lookup.data && target?.kind === 'manual') {
     return (
-      <Screen>
+      <Screen belowHeader>
         <QuerySummary text={values.text} />
         <LookupResult
           lookup={lookup.data}

@@ -60,6 +60,7 @@ function WordNotesContent({ item }: ContentProps) {
 
   return (
     <Screen
+      belowHeader
       scrollable
       footer={<Button label="Сохранить" loading={save.isPending} onPress={submit} />}
     >

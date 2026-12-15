@@ -42,7 +42,7 @@ export function VocabularyFlow({ session }: Props) {
 
   return (
     <CompletionGate session={session} finished={state.finished}>
-      <Screen>
+      <Screen belowHeader>
         <StudyMenu sessionId={session.id} />
         <StepHeader
           left={header.left}
