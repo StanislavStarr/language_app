@@ -68,11 +68,8 @@ export function ReaderSettingsForm() {
   const resetSettings = useReaderSettingsStore((state) => state.resetSettings);
 
   return (
-    <>
+    <View style={styles.formGap}>
       <AppText variant="heading">Комфортно твоим глазам</AppText>
-      <AppText variant="caption" tone="muted">
-        Настройки применяются только к чтению.
-      </AppText>
       <SliderCard
         title={`Размер шрифта · ${String(fontSize)}`}
         minLabel={`A · ${String(MIN_FONT_SIZE)}`}
@@ -143,11 +140,8 @@ export function ReaderSettingsForm() {
         </View>
         <ReaderTint warmth={warmth} />
       </View>
-      <AppText variant="caption" tone="muted">
-        Изменения применяются сразу.
-      </AppText>
       <Button label="Вернуть стандартные" variant="secondary" onPress={resetSettings} />
-    </>
+    </View>
   );
 }
 
@@ -157,4 +151,5 @@ const styles = StyleSheet.create({
   bounds: { flexDirection: 'row', justifyContent: 'space-between' },
   preview: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   previewContent: { padding: SPACING.md, gap: SPACING.sm },
+  formGap: { gap: SPACING.sm }
 });

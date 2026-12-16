@@ -1,7 +1,14 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/entities/book';
-import { AppText, BORDER_WIDTH, Button, SPACING, useTheme } from '@/shared/ui';
+import {
+  AppText,
+  BORDER_WIDTH,
+  Button,
+  SPACING,
+  useSheetBottomPadding,
+  useTheme,
+} from '@/shared/ui';
 
 import type { EditorBook } from './volume-row';
 
@@ -15,6 +22,7 @@ type Props = {
 
 export function AddBookSheet({ books, onPick, onClose }: Props) {
   const { colors, radii, spacing } = useTheme();
+  const bottomPadding = useSheetBottomPadding(spacing.s20);
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -28,6 +36,7 @@ export function AddBookSheet({ books, onPick, onClose }: Props) {
               borderTopLeftRadius: radii.r24,
               borderTopRightRadius: radii.r24,
               padding: spacing.s20,
+              paddingBottom: bottomPadding,
               gap: spacing.md,
             },
           ]}

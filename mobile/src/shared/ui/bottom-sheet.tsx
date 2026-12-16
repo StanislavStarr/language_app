@@ -13,6 +13,7 @@ import {
 import { shouldDismissSheet, useReduceMotion } from '@/shared/lib';
 
 import { useTheme } from './theme';
+import { useSheetBottomPadding } from './use-sheet-bottom-padding';
 
 const GRABBER_WIDTH = 40;
 const GRABBER_HEIGHT = 4;
@@ -31,6 +32,7 @@ export function BottomSheet({ onClose, children }: Props) {
   const { colors, radii, spacing } = useTheme();
   const reduceMotion = useReduceMotion();
   const [offset] = useState(() => new Animated.Value(0));
+  const bottomPadding = useSheetBottomPadding(spacing.md);
 
   const responder = useMemo(
     () =>
@@ -80,7 +82,7 @@ export function BottomSheet({ onClose, children }: Props) {
               borderTopLeftRadius: radii.r24,
               borderTopRightRadius: radii.r24,
               paddingHorizontal: spacing.md,
-              paddingBottom: spacing.md,
+              paddingBottom: bottomPadding,
               transform: [{ translateY: offset }],
             },
           ]}

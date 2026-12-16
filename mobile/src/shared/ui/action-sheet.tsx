@@ -2,6 +2,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from './button';
 import { useTheme } from './theme';
+import { useSheetBottomPadding } from './use-sheet-bottom-padding';
 
 export type SheetAction = {
   label: string;
@@ -16,6 +17,7 @@ type Props = {
 
 export function ActionSheet({ actions, onClose }: Props) {
   const { colors, radii, spacing } = useTheme();
+  const bottomPadding = useSheetBottomPadding(spacing.s20);
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -35,6 +37,7 @@ export function ActionSheet({ actions, onClose }: Props) {
               borderTopLeftRadius: radii.r24,
               borderTopRightRadius: radii.r24,
               padding: spacing.s20,
+              paddingBottom: bottomPadding,
               gap: spacing.sm,
             },
           ]}

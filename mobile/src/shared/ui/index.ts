@@ -48,3 +48,4 @@ export {
 } from './theme';
 export type { Scroller, ViewportEdges } from './use-scroller';
 export { useScroller } from './use-scroller';
+export { useSheetBottomPadding } from './use-sheet-bottom-padding';

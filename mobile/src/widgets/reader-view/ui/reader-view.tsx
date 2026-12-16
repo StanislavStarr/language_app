@@ -120,7 +120,7 @@ export function ReaderView({
     readingPercent(restore.position ?? 0, paragraphCount),
   );
   const { typography } = useTheme();
-  const palette = readerPalette(theme);
+  const palette = useMemo(() => readerPalette(theme, warmth), [theme, warmth]);
   const insets = useSafeAreaInsets();
   const contentStyle = useMemo(
     () => ({
@@ -331,14 +331,6 @@ export function ReaderView({
           />
         )}
         <View style={frameStyle}>
-          <ReaderPanel
-            edge="top"
-            offset={insets.top}
-            visible={panelsVisible}
-            backgroundColor={palette.panelBackground}
-          >
-            <ReaderHeader title={bookTitle} percent={percent} palette={palette} onBack={onBack} />
-          </ReaderPanel>
           <FlashList
             key={`${String(chapter.chapter_index)}:${String(restore.token)}`}
             data={chapter.paragraphs}
@@ -357,19 +349,6 @@ export function ReaderView({
             ListFooterComponent={footer}
             contentContainerStyle={contentStyle}
           />
-          <ReaderPanel
-            edge="bottom"
-            offset={insets.bottom}
-            visible={panelsVisible}
-            backgroundColor={palette.panelBackground}
-          >
-            <ReaderToolbar
-              palette={palette}
-              onOpenNavigation={openNavigation}
-              onOpenSettings={onOpenSettings}
-              onAsk={onAsk}
-            />
-          </ReaderPanel>
         </View>
         {onReturn === undefined ? null : (
           <ReturnPill
@@ -387,6 +366,27 @@ export function ReaderView({
           />
         )}
         <ReaderTint warmth={warmth} />
+        <ReaderPanel
+          edge="top"
+          offset={insets.top}
+          visible={panelsVisible}
+          backgroundColor={palette.panelBackground}
+        >
+          <ReaderHeader title={bookTitle} percent={percent} palette={palette} onBack={onBack} />
+        </ReaderPanel>
+        <ReaderPanel
+          edge="bottom"
+          offset={insets.bottom}
+          visible={panelsVisible}
+          backgroundColor={palette.panelBackground}
+        >
+          <ReaderToolbar
+            palette={palette}
+            onOpenNavigation={openNavigation}
+            onOpenSettings={onOpenSettings}
+            onAsk={onAsk}
+          />
+        </ReaderPanel>
       </View>
       {navigationOpen ? (
         <NavigationSheet

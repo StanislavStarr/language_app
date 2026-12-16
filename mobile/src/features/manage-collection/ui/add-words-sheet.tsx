@@ -3,7 +3,15 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useVocabularyList, type VocabularyItem } from '@/entities/vocabulary-item';
 import { getErrorMessage } from '@/shared/api';
-import { AppText, BORDER_WIDTH, Button, FormError, SPACING, useTheme } from '@/shared/ui';
+import {
+  AppText,
+  BORDER_WIDTH,
+  Button,
+  FormError,
+  SPACING,
+  useSheetBottomPadding,
+  useTheme,
+} from '@/shared/ui';
 
 import { useAddWordsToCollection } from '../api/use-add-words-to-collection';
 
@@ -20,6 +28,7 @@ function isInCollection(item: VocabularyItem, collectionId: string): boolean {
 
 export function AddWordsSheet({ collectionId, onClose }: Props) {
   const { colors, radii, spacing } = useTheme();
+  const bottomPadding = useSheetBottomPadding(spacing.s20);
   const list = useVocabularyList({});
   const add = useAddWordsToCollection();
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -45,6 +54,7 @@ export function AddWordsSheet({ collectionId, onClose }: Props) {
               borderTopLeftRadius: radii.r24,
               borderTopRightRadius: radii.r24,
               padding: spacing.s20,
+              paddingBottom: bottomPadding,
               gap: spacing.md,
             },
           ]}

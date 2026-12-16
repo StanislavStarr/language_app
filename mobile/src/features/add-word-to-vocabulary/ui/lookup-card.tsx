@@ -52,7 +52,6 @@ export function LookupCard({
   collectionIds,
   collectionPicker,
   onCollectionCreated,
-  sourceLabel,
   onAdded,
   onCardOpened,
 }: Props) {
@@ -153,11 +152,6 @@ export function LookupCard({
           addSelected();
         }}
       />
-      {sourceLabel ? (
-        <AppText variant="caption" tone="muted">
-          {`Из ${sourceLabel}`}
-        </AppText>
-      ) : null}
     </View>
   );
 }
