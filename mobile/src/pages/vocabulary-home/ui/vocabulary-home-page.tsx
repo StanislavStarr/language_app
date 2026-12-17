@@ -60,10 +60,37 @@ export function VocabularyHomePage() {
   const pendingDelete = loaded.filter((item) => hiddenIds.includes(item.id)).length;
   const total = Math.max(0, count.data.total - pendingDelete);
 
-  if (total === 0 && visibleCollections.length === 0) {
+  const empty = total === 0;
+  const chips = (
+    <View style={styles.chips}>
+      <Chip
+        label={`Все · ${String(total)}`}
+        selected={view === 'all'}
+        onPress={() => {
+          setView('all');
+        }}
+      />
+      <Chip
+        label="Темы"
+        selected={view === 'themes'}
+        onPress={() => {
+          setView('themes');
+        }}
+      />
+      <Chip
+        label="Глаголы"
+        onPress={() => {
+          router.push('/irregular-verbs');
+        }}
+      />
+    </View>
+  );
+
+  if (empty && view === 'all') {
     return (
       <Screen insideTabs>
         <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
+        {chips}
         {EMPTY_WORDS}
         <Button
           label="Добавить слово"
@@ -77,29 +104,8 @@ export function VocabularyHomePage() {
   const header = (
     <>
       <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
-      <StudyHeroCard wordCount={total} />
-      <View style={styles.chips}>
-        <Chip
-          label={`Все · ${String(total)}`}
-          selected={view === 'all'}
-          onPress={() => {
-            setView('all');
-          }}
-        />
-        <Chip
-          label="Темы"
-          selected={view === 'themes'}
-          onPress={() => {
-            setView('themes');
-          }}
-        />
-        <Chip
-          label="Глаголы"
-          onPress={() => {
-            router.push('/irregular-verbs');
-          }}
-        />
-      </View>
+      {empty ? null : <StudyHeroCard wordCount={total} />}
+      {chips}
       <View style={styles.section}>
         <AppText variant="title">{view === 'all' ? 'Недавно добавлены' : 'Темы'}</AppText>
         {view === 'all' ? (

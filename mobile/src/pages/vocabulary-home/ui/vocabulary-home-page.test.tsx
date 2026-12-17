@@ -93,6 +93,20 @@ describe('VocabularyHomePage', () => {
     expect(mockPush).toHaveBeenCalledWith('/add-word');
   });
 
+  it('keeps the irregular verbs and themes reachable while the vocabulary is empty', async () => {
+    install({}, []);
+    await renderHome();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Глаголы' }));
+    expect(mockPush).toHaveBeenCalledWith('/irregular-verbs');
+
+    await openThemes();
+    expect(
+      await screen.findByText('Тем пока нет. Создайте первую, чтобы группировать слова.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Из книги — в память')).not.toBeOnTheScreen();
+  });
+
   it('opens the irregular verbs with the chip', async () => {
     install();
     await renderHome();
