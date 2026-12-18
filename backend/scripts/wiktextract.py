@@ -16,6 +16,7 @@ JUNK_FORMS = frozenset({"no-table-tags"})
 PARTICLES = frozenset(
     {"up", "down", "out", "off", "on", "in", "over", "away", "back", "around", "through", "along"}
 )
+PHRASAL_VERB_CATEGORY = "English phrasal verbs"
 PHRASE_POS = frozenset({"phrase", "proverb", "prep_phrase", "adv_phrase", "intj", "contraction"})
 US_IPA_TAGS = frozenset({"US", "General-American"})
 TOKEN_PATTERN = re.compile(r"[a-z0-9']+")
@@ -64,6 +65,7 @@ class Entry(WiktextractModel):
     forms: list[Form] = Field(default_factory=list)
     sounds: list[Sound] = Field(default_factory=list)
     translations: list[Translation] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
 
 
 def tokens(text: str) -> list[str]:
@@ -98,7 +100,9 @@ def lemma_senses(entry: Entry) -> list[Sense]:
 def phrase_kind(entry: Entry) -> PhraseKind:
     parts = entry.word.lower().split()
     is_idiomatic = any("idiomatic" in sense.tags for sense in entry.senses)
-    if entry.pos == "verb" and parts[-1] in PARTICLES:
+    if entry.pos == "verb" and (
+        PHRASAL_VERB_CATEGORY in entry.categories or parts[-1] in PARTICLES
+    ):
         return "phrasal_verb"
     if is_idiomatic:
         return "idiom"

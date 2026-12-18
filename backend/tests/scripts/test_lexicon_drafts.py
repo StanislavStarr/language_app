@@ -339,3 +339,40 @@ def test_phrases_outside_the_frequency_limit_are_skipped() -> None:
 )
 def test_part_of_speech_mapping(pos: str, expected: PartOfSpeech) -> None:
     assert to_part_of_speech(pos) == expected
+
+
+def phrase_lines() -> list[str]:
+    return [
+        line("look", "verb", senses=senses("To see.")),
+        line("for", "prep", senses=senses("Intended to.")),
+        line("care", "noun", senses=senses("Attention.")),
+        line("of", "prep", senses=senses("Belonging to.")),
+        line("take", "verb", senses=senses("To grab.")),
+        line(
+            "look for",
+            "verb",
+            senses=senses("To search."),
+            categories=["English phrasal verbs", 'English phrasal verbs formed with "for"'],
+        ),
+        line("take care of", "verb", senses=senses("To look after.")),
+        line("take it easy", "verb", senses=senses("To relax.")),
+    ]
+
+
+def phrase_keys(required: frozenset[str]) -> set[str]:
+    collector = collect_lexemes(phrase_lines(), build_ranks(60_000), PHRASE_TOP_N, required)
+    return {
+        draft.normalized_text for draft in build_drafts(collector) if draft.lexeme_type == "phrase"
+    }
+
+
+def test_a_phrasal_verb_with_a_preposition_is_imported_by_its_category() -> None:
+    assert "look for" in phrase_keys(frozenset())
+    assert "take care of" not in phrase_keys(frozenset())
+
+
+def test_a_required_phrase_is_imported_without_a_category() -> None:
+    keys = phrase_keys(frozenset({"take care of"}))
+
+    assert {"look for", "take care of"} <= keys
+    assert "take it easy" not in keys

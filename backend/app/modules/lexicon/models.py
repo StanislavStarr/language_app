@@ -148,6 +148,20 @@ class SenseSelection(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class PhrasalVerb(Base):
+    __tablename__ = "phrasal_verb"
+    __table_args__ = (CheckConstraint("frequency_rank > 0", name="frequency_rank_positive"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    lexeme_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("lexeme.id", ondelete="CASCADE"), unique=True
+    )
+    base_verb: Mapped[str]
+    particle: Mapped[str]
+    frequency_rank: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class IrregularVerb(Base):
     __tablename__ = "irregular_verb"
 

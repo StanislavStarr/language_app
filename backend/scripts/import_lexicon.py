@@ -9,9 +9,11 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.core.database import create_engine, create_session_factory
 from app.modules.languages.repository import LanguageRepository
+from app.modules.lexicon.phrasal_import import PhrasalVerbDataError, read_entries
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from scripts.import_phrasal_verbs import DEFAULT_SOURCE as DEFAULT_PHRASAL_VERBS
 from scripts.lexicon_collector import collect_lexemes
 from scripts.lexicon_drafts import LexemeDraft, build_drafts
 from scripts.lexicon_loader import LexiconBatchLoader, LoadCounts
@@ -33,6 +35,7 @@ class Options:
     phrase_top_n: int
     batch_size: int
     dry_run: bool
+    phrasal_verbs: Path
 
 
 def with_progress(lines: Iterable[str]) -> Iterator[str]:
@@ -57,9 +60,15 @@ def parse_options(arguments: Sequence[str] | None = None) -> Options:
     parser.add_argument("--phrase-top-n", type=positive_integer, default=DEFAULT_PHRASE_TOP_N)
     parser.add_argument("--batch-size", type=positive_integer, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--phrasal-verbs", type=Path, default=DEFAULT_PHRASAL_VERBS)
     parsed = parser.parse_args(arguments)
     return Options(
-        parsed.source, parsed.top_n, parsed.phrase_top_n, parsed.batch_size, parsed.dry_run
+        parsed.source,
+        parsed.top_n,
+        parsed.phrase_top_n,
+        parsed.batch_size,
+        parsed.dry_run,
+        parsed.phrasal_verbs,
     )
 
 
@@ -128,8 +137,12 @@ async def load_all(
 
 async def run(options: Options) -> list[str]:
     ranks = build_ranks(options.top_n)
+    required_phrases = frozenset(entry.expression for entry in read_entries(options.phrasal_verbs))
     collector = collect_lexemes(
-        with_progress(read_lines(options.source, None)), ranks, options.phrase_top_n
+        with_progress(read_lines(options.source, None)),
+        ranks,
+        options.phrase_top_n,
+        required_phrases,
     )
     drafts = list(build_drafts(collector))
     report = describe_drafts(drafts)
@@ -149,7 +162,12 @@ async def run(options: Options) -> list[str]:
 
 
 def main() -> None:
-    for line in asyncio.run(run(parse_options())):
+    try:
+        report = asyncio.run(run(parse_options()))
+    except PhrasalVerbDataError as error:
+        sys.stderr.write(f"{error}\n")
+        raise SystemExit(2) from error
+    for line in report:
         sys.stdout.write(f"{line}\n")
 
 

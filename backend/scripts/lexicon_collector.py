@@ -28,6 +28,7 @@ class LexemeSource:
 class DraftCollector:
     ranks: dict[str, int]
     phrase_top_n: int
+    required_phrases: frozenset[str] = frozenset()
     sources: dict[str, LexemeSource] = field(default_factory=dict)
     inflections: dict[str, list[tuple[set[str], set[str]]]] = field(default_factory=dict)
     invalid_lines: int = 0
@@ -62,15 +63,14 @@ def add_word(collector: DraftCollector, entry: Entry) -> None:
 
 
 def add_phrase(collector: DraftCollector, entry: Entry) -> None:
+    key = normalize_text(entry.word)
     max_rank = phrase_max_rank(entry.word, collector.ranks)
-    is_importable = (
+    is_frequent_phrase = (
         phrase_kind(entry) != "other"
         and max_rank is not None
         and max_rank <= collector.phrase_top_n
-        and bool(lemma_senses(entry))
     )
-    if is_importable:
-        key = normalize_text(entry.word)
+    if (is_frequent_phrase or key in collector.required_phrases) and lemma_senses(entry):
         collector.sources.setdefault(key, LexemeSource(LexemeType.PHRASE, None)).entries.append(
             entry
         )
@@ -86,9 +86,14 @@ def add_entry(collector: DraftCollector, entry: Entry) -> None:
 
 
 def collect_lexemes(
-    lines: Iterable[str], ranks: dict[str, int], phrase_top_n: int
+    lines: Iterable[str],
+    ranks: dict[str, int],
+    phrase_top_n: int,
+    required_phrases: frozenset[str] = frozenset(),
 ) -> DraftCollector:
-    collector = DraftCollector(ranks=ranks, phrase_top_n=phrase_top_n)
+    collector = DraftCollector(
+        ranks=ranks, phrase_top_n=phrase_top_n, required_phrases=required_phrases
+    )
     for line in lines:
         if ENGLISH_MARKER not in line:
             continue

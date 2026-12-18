@@ -1,0 +1,866 @@
+[
+  {
+    "base": "arise",
+    "past_simple": "arose",
+    "past_participle": "arisen",
+    "translation": "возникать"
+  },
+  {
+    "base": "awake",
+    "past_simple": "awoke",
+    "past_participle": "awoken",
+    "translation": "просыпаться"
+  },
+  {
+    "base": "be",
+    "past_simple": "was / were",
+    "past_participle": "been",
+    "translation": "быть"
+  },
+  {
+    "base": "bear",
+    "past_simple": "bore",
+    "past_participle": "borne / born",
+    "translation": "нести, рожать"
+  },
+  {
+    "base": "beat",
+    "past_simple": "beat",
+    "past_participle": "beaten",
+    "translation": "бить"
+  },
+  {
+    "base": "become",
+    "past_simple": "became",
+    "past_participle": "become",
+    "translation": "становиться"
+  },
+  {
+    "base": "begin",
+    "past_simple": "began",
+    "past_participle": "begun",
+    "translation": "начинать"
+  },
+  {
+    "base": "bend",
+    "past_simple": "bent",
+    "past_participle": "bent",
+    "translation": "гнуть"
+  },
+  {
+    "base": "bet",
+    "past_simple": "bet",
+    "past_participle": "bet",
+    "translation": "держать пари"
+  },
+  {
+    "base": "bid",
+    "past_simple": "bid",
+    "past_participle": "bid",
+    "translation": "предлагать цену"
+  },
+  {
+    "base": "bind",
+    "past_simple": "bound",
+    "past_participle": "bound",
+    "translation": "связывать"
+  },
+  {
+    "base": "bite",
+    "past_simple": "bit",
+    "past_participle": "bitten",
+    "translation": "кусать"
+  },
+  {
+    "base": "bleed",
+    "past_simple": "bled",
+    "past_participle": "bled",
+    "translation": "кровоточить"
+  },
+  {
+    "base": "blow",
+    "past_simple": "blew",
+    "past_participle": "blown",
+    "translation": "дуть"
+  },
+  {
+    "base": "break",
+    "past_simple": "broke",
+    "past_participle": "broken",
+    "translation": "ломать"
+  },
+  {
+    "base": "bring",
+    "past_simple": "brought",
+    "past_participle": "brought",
+    "translation": "приносить"
+  },
+  {
+    "base": "broadcast",
+    "past_simple": "broadcast",
+    "past_participle": "broadcast",
+    "translation": "транслировать"
+  },
+  {
+    "base": "build",
+    "past_simple": "built",
+    "past_participle": "built",
+    "translation": "строить"
+  },
+  {
+    "base": "burn",
+    "past_simple": "burnt / burned",
+    "past_participle": "burnt / burned",
+    "translation": "гореть"
+  },
+  {
+    "base": "burst",
+    "past_simple": "burst",
+    "past_participle": "burst",
+    "translation": "лопаться"
+  },
+  {
+    "base": "buy",
+    "past_simple": "bought",
+    "past_participle": "bought",
+    "translation": "покупать"
+  },
+  {
+    "base": "cast",
+    "past_simple": "cast",
+    "past_participle": "cast",
+    "translation": "отбрасывать, отливать"
+  },
+  {
+    "base": "catch",
+    "past_simple": "caught",
+    "past_participle": "caught",
+    "translation": "ловить"
+  },
+  {
+    "base": "choose",
+    "past_simple": "chose",
+    "past_participle": "chosen",
+    "translation": "выбирать"
+  },
+  {
+    "base": "cling",
+    "past_simple": "clung",
+    "past_participle": "clung",
+    "translation": "цепляться"
+  },
+  {
+    "base": "come",
+    "past_simple": "came",
+    "past_participle": "come",
+    "translation": "приходить"
+  },
+  {
+    "base": "cost",
+    "past_simple": "cost",
+    "past_participle": "cost",
+    "translation": "стоить"
+  },
+  {
+    "base": "creep",
+    "past_simple": "crept",
+    "past_participle": "crept",
+    "translation": "ползти"
+  },
+  {
+    "base": "cut",
+    "past_simple": "cut",
+    "past_participle": "cut",
+    "translation": "резать"
+  },
+  {
+    "base": "deal",
+    "past_simple": "dealt",
+    "past_participle": "dealt",
+    "translation": "иметь дело"
+  },
+  {
+    "base": "dig",
+    "past_simple": "dug",
+    "past_participle": "dug",
+    "translation": "копать"
+  },
+  {
+    "base": "do",
+    "past_simple": "did",
+    "past_participle": "done",
+    "translation": "выполнять, делать"
+  },
+  {
+    "base": "draw",
+    "past_simple": "drew",
+    "past_participle": "drawn",
+    "translation": "рисовать"
+  },
+  {
+    "base": "dream",
+    "past_simple": "dreamt / dreamed",
+    "past_participle": "dreamt / dreamed",
+    "translation": "мечтать"
+  },
+  {
+    "base": "drink",
+    "past_simple": "drank",
+    "past_participle": "drunk",
+    "translation": "пить"
+  },
+  {
+    "base": "drive",
+    "past_simple": "drove",
+    "past_participle": "driven",
+    "translation": "водить"
+  },
+  {
+    "base": "eat",
+    "past_simple": "ate",
+    "past_participle": "eaten",
+    "translation": "есть"
+  },
+  {
+    "base": "fall",
+    "past_simple": "fell",
+    "past_participle": "fallen",
+    "translation": "падать"
+  },
+  {
+    "base": "feed",
+    "past_simple": "fed",
+    "past_participle": "fed",
+    "translation": "кормить"
+  },
+  {
+    "base": "feel",
+    "past_simple": "felt",
+    "past_participle": "felt",
+    "translation": "чувствовать"
+  },
+  {
+    "base": "fight",
+    "past_simple": "fought",
+    "past_participle": "fought",
+    "translation": "сражаться"
+  },
+  {
+    "base": "find",
+    "past_simple": "found",
+    "past_participle": "found",
+    "translation": "находить"
+  },
+  {
+    "base": "flee",
+    "past_simple": "fled",
+    "past_participle": "fled",
+    "translation": "убегать"
+  },
+  {
+    "base": "fling",
+    "past_simple": "flung",
+    "past_participle": "flung",
+    "translation": "швырять"
+  },
+  {
+    "base": "fly",
+    "past_simple": "flew",
+    "past_participle": "flown",
+    "translation": "летать"
+  },
+  {
+    "base": "forbid",
+    "past_simple": "forbade",
+    "past_participle": "forbidden",
+    "translation": "запрещать"
+  },
+  {
+    "base": "forget",
+    "past_simple": "forgot",
+    "past_participle": "forgotten",
+    "translation": "забывать"
+  },
+  {
+    "base": "forgive",
+    "past_simple": "forgave",
+    "past_participle": "forgiven",
+    "translation": "прощать"
+  },
+  {
+    "base": "freeze",
+    "past_simple": "froze",
+    "past_participle": "frozen",
+    "translation": "замерзать"
+  },
+  {
+    "base": "get",
+    "past_simple": "got",
+    "past_participle": "got / gotten",
+    "translation": "получать"
+  },
+  {
+    "base": "give",
+    "past_simple": "gave",
+    "past_participle": "given",
+    "translation": "давать"
+  },
+  {
+    "base": "go",
+    "past_simple": "went",
+    "past_participle": "gone",
+    "translation": "идти"
+  },
+  {
+    "base": "grind",
+    "past_simple": "ground",
+    "past_participle": "ground",
+    "translation": "молоть"
+  },
+  {
+    "base": "grow",
+    "past_simple": "grew",
+    "past_participle": "grown",
+    "translation": "расти"
+  },
+  {
+    "base": "hang",
+    "past_simple": "hung",
+    "past_participle": "hung",
+    "translation": "вешать"
+  },
+  {
+    "base": "have",
+    "past_simple": "had",
+    "past_participle": "had",
+    "translation": "иметь"
+  },
+  {
+    "base": "hear",
+    "past_simple": "heard",
+    "past_participle": "heard",
+    "translation": "слышать"
+  },
+  {
+    "base": "hide",
+    "past_simple": "hid",
+    "past_participle": "hidden",
+    "translation": "прятать"
+  },
+  {
+    "base": "hit",
+    "past_simple": "hit",
+    "past_participle": "hit",
+    "translation": "ударить"
+  },
+  {
+    "base": "hold",
+    "past_simple": "held",
+    "past_participle": "held",
+    "translation": "держать"
+  },
+  {
+    "base": "hurt",
+    "past_simple": "hurt",
+    "past_participle": "hurt",
+    "translation": "причинять боль"
+  },
+  {
+    "base": "keep",
+    "past_simple": "kept",
+    "past_participle": "kept",
+    "translation": "хранить"
+  },
+  {
+    "base": "kneel",
+    "past_simple": "knelt / kneeled",
+    "past_participle": "knelt / kneeled",
+    "translation": "становиться на колени"
+  },
+  {
+    "base": "know",
+    "past_simple": "knew",
+    "past_participle": "known",
+    "translation": "знать"
+  },
+  {
+    "base": "lay",
+    "past_simple": "laid",
+    "past_participle": "laid",
+    "translation": "положить, укладывать"
+  },
+  {
+    "base": "lead",
+    "past_simple": "led",
+    "past_participle": "led",
+    "translation": "вести"
+  },
+  {
+    "base": "learn",
+    "past_simple": "learnt / learned",
+    "past_participle": "learnt / learned",
+    "translation": "учиться, выучить"
+  },
+  {
+    "base": "leave",
+    "past_simple": "left",
+    "past_participle": "left",
+    "translation": "покидать"
+  },
+  {
+    "base": "lend",
+    "past_simple": "lent",
+    "past_participle": "lent",
+    "translation": "одалживать"
+  },
+  {
+    "base": "let",
+    "past_simple": "let",
+    "past_participle": "let",
+    "translation": "позволять"
+  },
+  {
+    "base": "lie",
+    "past_simple": "lay",
+    "past_participle": "lain",
+    "translation": "лежать"
+  },
+  {
+    "base": "light",
+    "past_simple": "lit",
+    "past_participle": "lit",
+    "translation": "зажигать"
+  },
+  {
+    "base": "lose",
+    "past_simple": "lost",
+    "past_participle": "lost",
+    "translation": "терять"
+  },
+  {
+    "base": "make",
+    "past_simple": "made",
+    "past_participle": "made",
+    "translation": "создавать, изготавливать"
+  },
+  {
+    "base": "mean",
+    "past_simple": "meant",
+    "past_participle": "meant",
+    "translation": "означать"
+  },
+  {
+    "base": "meet",
+    "past_simple": "met",
+    "past_participle": "met",
+    "translation": "встречать"
+  },
+  {
+    "base": "overcome",
+    "past_simple": "overcame",
+    "past_participle": "overcome",
+    "translation": "преодолевать"
+  },
+  {
+    "base": "pay",
+    "past_simple": "paid",
+    "past_participle": "paid",
+    "translation": "платить"
+  },
+  {
+    "base": "put",
+    "past_simple": "put",
+    "past_participle": "put",
+    "translation": "ставить, помещать"
+  },
+  {
+    "base": "quit",
+    "past_simple": "quit",
+    "past_participle": "quit",
+    "translation": "прекращать, увольняться"
+  },
+  {
+    "base": "read",
+    "past_simple": "read",
+    "past_participle": "read",
+    "translation": "читать"
+  },
+  {
+    "base": "ride",
+    "past_simple": "rode",
+    "past_participle": "ridden",
+    "translation": "ездить"
+  },
+  {
+    "base": "ring",
+    "past_simple": "rang",
+    "past_participle": "rung",
+    "translation": "звонить"
+  },
+  {
+    "base": "rise",
+    "past_simple": "rose",
+    "past_participle": "risen",
+    "translation": "подниматься"
+  },
+  {
+    "base": "run",
+    "past_simple": "ran",
+    "past_participle": "run",
+    "translation": "бежать"
+  },
+  {
+    "base": "say",
+    "past_simple": "said",
+    "past_participle": "said",
+    "translation": "сказать"
+  },
+  {
+    "base": "see",
+    "past_simple": "saw",
+    "past_participle": "seen",
+    "translation": "видеть"
+  },
+  {
+    "base": "seek",
+    "past_simple": "sought",
+    "past_participle": "sought",
+    "translation": "искать"
+  },
+  {
+    "base": "sell",
+    "past_simple": "sold",
+    "past_participle": "sold",
+    "translation": "продавать"
+  },
+  {
+    "base": "send",
+    "past_simple": "sent",
+    "past_participle": "sent",
+    "translation": "отправлять"
+  },
+  {
+    "base": "set",
+    "past_simple": "set",
+    "past_participle": "set",
+    "translation": "устанавливать"
+  },
+  {
+    "base": "sew",
+    "past_simple": "sewed",
+    "past_participle": "sewn / sewed",
+    "translation": "шить"
+  },
+  {
+    "base": "shake",
+    "past_simple": "shook",
+    "past_participle": "shaken",
+    "translation": "трясти"
+  },
+  {
+    "base": "shine",
+    "past_simple": "shone",
+    "past_participle": "shone",
+    "translation": "сиять"
+  },
+  {
+    "base": "shoot",
+    "past_simple": "shot",
+    "past_participle": "shot",
+    "translation": "стрелять"
+  },
+  {
+    "base": "show",
+    "past_simple": "showed",
+    "past_participle": "shown / showed",
+    "translation": "показывать"
+  },
+  {
+    "base": "shrink",
+    "past_simple": "shrank",
+    "past_participle": "shrunk",
+    "translation": "сжиматься"
+  },
+  {
+    "base": "shut",
+    "past_simple": "shut",
+    "past_participle": "shut",
+    "translation": "закрывать"
+  },
+  {
+    "base": "sing",
+    "past_simple": "sang",
+    "past_participle": "sung",
+    "translation": "петь"
+  },
+  {
+    "base": "sink",
+    "past_simple": "sank",
+    "past_participle": "sunk",
+    "translation": "тонуть"
+  },
+  {
+    "base": "sit",
+    "past_simple": "sat",
+    "past_participle": "sat",
+    "translation": "сидеть"
+  },
+  {
+    "base": "sleep",
+    "past_simple": "slept",
+    "past_participle": "slept",
+    "translation": "спать"
+  },
+  {
+    "base": "slide",
+    "past_simple": "slid",
+    "past_participle": "slid",
+    "translation": "скользить"
+  },
+  {
+    "base": "smell",
+    "past_simple": "smelt / smelled",
+    "past_participle": "smelt / smelled",
+    "translation": "пахнуть"
+  },
+  {
+    "base": "speak",
+    "past_simple": "spoke",
+    "past_participle": "spoken",
+    "translation": "разговаривать"
+  },
+  {
+    "base": "speed",
+    "past_simple": "sped",
+    "past_participle": "sped",
+    "translation": "спешить"
+  },
+  {
+    "base": "spell",
+    "past_simple": "spelt / spelled",
+    "past_participle": "spelt / spelled",
+    "translation": "произносить по буквам"
+  },
+  {
+    "base": "spend",
+    "past_simple": "spent",
+    "past_participle": "spent",
+    "translation": "тратить"
+  },
+  {
+    "base": "spill",
+    "past_simple": "spilt / spilled",
+    "past_participle": "spilt / spilled",
+    "translation": "проливать"
+  },
+  {
+    "base": "spin",
+    "past_simple": "spun",
+    "past_participle": "spun",
+    "translation": "вращать"
+  },
+  {
+    "base": "spit",
+    "past_simple": "spat",
+    "past_participle": "spat",
+    "translation": "плевать"
+  },
+  {
+    "base": "split",
+    "past_simple": "split",
+    "past_participle": "split",
+    "translation": "раскалывать"
+  },
+  {
+    "base": "spread",
+    "past_simple": "spread",
+    "past_participle": "spread",
+    "translation": "распространять"
+  },
+  {
+    "base": "spring",
+    "past_simple": "sprang",
+    "past_participle": "sprung",
+    "translation": "прыгать, подскакивать"
+  },
+  {
+    "base": "stand",
+    "past_simple": "stood",
+    "past_participle": "stood",
+    "translation": "стоять"
+  },
+  {
+    "base": "steal",
+    "past_simple": "stole",
+    "past_participle": "stolen",
+    "translation": "красть"
+  },
+  {
+    "base": "stick",
+    "past_simple": "stuck",
+    "past_participle": "stuck",
+    "translation": "приклеивать"
+  },
+  {
+    "base": "sting",
+    "past_simple": "stung",
+    "past_participle": "stung",
+    "translation": "жалить"
+  },
+  {
+    "base": "stink",
+    "past_simple": "stank",
+    "past_participle": "stunk",
+    "translation": "вонять"
+  },
+  {
+    "base": "strike",
+    "past_simple": "struck",
+    "past_participle": "struck",
+    "translation": "наносить удар, бить"
+  },
+  {
+    "base": "swear",
+    "past_simple": "swore",
+    "past_participle": "sworn",
+    "translation": "клясться"
+  },
+  {
+    "base": "sweep",
+    "past_simple": "swept",
+    "past_participle": "swept",
+    "translation": "подметать"
+  },
+  {
+    "base": "swim",
+    "past_simple": "swam",
+    "past_participle": "swum",
+    "translation": "плавать"
+  },
+  {
+    "base": "swing",
+    "past_simple": "swung",
+    "past_participle": "swung",
+    "translation": "качаться"
+  },
+  {
+    "base": "take",
+    "past_simple": "took",
+    "past_participle": "taken",
+    "translation": "брать"
+  },
+  {
+    "base": "teach",
+    "past_simple": "taught",
+    "past_participle": "taught",
+    "translation": "преподавать, обучать"
+  },
+  {
+    "base": "tear",
+    "past_simple": "tore",
+    "past_participle": "torn",
+    "translation": "рвать"
+  },
+  {
+    "base": "tell",
+    "past_simple": "told",
+    "past_participle": "told",
+    "translation": "рассказывать"
+  },
+  {
+    "base": "think",
+    "past_simple": "thought",
+    "past_participle": "thought",
+    "translation": "думать"
+  },
+  {
+    "base": "throw",
+    "past_simple": "threw",
+    "past_participle": "thrown",
+    "translation": "кидать"
+  },
+  {
+    "base": "tread",
+    "past_simple": "trod",
+    "past_participle": "trodden / trod",
+    "translation": "ступать"
+  },
+  {
+    "base": "undergo",
+    "past_simple": "underwent",
+    "past_participle": "undergone",
+    "translation": "подвергаться, испытывать"
+  },
+  {
+    "base": "understand",
+    "past_simple": "understood",
+    "past_participle": "understood",
+    "translation": "понимать"
+  },
+  {
+    "base": "undo",
+    "past_simple": "undid",
+    "past_participle": "undone",
+    "translation": "отменять"
+  },
+  {
+    "base": "upset",
+    "past_simple": "upset",
+    "past_participle": "upset",
+    "translation": "расстраивать"
+  },
+  {
+    "base": "wake",
+    "past_simple": "woke",
+    "past_participle": "woken",
+    "translation": "будить"
+  },
+  {
+    "base": "wear",
+    "past_simple": "wore",
+    "past_participle": "worn",
+    "translation": "носить"
+  },
+  {
+    "base": "weave",
+    "past_simple": "wove",
+    "past_participle": "woven",
+    "translation": "ткать"
+  },
+  {
+    "base": "weep",
+    "past_simple": "wept",
+    "past_participle": "wept",
+    "translation": "плакать"
+  },
+  {
+    "base": "win",
+    "past_simple": "won",
+    "past_participle": "won",
+    "translation": "выигрывать"
+  },
+  {
+    "base": "wind",
+    "past_simple": "wound",
+    "past_participle": "wound",
+    "translation": "заводить"
+  },
+  {
+    "base": "withdraw",
+    "past_simple": "withdrew",
+    "past_participle": "withdrawn",
+    "translation": "забирать"
+  },
+  {
+    "base": "wring",
+    "past_simple": "wrung",
+    "past_participle": "wrung",
+    "translation": "выжимать"
+  },
+  {
+    "base": "write",
+    "past_simple": "wrote",
+    "past_participle": "written",
+    "translation": "писать"
+  }
+]

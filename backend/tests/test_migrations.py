@@ -154,3 +154,20 @@ def test_form_pattern_migration_fills_the_verbs_that_already_exist(
     assert filled == expected
     assert columns_after_downgrade == [(0,)]
     assert filled_again == expected
+
+
+def test_phrasal_verb_migration_creates_and_drops_the_table(scratch_database_url: str) -> None:
+    config = build_alembic_config(scratch_database_url)
+    query = "SELECT to_regclass('phrasal_verb')"
+    command.upgrade(config, "0019")
+    before = fetch_all(scratch_database_url, query)
+
+    command.upgrade(config, "0020")
+    created = fetch_all(scratch_database_url, query)
+    command.downgrade(config, "0019")
+    dropped = fetch_all(scratch_database_url, query)
+    command.upgrade(config, "0020")
+    recreated = fetch_all(scratch_database_url, query)
+
+    assert before == dropped == [(None,)]
+    assert created == recreated == [("phrasal_verb",)]

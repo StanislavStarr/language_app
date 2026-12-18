@@ -172,6 +172,29 @@ def test_phrase_kind_prefers_phrasal_verb_over_idiom() -> None:
     assert phrase_kind(parsed) == "phrasal_verb"
 
 
+@pytest.mark.parametrize(
+    ("word", "categories", "expected"),
+    [
+        ("look for", ["English phrasal verbs"], "phrasal_verb"),
+        (
+            "deal with",
+            ["English phrasal verbs", 'English phrasal verbs formed with "with"'],
+            "phrasal_verb",
+        ),
+        ("take care of", [], "other"),
+        ("wake up", [], "phrasal_verb"),
+    ],
+)
+def test_phrase_kind_uses_the_phrasal_verb_category_and_the_particle_list(
+    word: str, categories: list[str], expected: str
+) -> None:
+    parsed = Entry.model_validate_json(
+        entry(word, "verb", senses=senses("To do."), categories=categories)
+    )
+
+    assert phrase_kind(parsed) == expected
+
+
 def test_reads_gzipped_raw_dump_and_skips_other_languages(tmp_path: Path) -> None:
     lines = [
         entry("bank", "noun", senses=senses("An institution for money.")),

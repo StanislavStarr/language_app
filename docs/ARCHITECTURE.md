@@ -178,6 +178,7 @@ jobs (Procrastinate) → service
 | `meaning_content` | `id`, `meaning_id`, `cefr_level`, `definition?`, `example?`, `status`, `provider`, `model`, `prompt_version`, `generated_at?` | unique (`meaning_id`, `cefr_level`, `prompt_version`) |
 | `sense_selection` | `id`, `lexeme_id`, `context_hash`, `selected_meaning_id?`, `contextual_translation?`, `confidence`, `model`, `prompt_version` | unique (`lexeme_id`, `context_hash`, `prompt_version`) |
 | `irregular_verb` | `id`, `base_lexeme_id`, `past_simple`, `past_participle`, `form_pattern` (`AAA`\|`ABB`\|`ABA`\|`ABC`), `*_audio_url?`, `translation` | unique `base_lexeme_id`; check на `form_pattern` |
+| `phrasal_verb` | `id`, `lexeme_id`, `base_verb`, `particle`, `frequency_rank`, `created_at` | unique `lexeme_id` (cascade); check `frequency_rank > 0` |
 
 Значения перечислений (varchar + CHECK): `part_of_speech` — `noun`, `verb`, `adj`, `adv`, `pron`, `prep`,
 `conj`, `det`, `intj`, `num`, `particle`, `phrase`, `other`; `meaning_content.status` — `pending`, `ready`,
@@ -251,7 +252,11 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
   совпадению слов, иначе к ближайшему по общим словам, иначе отбрасывается (единственное значение
   статьи принимает перевод без совпадения);
 - формы: из `forms` и записей `form_of`, без форм без букв;
-- фразы: фразовые глаголы, идиомы и прочие фразы, у которых все слова входят в топ-30 000.
+- фразы: фразовые глаголы, идиомы и прочие фразы, у которых все слова входят в топ-30 000. Глагол
+  считается фразовым по категории Wiktionary `English phrasal verbs` или по последнему слову из
+  списка частиц; выражения из `scripts/data/phrasal_verbs.json` импортируются принудительно (ADR-030).
+- таблица `phrasal_verb` (курируемый список для страницы «Фразовые»): `scripts/import_phrasal_verbs.py`
+  связывает выражения с лексемами, отсутствующие попадают в отчёт.
 
 Фактический результат при N = 60 000 (прогон 2026-11-28): 55 577 лексем (36 498 слов, 19 079 фраз),
 107 865 форм, 171 789 значений, 81 141 перевод (у 24,6% значений), 94 МБ, около 3 минут.

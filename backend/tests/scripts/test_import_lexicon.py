@@ -184,6 +184,9 @@ async def test_batches_can_be_loaded_separately(db_session: AsyncSession) -> Non
     assert await count(db_session, Lexeme) == 2
 
 
+PHRASAL_LIST = Path("scripts/data/phrasal_verbs.json")
+
+
 def test_options_must_be_positive() -> None:
     with pytest.raises(SystemExit):
         parse_options(["--batch-size", "0"])
@@ -211,10 +214,48 @@ def source_file(tmp_path: Path) -> Path:
 
 
 async def test_dry_run_reports_counts_without_touching_the_database(source_file: Path) -> None:
-    options = Options(source_file, 60_000, 30_000, 1_000, dry_run=True)
+    options = Options(source_file, 60_000, 30_000, 1_000, True, PHRASAL_LIST)
 
     report = await run(options)
 
     assert report[0] == "dry run, nothing written"
     assert "lexemes: 1 (words 1, phrases 0)" in report
     assert "meanings with a Russian translation: 100.0%" in report
+
+
+async def test_listed_phrases_are_imported_even_without_a_phrasal_category(
+    tmp_path: Path,
+) -> None:
+    dump = tmp_path / "dump.jsonl"
+    words = [("take", "verb"), ("care", "noun"), ("of", "prep"), ("take care of", "verb")]
+    dump.write_text(
+        "\n".join(
+            json.dumps(
+                {"word": word, "lang_code": "en", "pos": pos, "senses": [{"glosses": ["x"]}]}
+            )
+            for word, pos in words
+        )
+        + "\n"
+    )
+    listed = tmp_path / "list.json"
+    listed.write_text(
+        json.dumps(
+            [
+                {
+                    "expression": "take care of",
+                    "base_verb": "take",
+                    "particle": "of",
+                    "frequency_rank": 1,
+                }
+            ]
+        )
+    )
+
+    empty = tmp_path / "empty.json"
+    empty.write_text("[]")
+
+    unlisted = await run(Options(dump, 60_000, 30_000, 1_000, True, empty))
+    listed_report = await run(Options(dump, 60_000, 30_000, 1_000, True, listed))
+
+    assert "lexemes: 3 (words 3, phrases 0)" in unlisted
+    assert "lexemes: 4 (words 3, phrases 1)" in listed_report

@@ -25,6 +25,7 @@ mobile/ios/
 *.ipa
 
 data/
+!backend/scripts/data/
 backups/
 postgres-data/
 *.log

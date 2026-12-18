@@ -1,0 +1,1802 @@
+[
+ {
+  "expression": "go on",
+  "base_verb": "go",
+  "particle": "on",
+  "frequency_rank": 1
+ },
+ {
+  "expression": "pick up",
+  "base_verb": "pick",
+  "particle": "up",
+  "frequency_rank": 2
+ },
+ {
+  "expression": "come back",
+  "base_verb": "come",
+  "particle": "back",
+  "frequency_rank": 3
+ },
+ {
+  "expression": "come up",
+  "base_verb": "come",
+  "particle": "up",
+  "frequency_rank": 4
+ },
+ {
+  "expression": "go back",
+  "base_verb": "go",
+  "particle": "back",
+  "frequency_rank": 5
+ },
+ {
+  "expression": "find out",
+  "base_verb": "find",
+  "particle": "out",
+  "frequency_rank": 6
+ },
+ {
+  "expression": "come out",
+  "base_verb": "come",
+  "particle": "out",
+  "frequency_rank": 7
+ },
+ {
+  "expression": "go out",
+  "base_verb": "go",
+  "particle": "out",
+  "frequency_rank": 8
+ },
+ {
+  "expression": "point out",
+  "base_verb": "point",
+  "particle": "out",
+  "frequency_rank": 9
+ },
+ {
+  "expression": "grow up",
+  "base_verb": "grow",
+  "particle": "up",
+  "frequency_rank": 10
+ },
+ {
+  "expression": "set up",
+  "base_verb": "set",
+  "particle": "up",
+  "frequency_rank": 11
+ },
+ {
+  "expression": "turn out",
+  "base_verb": "turn",
+  "particle": "out",
+  "frequency_rank": 12
+ },
+ {
+  "expression": "get out",
+  "base_verb": "get",
+  "particle": "out",
+  "frequency_rank": 13
+ },
+ {
+  "expression": "come in",
+  "base_verb": "come",
+  "particle": "in",
+  "frequency_rank": 14
+ },
+ {
+  "expression": "take on",
+  "base_verb": "take",
+  "particle": "on",
+  "frequency_rank": 15
+ },
+ {
+  "expression": "give up",
+  "base_verb": "give",
+  "particle": "up",
+  "frequency_rank": 16
+ },
+ {
+  "expression": "make up",
+  "base_verb": "make",
+  "particle": "up",
+  "frequency_rank": 17
+ },
+ {
+  "expression": "end up",
+  "base_verb": "end",
+  "particle": "up",
+  "frequency_rank": 18
+ },
+ {
+  "expression": "get back",
+  "base_verb": "get",
+  "particle": "back",
+  "frequency_rank": 19
+ },
+ {
+  "expression": "look up",
+  "base_verb": "look",
+  "particle": "up",
+  "frequency_rank": 20
+ },
+ {
+  "expression": "figure out",
+  "base_verb": "figure",
+  "particle": "out",
+  "frequency_rank": 21
+ },
+ {
+  "expression": "sit down",
+  "base_verb": "sit",
+  "particle": "down",
+  "frequency_rank": 22
+ },
+ {
+  "expression": "get up",
+  "base_verb": "get",
+  "particle": "up",
+  "frequency_rank": 23
+ },
+ {
+  "expression": "take out",
+  "base_verb": "take",
+  "particle": "out",
+  "frequency_rank": 24
+ },
+ {
+  "expression": "come on",
+  "base_verb": "come",
+  "particle": "on",
+  "frequency_rank": 25
+ },
+ {
+  "expression": "go down",
+  "base_verb": "go",
+  "particle": "down",
+  "frequency_rank": 26
+ },
+ {
+  "expression": "show up",
+  "base_verb": "show",
+  "particle": "up",
+  "frequency_rank": 27
+ },
+ {
+  "expression": "take off",
+  "base_verb": "take",
+  "particle": "off",
+  "frequency_rank": 28
+ },
+ {
+  "expression": "work out",
+  "base_verb": "work",
+  "particle": "out",
+  "frequency_rank": 29
+ },
+ {
+  "expression": "stand up",
+  "base_verb": "stand",
+  "particle": "up",
+  "frequency_rank": 30
+ },
+ {
+  "expression": "come down",
+  "base_verb": "come",
+  "particle": "down",
+  "frequency_rank": 31
+ },
+ {
+  "expression": "go ahead",
+  "base_verb": "go",
+  "particle": "ahead",
+  "frequency_rank": 32
+ },
+ {
+  "expression": "go up",
+  "base_verb": "go",
+  "particle": "up",
+  "frequency_rank": 33
+ },
+ {
+  "expression": "look back",
+  "base_verb": "look",
+  "particle": "back",
+  "frequency_rank": 34
+ },
+ {
+  "expression": "wake up",
+  "base_verb": "wake",
+  "particle": "up",
+  "frequency_rank": 35
+ },
+ {
+  "expression": "carry out",
+  "base_verb": "carry",
+  "particle": "out",
+  "frequency_rank": 36
+ },
+ {
+  "expression": "take over",
+  "base_verb": "take",
+  "particle": "over",
+  "frequency_rank": 37
+ },
+ {
+  "expression": "hold up",
+  "base_verb": "hold",
+  "particle": "up",
+  "frequency_rank": 38
+ },
+ {
+  "expression": "pull out",
+  "base_verb": "pull",
+  "particle": "out",
+  "frequency_rank": 39
+ },
+ {
+  "expression": "turn around",
+  "base_verb": "turn",
+  "particle": "around",
+  "frequency_rank": 40
+ },
+ {
+  "expression": "take up",
+  "base_verb": "take",
+  "particle": "up",
+  "frequency_rank": 41
+ },
+ {
+  "expression": "look down",
+  "base_verb": "look",
+  "particle": "down",
+  "frequency_rank": 42
+ },
+ {
+  "expression": "put up",
+  "base_verb": "put",
+  "particle": "up",
+  "frequency_rank": 43
+ },
+ {
+  "expression": "bring back",
+  "base_verb": "bring",
+  "particle": "back",
+  "frequency_rank": 44
+ },
+ {
+  "expression": "bring up",
+  "base_verb": "bring",
+  "particle": "up",
+  "frequency_rank": 45
+ },
+ {
+  "expression": "look out",
+  "base_verb": "look",
+  "particle": "out",
+  "frequency_rank": 46
+ },
+ {
+  "expression": "bring in",
+  "base_verb": "bring",
+  "particle": "in",
+  "frequency_rank": 47
+ },
+ {
+  "expression": "open up",
+  "base_verb": "open",
+  "particle": "up",
+  "frequency_rank": 48
+ },
+ {
+  "expression": "check out",
+  "base_verb": "check",
+  "particle": "out",
+  "frequency_rank": 49
+ },
+ {
+  "expression": "move on",
+  "base_verb": "move",
+  "particle": "on",
+  "frequency_rank": 50
+ },
+ {
+  "expression": "put out",
+  "base_verb": "put",
+  "particle": "out",
+  "frequency_rank": 51
+ },
+ {
+  "expression": "look around",
+  "base_verb": "look",
+  "particle": "around",
+  "frequency_rank": 52
+ },
+ {
+  "expression": "catch up",
+  "base_verb": "catch",
+  "particle": "up",
+  "frequency_rank": 53
+ },
+ {
+  "expression": "go in",
+  "base_verb": "go",
+  "particle": "in",
+  "frequency_rank": 54
+ },
+ {
+  "expression": "break down",
+  "base_verb": "break",
+  "particle": "down",
+  "frequency_rank": 55
+ },
+ {
+  "expression": "get off",
+  "base_verb": "get",
+  "particle": "off",
+  "frequency_rank": 56
+ },
+ {
+  "expression": "keep up",
+  "base_verb": "keep",
+  "particle": "up",
+  "frequency_rank": 57
+ },
+ {
+  "expression": "put down",
+  "base_verb": "put",
+  "particle": "down",
+  "frequency_rank": 58
+ },
+ {
+  "expression": "reach out",
+  "base_verb": "reach",
+  "particle": "out",
+  "frequency_rank": 59
+ },
+ {
+  "expression": "go off",
+  "base_verb": "go",
+  "particle": "off",
+  "frequency_rank": 60
+ },
+ {
+  "expression": "cut off",
+  "base_verb": "cut",
+  "particle": "off",
+  "frequency_rank": 61
+ },
+ {
+  "expression": "turn back",
+  "base_verb": "turn",
+  "particle": "back",
+  "frequency_rank": 62
+ },
+ {
+  "expression": "pull up",
+  "base_verb": "pull",
+  "particle": "up",
+  "frequency_rank": 63
+ },
+ {
+  "expression": "set out",
+  "base_verb": "set",
+  "particle": "out",
+  "frequency_rank": 64
+ },
+ {
+  "expression": "clean up",
+  "base_verb": "clean",
+  "particle": "up",
+  "frequency_rank": 65
+ },
+ {
+  "expression": "shut down",
+  "base_verb": "shut",
+  "particle": "down",
+  "frequency_rank": 66
+ },
+ {
+  "expression": "turn over",
+  "base_verb": "turn",
+  "particle": "over",
+  "frequency_rank": 67
+ },
+ {
+  "expression": "slow down",
+  "base_verb": "slow",
+  "particle": "down",
+  "frequency_rank": 68
+ },
+ {
+  "expression": "wind up",
+  "base_verb": "wind",
+  "particle": "up",
+  "frequency_rank": 69
+ },
+ {
+  "expression": "turn up",
+  "base_verb": "turn",
+  "particle": "up",
+  "frequency_rank": 70
+ },
+ {
+  "expression": "line up",
+  "base_verb": "line",
+  "particle": "up",
+  "frequency_rank": 71
+ },
+ {
+  "expression": "take back",
+  "base_verb": "take",
+  "particle": "back",
+  "frequency_rank": 72
+ },
+ {
+  "expression": "lay out",
+  "base_verb": "lay",
+  "particle": "out",
+  "frequency_rank": 73
+ },
+ {
+  "expression": "go over",
+  "base_verb": "go",
+  "particle": "over",
+  "frequency_rank": 74
+ },
+ {
+  "expression": "hang up",
+  "base_verb": "hang",
+  "particle": "up",
+  "frequency_rank": 75
+ },
+ {
+  "expression": "go through",
+  "base_verb": "go",
+  "particle": "through",
+  "frequency_rank": 76
+ },
+ {
+  "expression": "hold on",
+  "base_verb": "hold",
+  "particle": "on",
+  "frequency_rank": 77
+ },
+ {
+  "expression": "pay off",
+  "base_verb": "pay",
+  "particle": "off",
+  "frequency_rank": 78
+ },
+ {
+  "expression": "hold out",
+  "base_verb": "hold",
+  "particle": "out",
+  "frequency_rank": 79
+ },
+ {
+  "expression": "break up",
+  "base_verb": "break",
+  "particle": "up",
+  "frequency_rank": 80
+ },
+ {
+  "expression": "bring out",
+  "base_verb": "bring",
+  "particle": "out",
+  "frequency_rank": 81
+ },
+ {
+  "expression": "pull back",
+  "base_verb": "pull",
+  "particle": "back",
+  "frequency_rank": 82
+ },
+ {
+  "expression": "hang on",
+  "base_verb": "hang",
+  "particle": "on",
+  "frequency_rank": 83
+ },
+ {
+  "expression": "build up",
+  "base_verb": "build",
+  "particle": "up",
+  "frequency_rank": 84
+ },
+ {
+  "expression": "throw out",
+  "base_verb": "throw",
+  "particle": "out",
+  "frequency_rank": 85
+ },
+ {
+  "expression": "hang out",
+  "base_verb": "hang",
+  "particle": "out",
+  "frequency_rank": 86
+ },
+ {
+  "expression": "put on",
+  "base_verb": "put",
+  "particle": "on",
+  "frequency_rank": 87
+ },
+ {
+  "expression": "get down",
+  "base_verb": "get",
+  "particle": "down",
+  "frequency_rank": 88
+ },
+ {
+  "expression": "come over",
+  "base_verb": "come",
+  "particle": "over",
+  "frequency_rank": 89
+ },
+ {
+  "expression": "move in",
+  "base_verb": "move",
+  "particle": "in",
+  "frequency_rank": 90
+ },
+ {
+  "expression": "start out",
+  "base_verb": "start",
+  "particle": "out",
+  "frequency_rank": 91
+ },
+ {
+  "expression": "call out",
+  "base_verb": "call",
+  "particle": "out",
+  "frequency_rank": 92
+ },
+ {
+  "expression": "sit up",
+  "base_verb": "sit",
+  "particle": "up",
+  "frequency_rank": 93
+ },
+ {
+  "expression": "turn down",
+  "base_verb": "turn",
+  "particle": "down",
+  "frequency_rank": 94
+ },
+ {
+  "expression": "back up",
+  "base_verb": "back",
+  "particle": "up",
+  "frequency_rank": 95
+ },
+ {
+  "expression": "put back",
+  "base_verb": "put",
+  "particle": "back",
+  "frequency_rank": 96
+ },
+ {
+  "expression": "send out",
+  "base_verb": "send",
+  "particle": "out",
+  "frequency_rank": 97
+ },
+ {
+  "expression": "get in",
+  "base_verb": "get",
+  "particle": "in",
+  "frequency_rank": 98
+ },
+ {
+  "expression": "blow up",
+  "base_verb": "blow",
+  "particle": "up",
+  "frequency_rank": 99
+ },
+ {
+  "expression": "carry on",
+  "base_verb": "carry",
+  "particle": "on",
+  "frequency_rank": 100
+ },
+ {
+  "expression": "set off",
+  "base_verb": "set",
+  "particle": "off",
+  "frequency_rank": 101
+ },
+ {
+  "expression": "keep on",
+  "base_verb": "keep",
+  "particle": "on",
+  "frequency_rank": 102
+ },
+ {
+  "expression": "run out",
+  "base_verb": "run",
+  "particle": "out",
+  "frequency_rank": 103
+ },
+ {
+  "expression": "make out",
+  "base_verb": "make",
+  "particle": "out",
+  "frequency_rank": 104
+ },
+ {
+  "expression": "shut up",
+  "base_verb": "shut",
+  "particle": "up",
+  "frequency_rank": 105
+ },
+ {
+  "expression": "turn off",
+  "base_verb": "turn",
+  "particle": "off",
+  "frequency_rank": 106
+ },
+ {
+  "expression": "bring about",
+  "base_verb": "bring",
+  "particle": "about",
+  "frequency_rank": 107
+ },
+ {
+  "expression": "step back",
+  "base_verb": "step",
+  "particle": "back",
+  "frequency_rank": 108
+ },
+ {
+  "expression": "lay down",
+  "base_verb": "lay",
+  "particle": "down",
+  "frequency_rank": 109
+ },
+ {
+  "expression": "bring down",
+  "base_verb": "bring",
+  "particle": "down",
+  "frequency_rank": 110
+ },
+ {
+  "expression": "stand out",
+  "base_verb": "stand",
+  "particle": "out",
+  "frequency_rank": 111
+ },
+ {
+  "expression": "come along",
+  "base_verb": "come",
+  "particle": "along",
+  "frequency_rank": 112
+ },
+ {
+  "expression": "play out",
+  "base_verb": "play",
+  "particle": "out",
+  "frequency_rank": 113
+ },
+ {
+  "expression": "break out",
+  "base_verb": "break",
+  "particle": "out",
+  "frequency_rank": 114
+ },
+ {
+  "expression": "go around",
+  "base_verb": "go",
+  "particle": "around",
+  "frequency_rank": 115
+ },
+ {
+  "expression": "walk out",
+  "base_verb": "walk",
+  "particle": "out",
+  "frequency_rank": 116
+ },
+ {
+  "expression": "get through",
+  "base_verb": "get",
+  "particle": "through",
+  "frequency_rank": 117
+ },
+ {
+  "expression": "hold back",
+  "base_verb": "hold",
+  "particle": "back",
+  "frequency_rank": 118
+ },
+ {
+  "expression": "write down",
+  "base_verb": "write",
+  "particle": "down",
+  "frequency_rank": 119
+ },
+ {
+  "expression": "move back",
+  "base_verb": "move",
+  "particle": "back",
+  "frequency_rank": 120
+ },
+ {
+  "expression": "fill out",
+  "base_verb": "fill",
+  "particle": "out",
+  "frequency_rank": 121
+ },
+ {
+  "expression": "sit back",
+  "base_verb": "sit",
+  "particle": "back",
+  "frequency_rank": 122
+ },
+ {
+  "expression": "rule out",
+  "base_verb": "rule",
+  "particle": "out",
+  "frequency_rank": 123
+ },
+ {
+  "expression": "move up",
+  "base_verb": "move",
+  "particle": "up",
+  "frequency_rank": 124
+ },
+ {
+  "expression": "pick out",
+  "base_verb": "pick",
+  "particle": "out",
+  "frequency_rank": 125
+ },
+ {
+  "expression": "take down",
+  "base_verb": "take",
+  "particle": "down",
+  "frequency_rank": 126
+ },
+ {
+  "expression": "get on",
+  "base_verb": "get",
+  "particle": "on",
+  "frequency_rank": 127
+ },
+ {
+  "expression": "give back",
+  "base_verb": "give",
+  "particle": "back",
+  "frequency_rank": 128
+ },
+ {
+  "expression": "hand over",
+  "base_verb": "hand",
+  "particle": "over",
+  "frequency_rank": 129
+ },
+ {
+  "expression": "sum up",
+  "base_verb": "sum",
+  "particle": "up",
+  "frequency_rank": 130
+ },
+ {
+  "expression": "move out",
+  "base_verb": "move",
+  "particle": "out",
+  "frequency_rank": 131
+ },
+ {
+  "expression": "come off",
+  "base_verb": "come",
+  "particle": "off",
+  "frequency_rank": 132
+ },
+ {
+  "expression": "pass on",
+  "base_verb": "pass",
+  "particle": "on",
+  "frequency_rank": 133
+ },
+ {
+  "expression": "take in",
+  "base_verb": "take",
+  "particle": "in",
+  "frequency_rank": 134
+ },
+ {
+  "expression": "set down",
+  "base_verb": "set",
+  "particle": "down",
+  "frequency_rank": 135
+ },
+ {
+  "expression": "sort out",
+  "base_verb": "sort",
+  "particle": "out",
+  "frequency_rank": 136
+ },
+ {
+  "expression": "follow up",
+  "base_verb": "follow",
+  "particle": "up",
+  "frequency_rank": 137
+ },
+ {
+  "expression": "come through",
+  "base_verb": "come",
+  "particle": "through",
+  "frequency_rank": 138
+ },
+ {
+  "expression": "settle down",
+  "base_verb": "settle",
+  "particle": "down",
+  "frequency_rank": 139
+ },
+ {
+  "expression": "come around",
+  "base_verb": "come",
+  "particle": "around",
+  "frequency_rank": 140
+ },
+ {
+  "expression": "fill in",
+  "base_verb": "fill",
+  "particle": "in",
+  "frequency_rank": 141
+ },
+ {
+  "expression": "give out",
+  "base_verb": "give",
+  "particle": "out",
+  "frequency_rank": 142
+ },
+ {
+  "expression": "give in",
+  "base_verb": "give",
+  "particle": "in",
+  "frequency_rank": 143
+ },
+ {
+  "expression": "go along",
+  "base_verb": "go",
+  "particle": "along",
+  "frequency_rank": 144
+ },
+ {
+  "expression": "break off",
+  "base_verb": "break",
+  "particle": "off",
+  "frequency_rank": 145
+ },
+ {
+  "expression": "put off",
+  "base_verb": "put",
+  "particle": "off",
+  "frequency_rank": 146
+ },
+ {
+  "expression": "come about",
+  "base_verb": "come",
+  "particle": "about",
+  "frequency_rank": 147
+ },
+ {
+  "expression": "close down",
+  "base_verb": "close",
+  "particle": "down",
+  "frequency_rank": 148
+ },
+ {
+  "expression": "put in",
+  "base_verb": "put",
+  "particle": "in",
+  "frequency_rank": 149
+ },
+ {
+  "expression": "set about",
+  "base_verb": "set",
+  "particle": "about",
+  "frequency_rank": 150
+ },
+ {
+  "expression": "deal with",
+  "base_verb": "deal",
+  "particle": "with",
+  "frequency_rank": 151
+ },
+ {
+  "expression": "lead to",
+  "base_verb": "lead",
+  "particle": "to",
+  "frequency_rank": 152
+ },
+ {
+  "expression": "look for",
+  "base_verb": "look",
+  "particle": "for",
+  "frequency_rank": 153
+ },
+ {
+  "expression": "work on",
+  "base_verb": "work",
+  "particle": "on",
+  "frequency_rank": 154
+ },
+ {
+  "expression": "think about",
+  "base_verb": "think",
+  "particle": "about",
+  "frequency_rank": 155
+ },
+ {
+  "expression": "call for",
+  "base_verb": "call",
+  "particle": "for",
+  "frequency_rank": 156
+ },
+ {
+  "expression": "result in",
+  "base_verb": "result",
+  "particle": "in",
+  "frequency_rank": 157
+ },
+ {
+  "expression": "consist of",
+  "base_verb": "consist",
+  "particle": "of",
+  "frequency_rank": 158
+ },
+ {
+  "expression": "account for",
+  "base_verb": "account",
+  "particle": "for",
+  "frequency_rank": 159
+ },
+ {
+  "expression": "look after",
+  "base_verb": "look",
+  "particle": "after",
+  "frequency_rank": 160
+ },
+ {
+  "expression": "get into",
+  "base_verb": "get",
+  "particle": "into",
+  "frequency_rank": 161
+ },
+ {
+  "expression": "go for",
+  "base_verb": "go",
+  "particle": "for",
+  "frequency_rank": 162
+ },
+ {
+  "expression": "care for",
+  "base_verb": "care",
+  "particle": "for",
+  "frequency_rank": 163
+ },
+ {
+  "expression": "go into",
+  "base_verb": "go",
+  "particle": "into",
+  "frequency_rank": 164
+ },
+ {
+  "expression": "look forward to",
+  "base_verb": "look",
+  "particle": "forward",
+  "frequency_rank": 165
+ },
+ {
+  "expression": "turn on",
+  "base_verb": "turn",
+  "particle": "on",
+  "frequency_rank": 166
+ },
+ {
+  "expression": "go away",
+  "base_verb": "go",
+  "particle": "away",
+  "frequency_rank": 167
+ },
+ {
+  "expression": "turn into",
+  "base_verb": "turn",
+  "particle": "into",
+  "frequency_rank": 168
+ },
+ {
+  "expression": "call on",
+  "base_verb": "call",
+  "particle": "on",
+  "frequency_rank": 169
+ },
+ {
+  "expression": "switch on",
+  "base_verb": "switch",
+  "particle": "on",
+  "frequency_rank": 170
+ },
+ {
+  "expression": "come up with",
+  "base_verb": "come",
+  "particle": "up",
+  "frequency_rank": 171
+ },
+ {
+  "expression": "put forward",
+  "base_verb": "put",
+  "particle": "forward",
+  "frequency_rank": 172
+ },
+ {
+  "expression": "get on with",
+  "base_verb": "get",
+  "particle": "on",
+  "frequency_rank": 173
+ },
+ {
+  "expression": "come across",
+  "base_verb": "come",
+  "particle": "across",
+  "frequency_rank": 174
+ },
+ {
+  "expression": "act on",
+  "base_verb": "act",
+  "particle": "on",
+  "frequency_rank": 175
+ },
+ {
+  "expression": "get away",
+  "base_verb": "get",
+  "particle": "away",
+  "frequency_rank": 176
+ },
+ {
+  "expression": "put together",
+  "base_verb": "put",
+  "particle": "together",
+  "frequency_rank": 177
+ },
+ {
+  "expression": "take care of",
+  "base_verb": "take",
+  "particle": "of",
+  "frequency_rank": 178
+ },
+ {
+  "expression": "stand for",
+  "base_verb": "stand",
+  "particle": "for",
+  "frequency_rank": 179
+ },
+ {
+  "expression": "get away with",
+  "base_verb": "get",
+  "particle": "away",
+  "frequency_rank": 180
+ },
+ {
+  "expression": "call off",
+  "base_verb": "call",
+  "particle": "off",
+  "frequency_rank": 181
+ },
+ {
+  "expression": "call back",
+  "base_verb": "call",
+  "particle": "back",
+  "frequency_rank": 182
+ },
+ {
+  "expression": "check in",
+  "base_verb": "check",
+  "particle": "in",
+  "frequency_rank": 183
+ },
+ {
+  "expression": "cheer up",
+  "base_verb": "cheer",
+  "particle": "up",
+  "frequency_rank": 184
+ },
+ {
+  "expression": "cut down",
+  "base_verb": "cut",
+  "particle": "down",
+  "frequency_rank": 185
+ },
+ {
+  "expression": "cut out",
+  "base_verb": "cut",
+  "particle": "out",
+  "frequency_rank": 186
+ },
+ {
+  "expression": "cut up",
+  "base_verb": "cut",
+  "particle": "up",
+  "frequency_rank": 187
+ },
+ {
+  "expression": "do without",
+  "base_verb": "do",
+  "particle": "without",
+  "frequency_rank": 188
+ },
+ {
+  "expression": "drop off",
+  "base_verb": "drop",
+  "particle": "off",
+  "frequency_rank": 189
+ },
+ {
+  "expression": "drop out",
+  "base_verb": "drop",
+  "particle": "out",
+  "frequency_rank": 190
+ },
+ {
+  "expression": "dress up",
+  "base_verb": "dress",
+  "particle": "up",
+  "frequency_rank": 191
+ },
+ {
+  "expression": "fall down",
+  "base_verb": "fall",
+  "particle": "down",
+  "frequency_rank": 192
+ },
+ {
+  "expression": "fall apart",
+  "base_verb": "fall",
+  "particle": "apart",
+  "frequency_rank": 193
+ },
+ {
+  "expression": "fall off",
+  "base_verb": "fall",
+  "particle": "off",
+  "frequency_rank": 194
+ },
+ {
+  "expression": "fill up",
+  "base_verb": "fill",
+  "particle": "up",
+  "frequency_rank": 195
+ },
+ {
+  "expression": "get along",
+  "base_verb": "get",
+  "particle": "along",
+  "frequency_rank": 196
+ },
+ {
+  "expression": "get by",
+  "base_verb": "get",
+  "particle": "by",
+  "frequency_rank": 197
+ },
+ {
+  "expression": "get over",
+  "base_verb": "get",
+  "particle": "over",
+  "frequency_rank": 198
+ },
+ {
+  "expression": "get together",
+  "base_verb": "get",
+  "particle": "together",
+  "frequency_rank": 199
+ },
+ {
+  "expression": "get rid of",
+  "base_verb": "get",
+  "particle": "of",
+  "frequency_rank": 200
+ },
+ {
+  "expression": "give away",
+  "base_verb": "give",
+  "particle": "away",
+  "frequency_rank": 201
+ },
+ {
+  "expression": "hand in",
+  "base_verb": "hand",
+  "particle": "in",
+  "frequency_rank": 202
+ },
+ {
+  "expression": "hand out",
+  "base_verb": "hand",
+  "particle": "out",
+  "frequency_rank": 203
+ },
+ {
+  "expression": "keep out",
+  "base_verb": "keep",
+  "particle": "out",
+  "frequency_rank": 204
+ },
+ {
+  "expression": "keep away",
+  "base_verb": "keep",
+  "particle": "away",
+  "frequency_rank": 205
+ },
+ {
+  "expression": "keep off",
+  "base_verb": "keep",
+  "particle": "off",
+  "frequency_rank": 206
+ },
+ {
+  "expression": "knock down",
+  "base_verb": "knock",
+  "particle": "down",
+  "frequency_rank": 207
+ },
+ {
+  "expression": "knock out",
+  "base_verb": "knock",
+  "particle": "out",
+  "frequency_rank": 208
+ },
+ {
+  "expression": "lay off",
+  "base_verb": "lay",
+  "particle": "off",
+  "frequency_rank": 209
+ },
+ {
+  "expression": "leave out",
+  "base_verb": "leave",
+  "particle": "out",
+  "frequency_rank": 210
+ },
+ {
+  "expression": "let down",
+  "base_verb": "let",
+  "particle": "down",
+  "frequency_rank": 211
+ },
+ {
+  "expression": "let in",
+  "base_verb": "let",
+  "particle": "in",
+  "frequency_rank": 212
+ },
+ {
+  "expression": "let out",
+  "base_verb": "let",
+  "particle": "out",
+  "frequency_rank": 213
+ },
+ {
+  "expression": "lie down",
+  "base_verb": "lie",
+  "particle": "down",
+  "frequency_rank": 214
+ },
+ {
+  "expression": "live on",
+  "base_verb": "live",
+  "particle": "on",
+  "frequency_rank": 215
+ },
+ {
+  "expression": "log in",
+  "base_verb": "log",
+  "particle": "in",
+  "frequency_rank": 216
+ },
+ {
+  "expression": "log out",
+  "base_verb": "log",
+  "particle": "out",
+  "frequency_rank": 217
+ },
+ {
+  "expression": "look into",
+  "base_verb": "look",
+  "particle": "into",
+  "frequency_rank": 218
+ },
+ {
+  "expression": "look over",
+  "base_verb": "look",
+  "particle": "over",
+  "frequency_rank": 219
+ },
+ {
+  "expression": "look through",
+  "base_verb": "look",
+  "particle": "through",
+  "frequency_rank": 220
+ },
+ {
+  "expression": "make for",
+  "base_verb": "make",
+  "particle": "for",
+  "frequency_rank": 221
+ },
+ {
+  "expression": "move away",
+  "base_verb": "move",
+  "particle": "away",
+  "frequency_rank": 222
+ },
+ {
+  "expression": "pass away",
+  "base_verb": "pass",
+  "particle": "away",
+  "frequency_rank": 223
+ },
+ {
+  "expression": "pass out",
+  "base_verb": "pass",
+  "particle": "out",
+  "frequency_rank": 224
+ },
+ {
+  "expression": "pay back",
+  "base_verb": "pay",
+  "particle": "back",
+  "frequency_rank": 225
+ },
+ {
+  "expression": "pay for",
+  "base_verb": "pay",
+  "particle": "for",
+  "frequency_rank": 226
+ },
+ {
+  "expression": "play around",
+  "base_verb": "play",
+  "particle": "around",
+  "frequency_rank": 227
+ },
+ {
+  "expression": "pull off",
+  "base_verb": "pull",
+  "particle": "off",
+  "frequency_rank": 228
+ },
+ {
+  "expression": "pull down",
+  "base_verb": "pull",
+  "particle": "down",
+  "frequency_rank": 229
+ },
+ {
+  "expression": "push on",
+  "base_verb": "push",
+  "particle": "on",
+  "frequency_rank": 230
+ },
+ {
+  "expression": "put away",
+  "base_verb": "put",
+  "particle": "away",
+  "frequency_rank": 231
+ },
+ {
+  "expression": "run away",
+  "base_verb": "run",
+  "particle": "away",
+  "frequency_rank": 232
+ },
+ {
+  "expression": "run into",
+  "base_verb": "run",
+  "particle": "into",
+  "frequency_rank": 233
+ },
+ {
+  "expression": "run over",
+  "base_verb": "run",
+  "particle": "over",
+  "frequency_rank": 234
+ },
+ {
+  "expression": "run down",
+  "base_verb": "run",
+  "particle": "down",
+  "frequency_rank": 235
+ },
+ {
+  "expression": "run up",
+  "base_verb": "run",
+  "particle": "up",
+  "frequency_rank": 236
+ },
+ {
+  "expression": "run through",
+  "base_verb": "run",
+  "particle": "through",
+  "frequency_rank": 237
+ },
+ {
+  "expression": "see off",
+  "base_verb": "see",
+  "particle": "off",
+  "frequency_rank": 238
+ },
+ {
+  "expression": "see through",
+  "base_verb": "see",
+  "particle": "through",
+  "frequency_rank": 239
+ },
+ {
+  "expression": "sell out",
+  "base_verb": "sell",
+  "particle": "out",
+  "frequency_rank": 240
+ },
+ {
+  "expression": "sell off",
+  "base_verb": "sell",
+  "particle": "off",
+  "frequency_rank": 241
+ },
+ {
+  "expression": "send off",
+  "base_verb": "send",
+  "particle": "off",
+  "frequency_rank": 242
+ },
+ {
+  "expression": "send back",
+  "base_verb": "send",
+  "particle": "back",
+  "frequency_rank": 243
+ },
+ {
+  "expression": "show off",
+  "base_verb": "show",
+  "particle": "off",
+  "frequency_rank": 244
+ },
+ {
+  "expression": "sign up",
+  "base_verb": "sign",
+  "particle": "up",
+  "frequency_rank": 245
+ },
+ {
+  "expression": "sign in",
+  "base_verb": "sign",
+  "particle": "in",
+  "frequency_rank": 246
+ },
+ {
+  "expression": "sign out",
+  "base_verb": "sign",
+  "particle": "out",
+  "frequency_rank": 247
+ },
+ {
+  "expression": "speed up",
+  "base_verb": "speed",
+  "particle": "up",
+  "frequency_rank": 248
+ },
+ {
+  "expression": "stand by",
+  "base_verb": "stand",
+  "particle": "by",
+  "frequency_rank": 249
+ },
+ {
+  "expression": "start over",
+  "base_verb": "start",
+  "particle": "over",
+  "frequency_rank": 250
+ },
+ {
+  "expression": "stay up",
+  "base_verb": "stay",
+  "particle": "up",
+  "frequency_rank": 251
+ },
+ {
+  "expression": "stay out",
+  "base_verb": "stay",
+  "particle": "out",
+  "frequency_rank": 252
+ },
+ {
+  "expression": "stay away",
+  "base_verb": "stay",
+  "particle": "away",
+  "frequency_rank": 253
+ },
+ {
+  "expression": "step in",
+  "base_verb": "step",
+  "particle": "in",
+  "frequency_rank": 254
+ },
+ {
+  "expression": "step down",
+  "base_verb": "step",
+  "particle": "down",
+  "frequency_rank": 255
+ },
+ {
+  "expression": "stick to",
+  "base_verb": "stick",
+  "particle": "to",
+  "frequency_rank": 256
+ },
+ {
+  "expression": "stick out",
+  "base_verb": "stick",
+  "particle": "out",
+  "frequency_rank": 257
+ },
+ {
+  "expression": "switch off",
+  "base_verb": "switch",
+  "particle": "off",
+  "frequency_rank": 258
+ },
+ {
+  "expression": "take after",
+  "base_verb": "take",
+  "particle": "after",
+  "frequency_rank": 259
+ },
+ {
+  "expression": "take apart",
+  "base_verb": "take",
+  "particle": "apart",
+  "frequency_rank": 260
+ },
+ {
+  "expression": "take away",
+  "base_verb": "take",
+  "particle": "away",
+  "frequency_rank": 261
+ },
+ {
+  "expression": "take advantage of",
+  "base_verb": "take",
+  "particle": "of",
+  "frequency_rank": 262
+ },
+ {
+  "expression": "talk over",
+  "base_verb": "talk",
+  "particle": "over",
+  "frequency_rank": 263
+ },
+ {
+  "expression": "tear down",
+  "base_verb": "tear",
+  "particle": "down",
+  "frequency_rank": 264
+ },
+ {
+  "expression": "tell off",
+  "base_verb": "tell",
+  "particle": "off",
+  "frequency_rank": 265
+ },
+ {
+  "expression": "think over",
+  "base_verb": "think",
+  "particle": "over",
+  "frequency_rank": 266
+ },
+ {
+  "expression": "think up",
+  "base_verb": "think",
+  "particle": "up",
+  "frequency_rank": 267
+ },
+ {
+  "expression": "throw away",
+  "base_verb": "throw",
+  "particle": "away",
+  "frequency_rank": 268
+ },
+ {
+  "expression": "throw up",
+  "base_verb": "throw",
+  "particle": "up",
+  "frequency_rank": 269
+ },
+ {
+  "expression": "try on",
+  "base_verb": "try",
+  "particle": "on",
+  "frequency_rank": 270
+ },
+ {
+  "expression": "try out",
+  "base_verb": "try",
+  "particle": "out",
+  "frequency_rank": 271
+ },
+ {
+  "expression": "use up",
+  "base_verb": "use",
+  "particle": "up",
+  "frequency_rank": 272
+ },
+ {
+  "expression": "wait for",
+  "base_verb": "wait",
+  "particle": "for",
+  "frequency_rank": 273
+ },
+ {
+  "expression": "warm up",
+  "base_verb": "warm",
+  "particle": "up",
+  "frequency_rank": 274
+ },
+ {
+  "expression": "wash up",
+  "base_verb": "wash",
+  "particle": "up",
+  "frequency_rank": 275
+ },
+ {
+  "expression": "watch out",
+  "base_verb": "watch",
+  "particle": "out",
+  "frequency_rank": 276
+ },
+ {
+  "expression": "wear out",
+  "base_verb": "wear",
+  "particle": "out",
+  "frequency_rank": 277
+ },
+ {
+  "expression": "wear off",
+  "base_verb": "wear",
+  "particle": "off",
+  "frequency_rank": 278
+ },
+ {
+  "expression": "work up",
+  "base_verb": "work",
+  "particle": "up",
+  "frequency_rank": 279
+ },
+ {
+  "expression": "write off",
+  "base_verb": "write",
+  "particle": "off",
+  "frequency_rank": 280
+ },
+ {
+  "expression": "write up",
+  "base_verb": "write",
+  "particle": "up",
+  "frequency_rank": 281
+ },
+ {
+  "expression": "blow out",
+  "base_verb": "blow",
+  "particle": "out",
+  "frequency_rank": 282
+ },
+ {
+  "expression": "burn down",
+  "base_verb": "burn",
+  "particle": "down",
+  "frequency_rank": 283
+ },
+ {
+  "expression": "burn out",
+  "base_verb": "burn",
+  "particle": "out",
+  "frequency_rank": 284
+ },
+ {
+  "expression": "catch on",
+  "base_verb": "catch",
+  "particle": "on",
+  "frequency_rank": 285
+ },
+ {
+  "expression": "chase after",
+  "base_verb": "chase",
+  "particle": "after",
+  "frequency_rank": 286
+ },
+ {
+  "expression": "clear up",
+  "base_verb": "clear",
+  "particle": "up",
+  "frequency_rank": 287
+ },
+ {
+  "expression": "clear out",
+  "base_verb": "clear",
+  "particle": "out",
+  "frequency_rank": 288
+ },
+ {
+  "expression": "cool down",
+  "base_verb": "cool",
+  "particle": "down",
+  "frequency_rank": 289
+ },
+ {
+  "expression": "count on",
+  "base_verb": "count",
+  "particle": "on",
+  "frequency_rank": 290
+ },
+ {
+  "expression": "cover up",
+  "base_verb": "cover",
+  "particle": "up",
+  "frequency_rank": 291
+ },
+ {
+  "expression": "cut in",
+  "base_verb": "cut",
+  "particle": "in",
+  "frequency_rank": 292
+ },
+ {
+  "expression": "die out",
+  "base_verb": "die",
+  "particle": "out",
+  "frequency_rank": 293
+ },
+ {
+  "expression": "dig up",
+  "base_verb": "dig",
+  "particle": "up",
+  "frequency_rank": 294
+ },
+ {
+  "expression": "dry up",
+  "base_verb": "dry",
+  "particle": "up",
+  "frequency_rank": 295
+ },
+ {
+  "expression": "eat out",
+  "base_verb": "eat",
+  "particle": "out",
+  "frequency_rank": 296
+ },
+ {
+  "expression": "eat up",
+  "base_verb": "eat",
+  "particle": "up",
+  "frequency_rank": 297
+ },
+ {
+  "expression": "fall for",
+  "base_verb": "fall",
+  "particle": "for",
+  "frequency_rank": 298
+ },
+ {
+  "expression": "fall behind",
+  "base_verb": "fall",
+  "particle": "behind",
+  "frequency_rank": 299
+ },
+ {
+  "expression": "fall through",
+  "base_verb": "fall",
+  "particle": "through",
+  "frequency_rank": 300
+ }
+]
