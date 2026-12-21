@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator, Iterator
 import pytest
 from alembic import command
 from alembic.config import Config
+from app.core.clock import get_clock
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.jobs import jobs_app
@@ -17,6 +18,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from tests.fakes.clock import FakeClock
 from tests.fakes.scheduler import RecordingBookScheduler, RecordingScheduler
 
 TEST_DATABASE_NAME = "vocabulary_test"
@@ -65,10 +67,19 @@ def book_scheduler() -> RecordingBookScheduler:
 
 
 @pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
 def app(
-    db_session: AsyncSession, scheduler: RecordingScheduler, book_scheduler: RecordingBookScheduler
+    db_session: AsyncSession,
+    scheduler: RecordingScheduler,
+    book_scheduler: RecordingBookScheduler,
+    clock: FakeClock,
 ) -> FastAPI:
     application = create_app()
+    application.dependency_overrides[get_clock] = lambda: clock
     application.dependency_overrides[get_enrichment_scheduler] = lambda: scheduler
     application.dependency_overrides[get_book_scheduler] = lambda: book_scheduler
 

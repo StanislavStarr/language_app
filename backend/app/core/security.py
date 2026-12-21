@@ -1,11 +1,29 @@
+import asyncio
 import hashlib
 import hmac
+import secrets
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 
 JWT_ALGORITHM = "HS256"
+REFRESH_TOKEN_BYTES = 32
+ARGON2_MEMORY_KIB = 19 * 1024
+ARGON2_TIME_COST = 2
+ARGON2_PARALLELISM = 1
+PASSWORD_HASHING_WORKERS = 2
+
+_password_hasher = PasswordHasher(
+    time_cost=ARGON2_TIME_COST, memory_cost=ARGON2_MEMORY_KIB, parallelism=ARGON2_PARALLELISM
+)
+_password_workers = ThreadPoolExecutor(
+    max_workers=PASSWORD_HASHING_WORKERS, thread_name_prefix="password-hashing"
+)
+_decoy_password_hash = _password_hasher.hash(secrets.token_urlsafe(REFRESH_TOKEN_BYTES))
 
 
 class TokenExpiredError(Exception):
@@ -16,12 +34,39 @@ class TokenInvalidError(Exception):
     pass
 
 
-def hash_device_secret(device_secret: str) -> str:
-    return hashlib.sha256(device_secret.encode()).hexdigest()
+async def hash_password(password: str) -> str:
+    return await asyncio.get_running_loop().run_in_executor(
+        _password_workers, _password_hasher.hash, password
+    )
 
 
-def verify_device_secret(device_secret: str, secret_hash: str) -> bool:
-    return hmac.compare_digest(hash_device_secret(device_secret), secret_hash)
+def _matches(password: str, password_hash: str) -> bool:
+    try:
+        return _password_hasher.verify(password_hash, password)
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+async def verify_password(password: str, password_hash: str) -> bool:
+    return await asyncio.get_running_loop().run_in_executor(
+        _password_workers, _matches, password, password_hash
+    )
+
+
+async def spend_password_verification_time(password: str) -> None:
+    await verify_password(password, _decoy_password_hash)
+
+
+def generate_refresh_token() -> str:
+    return secrets.token_urlsafe(REFRESH_TOKEN_BYTES)
+
+
+def hash_refresh_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def keyed_digest(key: str, *parts: str) -> str:
+    return hmac.new(key.encode(), "\x1f".join(parts).encode(), hashlib.sha256).hexdigest()
 
 
 def issue_access_token(user_id: UUID, signing_key: str, ttl: timedelta) -> str:

@@ -5,7 +5,7 @@ import pytest
 from app.core.rate_limit import RateLimitedError, SlidingWindowRateLimiter
 from fastapi import FastAPI
 from httpx import AsyncClient
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 
 
 class FakeClock:
@@ -67,7 +67,7 @@ async def test_endpoint_returns_429_with_retry_after_when_limit_is_hit(
     client: AsyncClient, app: FastAPI
 ) -> None:
     app.state.rate_limiter = SlidingWindowRateLimiter(2, timedelta(minutes=1), FakeClock())
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     await client.get("/api/v1/users/me", headers=bearer(token))
     await client.get("/api/v1/users/me", headers=bearer(token))
@@ -80,8 +80,8 @@ async def test_endpoint_returns_429_with_retry_after_when_limit_is_hit(
 
 async def test_limit_is_per_user(client: AsyncClient, app: FastAPI) -> None:
     app.state.rate_limiter = SlidingWindowRateLimiter(1, timedelta(minutes=1), FakeClock())
-    first = await sign_in_new_device(client)
-    second = await sign_in_new_device(client)
+    first = await sign_in_new_user(client)
+    second = await sign_in_new_user(client)
 
     await client.get("/api/v1/users/me", headers=bearer(first))
     blocked = await client.get("/api/v1/users/me", headers=bearer(first))

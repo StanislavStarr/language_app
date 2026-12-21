@@ -6,7 +6,7 @@ from app.modules.books.enums import BookFormat, BookStatus
 from app.modules.books.models import Book
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 
 BOOKS_URL = "/api/v1/books"
 FB2 = b'<?xml version="1.0" encoding="utf-8"?><FictionBook><body><p>Hi</p></body></FictionBook>'
@@ -52,7 +52,7 @@ async def upload(
 
 
 async def new_headers(client: AsyncClient) -> dict[str, str]:
-    return bearer(await sign_in_new_device(client))
+    return bearer(await sign_in_new_user(client))
 
 
 async def create_demo_book(session: AsyncSession, title: str = "Demo", paragraphs: int = 0) -> Book:

@@ -1,13 +1,13 @@
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_phrasal_verb, sign_in_new_device
+from tests.factories import bearer, create_lexeme, create_phrasal_verb, sign_in_new_user
 
 LOOKUP_URL = "/api/v1/lexemes/lookup"
 
 
 async def lookup(client: AsyncClient, text: str) -> tuple[int, str | None]:
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
     response = await client.post(
         LOOKUP_URL, json={"source": "manual", "text": text}, headers=headers
     )

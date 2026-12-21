@@ -6,7 +6,7 @@ from app.modules.lexicon.models import Lexeme, PhrasalVerb
 from httpx import AsyncClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_device
+from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_user
 
 URL = "/api/v1/phrasal-verbs"
 
@@ -51,7 +51,7 @@ async def test_the_list_is_ordered_by_frequency_with_its_fields(
 ) -> None:
     second = await add_expression(db_session, "look for", 2, "To search.")
     first = await add_expression(db_session, "go on", 1, "To happen.", "To continue.")
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
 
     response = await client.get(URL, headers=headers)
 
@@ -89,7 +89,7 @@ async def test_only_the_three_main_meanings_are_returned_in_sense_order(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     await add_expression(db_session, "go on", 1, "one", "two", "three", "four", "five")
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
 
     [item] = (await client.get(URL, headers=headers)).json()
 
@@ -105,7 +105,7 @@ async def test_an_expression_without_translations_still_shows_its_gloss(
         PhrasalVerb(lexeme_id=lexeme.id, base_verb="wake", particle="up", frequency_rank=1)
     )
     await db_session.flush()
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
 
     [item] = (await client.get(URL, headers=headers)).json()
 
@@ -116,7 +116,7 @@ async def test_an_expression_without_translations_still_shows_its_gloss(
 async def test_the_number_of_queries_does_not_depend_on_the_list_size(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
     await add_expression(db_session, "go on", 1, "one", "two")
     with count_statements(db_session) as one_expression:
         await client.get(URL, headers=headers)
@@ -132,7 +132,7 @@ async def test_the_number_of_queries_does_not_depend_on_the_list_size(
 async def test_an_empty_list_is_returned_as_an_empty_array(
     client: AsyncClient,
 ) -> None:
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
 
     response = await client.get(URL, headers=headers)
 

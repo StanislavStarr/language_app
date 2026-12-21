@@ -10,7 +10,8 @@ def test_export_writes_schema_with_api_paths(tmp_path: Path) -> None:
     export_openapi(target)
 
     paths = json.loads(target.read_text())["paths"]
-    assert "/api/v1/auth/device" in paths
+    assert "/api/v1/auth/login" in paths
+    assert "/api/v1/auth/device" not in paths
     assert "/api/v1/users/me" in paths
 
 

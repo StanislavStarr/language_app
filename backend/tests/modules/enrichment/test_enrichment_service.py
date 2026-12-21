@@ -8,7 +8,7 @@ from app.modules.lexicon.models import MeaningContent
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.enrichment.enrichment_setup import (
     CONTENT,
@@ -55,7 +55,7 @@ async def test_existing_translation_is_not_requested_again(
 async def test_content_uses_the_learners_level_and_the_word_forms(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     headers = bearer(token)
     await client.patch("/api/v1/users/me", json={"cefr_level": "B2"}, headers=headers)
     _, item_id = await saved_item(client, await meaning_without_translation(db_session), headers)

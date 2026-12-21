@@ -5,7 +5,7 @@ from app.integrations.ai.schemas.text_translation import TextTranslationOutput
 from app.modules.books.enums import BookStatus
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.books.test_book_lookup import BookFixture, make_book, user_with_book
 from tests.modules.lexicon.conftest import InstallProviders
@@ -63,7 +63,7 @@ async def test_translation_needs_a_ready_book_the_user_can_see(
     client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
     headers, book = await user_with_book(client, db_session)
-    stranger = bearer(await sign_in_new_device(client))
+    stranger = bearer(await sign_in_new_user(client))
     me = (await client.get("/api/v1/users/me", headers=headers)).json()
     parsing = await make_book(db_session, me["id"], BookStatus.PARSING, sha="b")
     install_providers(ai=FakeAIProvider(text_translation=TextTranslationOutput(translation="да")))

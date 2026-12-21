@@ -1,11 +1,11 @@
 import pytest
 from httpx import AsyncClient
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 from tests.modules.lexicon.lookup_helpers import LOOKUP_URL
 
 
 async def post(client: AsyncClient, body: dict[str, object]) -> int:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     response = await client.post(LOOKUP_URL, json=body, headers=bearer(token))
     return response.status_code
 

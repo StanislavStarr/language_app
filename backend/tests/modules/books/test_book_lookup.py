@@ -14,7 +14,7 @@ from tests.factories import (
     create_lexeme,
     create_meaning,
     create_phrasal_verb,
-    sign_in_new_device,
+    sign_in_new_user,
 )
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.lexicon.conftest import InstallProviders
@@ -72,7 +72,7 @@ async def make_book(
 async def user_with_book(
     client: AsyncClient, session: AsyncSession
 ) -> tuple[dict[str, str], BookFixture]:
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
     me = (await client.get("/api/v1/users/me", headers=headers)).json()
     return headers, await make_book(session, me["id"])
 
@@ -241,7 +241,7 @@ async def test_someone_elses_book_and_foreign_paragraphs_are_not_found(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     owner_headers, book = await user_with_book(client, db_session)
-    stranger = bearer(await sign_in_new_device(client))
+    stranger = bearer(await sign_in_new_user(client))
     me = (await client.get("/api/v1/users/me", headers=owner_headers)).json()
     other_book = await make_book(db_session, me["id"], sha="b")
 
@@ -261,7 +261,7 @@ async def test_someone_elses_book_and_foreign_paragraphs_are_not_found(
 async def test_a_book_that_is_not_ready_cannot_be_used_for_lookup(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
     me = (await client.get("/api/v1/users/me", headers=headers)).json()
     book = await make_book(db_session, me["id"], BookStatus.PARSING)
 
@@ -279,7 +279,7 @@ async def test_a_demo_book_can_be_used_by_anyone(
     await create_meaning(
         db_session, lexeme, "The warmest season.", 1, translations={"ru": ["лето"]}
     )
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
 
     response = await client.post(LOOKUP_URL, json=demo.span("summer"), headers=headers)
 
@@ -322,7 +322,7 @@ async def test_saving_from_a_book_rejects_bad_spans_and_foreign_books(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers, book = await user_with_book(client, db_session)
-    stranger = bearer(await sign_in_new_device(client))
+    stranger = bearer(await sign_in_new_user(client))
     meaning_id = await summer_meaning(db_session)
     base = {"meaning_id": meaning_id}
 

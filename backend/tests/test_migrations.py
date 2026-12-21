@@ -171,3 +171,53 @@ def test_phrasal_verb_migration_creates_and_drops_the_table(scratch_database_url
 
     assert before == dropped == [(None,)]
     assert created == recreated == [("phrasal_verb",)]
+
+
+def test_email_auth_migration_removes_device_identities_and_adds_session_tables(
+    scratch_database_url: str,
+) -> None:
+    config = build_alembic_config(scratch_database_url)
+    command.upgrade(config, "0020")
+    execute(
+        scratch_database_url,
+        'INSERT INTO "user" (id, native_language_id, learning_language_id, cefr_level, '
+        "answer_language) SELECT gen_random_uuid(), ru.id, en.id, 'A1', 'en_simple' "
+        "FROM language ru, language en WHERE ru.code = 'ru' AND en.code = 'en'",
+    )
+    execute(
+        scratch_database_url,
+        "INSERT INTO auth_identity (user_id, provider, external_id, secret_hash) "
+        "SELECT id, 'device', 'install-1', 'hash' FROM \"user\"",
+    )
+
+    command.upgrade(config, "0021")
+    execute(
+        scratch_database_url,
+        "INSERT INTO auth_identity (user_id, provider, external_id, secret_hash) "
+        "SELECT id, 'email', 'reader@example.com', 'hash' FROM \"user\"",
+    )
+    identities = fetch_all(scratch_database_url, "SELECT count(*) FROM auth_identity")
+    users = fetch_all(scratch_database_url, 'SELECT count(*) FROM "user"')
+    tables = fetch_all(
+        scratch_database_url, "SELECT to_regclass('auth_session'), to_regclass('auth_attempt')"
+    )
+    verified_at = fetch_all(
+        scratch_database_url,
+        "SELECT count(*) FROM information_schema.columns "
+        "WHERE table_name = 'auth_identity' AND column_name = 'verified_at'",
+    )
+    command.downgrade(config, "0020")
+    tables_after_downgrade = fetch_all(
+        scratch_database_url, "SELECT to_regclass('auth_session'), to_regclass('auth_attempt')"
+    )
+    identities_after_downgrade = fetch_all(
+        scratch_database_url, "SELECT count(*) FROM auth_identity"
+    )
+    command.upgrade(config, "0021")
+
+    assert identities == [(1,)]
+    assert identities_after_downgrade == [(0,)]
+    assert users == [(1,)]
+    assert tables == [("auth_session", "auth_attempt")]
+    assert verified_at == [(1,)]
+    assert tables_after_downgrade == [(None, None)]

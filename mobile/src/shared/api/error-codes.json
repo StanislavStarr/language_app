@@ -16,13 +16,15 @@
   "collection_not_found",
   "database_unavailable",
   "demo_book_read_only",
+  "email_taken",
   "file_too_large",
   "http_error",
   "internal_error",
   "invalid_bookmark_span",
+  "invalid_credentials",
   "invalid_cursor",
-  "invalid_device_credentials",
   "invalid_progress_position",
+  "invalid_refresh_token",
   "invalid_span",
   "invalid_study_items",
   "invalid_study_progress",
@@ -43,8 +45,10 @@
   "token_expired",
   "token_invalid",
   "token_missing",
+  "too_many_attempts",
   "unsupported_book_format",
   "usage_limit_exceeded",
   "validation_error",
-  "vocabulary_item_not_found"
+  "vocabulary_item_not_found",
+  "weak_password"
 ]

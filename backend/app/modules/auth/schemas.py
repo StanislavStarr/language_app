@@ -1,18 +1,29 @@
-from uuid import UUID
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from pydantic import BaseModel, ConfigDict, Field
+from app.modules.auth.constants import (
+    EMAIL_MAX_LENGTH,
+    PASSWORD_INPUT_LIMIT,
+    REFRESH_TOKEN_MAX_LENGTH,
+)
 
-from app.modules.auth.constants import DEVICE_SECRET_MAX_LENGTH, DEVICE_SECRET_MIN_LENGTH
 
-
-class DeviceLogin(BaseModel):
+class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    install_id: UUID
-    device_secret: str = Field(
-        min_length=DEVICE_SECRET_MIN_LENGTH, max_length=DEVICE_SECRET_MAX_LENGTH
-    )
+    email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
+    password: str = Field(min_length=1, max_length=PASSWORD_INPUT_LIMIT)
+
+
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: str = Field(min_length=1, max_length=REFRESH_TOKEN_MAX_LENGTH)
+
+
+class RegisteredResponse(BaseModel):
+    email: str
 
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: str

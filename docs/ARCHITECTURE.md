@@ -161,7 +161,9 @@ jobs (Procrastinate) → service
 | Таблица | Поля | Ограничения |
 | --- | --- | --- |
 | `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `onboarding_completed_at?` | |
-| `auth_identity` | `id`, `user_id`, `provider` (`device`), `external_id`, `secret_hash?` | unique (`provider`, `external_id`) |
+| `auth_identity` | `id`, `user_id`, `provider` (`email`), `external_id` (адрес в нижнем регистре), `secret_hash?` (argon2id), `verified_at?` | unique (`provider`, `external_id`) |
+| `auth_session` | `id`, `user_id` (CASCADE), `family_id`, `token_hash` (sha256 refresh-токена), `created_at`, `last_used_at`, `expires_at`, `rotated_at?`, `revoked_at?` | unique (`token_hash`), индексы `user_id`, `family_id`; одна строка на выданный refresh-токен, цепочка ротации — общий `family_id` |
+| `auth_attempt` | `id`, `key_hash` (HMAC от «адрес + IP»), `attempted_at` | индексы `key_hash`, `attempted_at`; неудачные входы за последние 15 минут, старые строки удаляются при новой неудаче |
 | `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
 | `ai_daily_tokens` | `day date`, `tokens bigint` | PK (`day`); глобальный счётчик токенов OpenAI за сутки UTC |
 | `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
@@ -486,7 +488,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Группа | Эндпоинты |
 | --- | --- |
 | Служебные | `GET /health`, `GET /ready` (вне `/api/v1`) |
-| Auth | `POST /auth/device` |
+| Auth | `POST /auth/register` (201, `{email}`, без токенов), `POST /auth/login` (`{access_token, refresh_token}`), `POST /auth/refresh`, `POST /auth/logout` (204, идемпотентно) |
 | Users | `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` |
 | Languages | `GET /languages` |
 | Lexemes | `POST /lexemes/lookup`, `POST /lexemes/translate`, `POST /lexemes/quick-translation`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
@@ -506,7 +508,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   атрибутами класса; каждый модуль объявляет подклассы в `exceptions.py`. Общие коды:
   `validation_error` (422), `not_found` (404), `method_not_allowed` (405), `http_error`
   (прочие HTTP-ошибки фреймворка), `internal_error` (500), `database_unavailable` (503).
-  Auth: `invalid_device_credentials`, `token_missing`, `token_invalid`, `token_expired` (все 401).
+  Auth: `invalid_credentials`, `invalid_refresh_token`, `token_missing`, `token_invalid`, `token_expired` (все 401), `email_taken` (409), `weak_password` (422, `details.unmet`: список невыполненных условий `min_length`, `max_length`, `allowed_characters`, `uppercase`, `lowercase`, `special`, `different_from_email`), `too_many_attempts` (429, `details.retry_after_seconds`, заголовок `Retry-After`).
   Справочники: `language_not_found` (404). Лексикон: `lexeme_not_found`, `meaning_not_found` (404),
   `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
@@ -529,22 +531,39 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 ## 8. Аутентификация
 
 ```text
-первый запуск: устройство генерирует install_id (uuid) и device_secret (32 байта, expo-crypto),
-               сохраняет в expo-secure-store
-POST /auth/device {install_id, device_secret}
-   нет identity → создать user + auth_identity(provider=device, external_id=install_id, secret_hash=sha256)
-   есть        → сравнить хэш (constant-time) → 401 при несовпадении
-   → access_token (JWT HS256, TTL 7 дней, sub = user.id; ключ `JWT_SECRET`, не короче 32 символов,
-     в production обязателен собственный)
-клиент: при 401 повторяет /auth/device и запрос (один раз)
+POST /auth/register {email, password}
+   правило пароля → 422 weak_password; адрес занят → 409 email_taken
+   → user (RU → EN, A1, en_simple) + auth_identity(provider=email, external_id=адрес в нижнем регистре,
+     secret_hash=argon2id); ответ 201 {email}, токенов нет
+POST /auth/login {email, password}
+   → access JWT (HS256, 30 минут, sub = user.id; ключ `JWT_SECRET`) + непрозрачный refresh-токен
+     (32 случайных байта, в базе только sha256, срок 90 дней от последнего использования)
+POST /auth/refresh {refresh_token} → новая пара; предыдущий токен помечается `rotated_at`
+POST /auth/logout {refresh_token}  → отзывает цепочку токена (`revoked_at`), остальные устройства не затрагиваются
+клиент: при 401 пробует refresh один раз, при отказе открывает экран входа
 ```
+
+- Пароль: 8–128 символов, только латинские буквы, цифры и спецсимволы ASCII (пробел не допускается),
+  обязательны заглавная, строчная и спецсимвол, не равен адресу. Правило — одна чистая функция
+  `unmet_password_requirements`; argon2id (19 МиБ, t=2, p=1) считается в отдельном пуле из двух потоков, чтобы не блокировать
+  цикл событий и не занять всю память при потоке запросов. Вход для неизвестного адреса тратит то же время на фиктивную проверку.
+- Ротация: каждый `refresh` выдаёт новую пару в той же цепочке (`family_id`). Повтор уже использованного
+  токена в течение 30 секунд считается повтором запроса после обрыва сети и получает ещё одну валидную пару
+  (прежнюю выдать нельзя: хранится только хэш). Повтор позже отзывает всю цепочку, дальше в ней не работает
+  ни один токен. Пока access-токен не истёк, он остаётся действительным после выхода (до 30 минут).
+- Перебор: 5 неудачных входов за 15 минут на пару «адрес + IP» дают 429 `too_many_attempts`, даже если
+  шестой пароль верный. Счётчик хранится в Postgres (`auth_attempt`) без адреса и IP в открытом виде, успешный
+  вход его сбрасывает. Попытки одного ключа обрабатываются по очереди (`pg_advisory_xact_lock`), поэтому параллельные запросы не обходят лимит. IP берётся из соединения; за обратным прокси нужны заголовки пересылки (бэклог).
+- Ответ входа не различает неверный пароль и неизвестный адрес (по телу и по времени: для неизвестного адреса проверка пароля выполняется на фиктивном хэше). Регистрация на занятый адрес даёт 409 (ADR-028).
+- Удаление аккаунта удаляет строки `auth_session` каскадом.
+- Подтверждение адреса (`verified_at`) и сброс пароля — T9.4; до него вход работает без подтверждения.
 
 Новый пользователь создаётся с RU → EN, уровнем A1 и ответами `en_simple`; `PATCH /users/me`
 с `complete_onboarding: true` один раз ставит `onboarding_completed_at`, сбросить его нельзя.
-Параллельный первый вход с тем же `install_id` разрешается через savepoint и повторное чтение.
+Параллельная регистрация одного адреса разрешается через savepoint и повторное чтение.
 
-`user.id` — внутренний UUID; `install_id` хранится только в `auth_identity`. Позже добавляются
-провайдеры `email`/`google`/`apple` и привязка к существующему пользователю.
+Анонимные пользователи прежней схемы (без `auth_identity`) удаляются разовым скриптом после релиза:
+`cd backend && uv run python -m scripts.delete_anonymous_users` (только считает), затем с `--delete`.
 
 ## 9. AI-слой
 

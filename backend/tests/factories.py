@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from app.modules.events.recorder import EventRecorder
 from app.modules.languages.repository import LanguageRepository
@@ -17,19 +17,37 @@ from app.modules.users.service import UserService
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-DEVICE_SECRET = "s" * 43
+VALID_PASSWORD = "Valid-Pass-1"  # noqa: S105
 
 
-async def sign_in_new_device(
-    client: AsyncClient, install_id: UUID | None = None, device_secret: str = DEVICE_SECRET
+def unique_email() -> str:
+    return f"user-{uuid4().hex[:12]}@example.com"
+
+
+async def register_user(
+    client: AsyncClient, email: str | None = None, password: str = VALID_PASSWORD
 ) -> str:
+    address = email or unique_email()
     response = await client.post(
-        "/api/v1/auth/device",
-        json={"install_id": str(install_id or uuid4()), "device_secret": device_secret},
+        "/api/v1/auth/register", json={"email": address, "password": password}
     )
+    assert response.status_code == 201
+    registered: str = response.json()["email"]
+    return registered
+
+
+async def sign_in(
+    client: AsyncClient, email: str, password: str = VALID_PASSWORD
+) -> dict[str, str]:
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200
-    access_token: str = response.json()["access_token"]
-    return access_token
+    tokens: dict[str, str] = response.json()
+    return tokens
+
+
+async def sign_in_new_user(client: AsyncClient) -> str:
+    tokens = await sign_in(client, await register_user(client))
+    return tokens["access_token"]
 
 
 def bearer(token: str) -> dict[str, str]:

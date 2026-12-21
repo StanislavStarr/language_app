@@ -1,9 +1,9 @@
 from httpx import AsyncClient
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 
 
 async def test_patch_updates_level_and_answer_language(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     response = await client.patch(
         "/api/v1/users/me",
@@ -19,7 +19,7 @@ async def test_patch_updates_level_and_answer_language(client: AsyncClient) -> N
 
 
 async def test_patch_without_fields_keeps_profile(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     response = await client.patch("/api/v1/users/me", json={}, headers=bearer(token))
 
@@ -29,7 +29,7 @@ async def test_patch_without_fields_keeps_profile(client: AsyncClient) -> None:
 
 
 async def test_complete_onboarding_sets_timestamp_once(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     first = await client.patch(
         "/api/v1/users/me", json={"complete_onboarding": True}, headers=bearer(token)
@@ -43,7 +43,7 @@ async def test_complete_onboarding_sets_timestamp_once(client: AsyncClient) -> N
 
 
 async def test_onboarding_cannot_be_reset(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     await client.patch(
         "/api/v1/users/me", json={"complete_onboarding": True}, headers=bearer(token)
     )
@@ -56,7 +56,7 @@ async def test_onboarding_cannot_be_reset(client: AsyncClient) -> None:
 
 
 async def test_patch_rejects_unknown_cefr_level(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     response = await client.patch(
         "/api/v1/users/me", json={"cefr_level": "D9"}, headers=bearer(token)
@@ -67,7 +67,7 @@ async def test_patch_rejects_unknown_cefr_level(client: AsyncClient) -> None:
 
 
 async def test_patch_rejects_unknown_answer_language(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     response = await client.patch(
         "/api/v1/users/me", json={"answer_language": "de"}, headers=bearer(token)

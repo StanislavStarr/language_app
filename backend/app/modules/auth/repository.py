@@ -9,10 +9,10 @@ class AuthIdentityRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def find_device_identity(self, install_id: str) -> AuthIdentity | None:
+    async def find_email_identity(self, email: str) -> AuthIdentity | None:
         statement = select(AuthIdentity).where(
-            AuthIdentity.provider == AuthProvider.DEVICE,
-            AuthIdentity.external_id == install_id,
+            AuthIdentity.provider == AuthProvider.EMAIL,
+            AuthIdentity.external_id == email,
         )
         return await self._session.scalar(statement)
 

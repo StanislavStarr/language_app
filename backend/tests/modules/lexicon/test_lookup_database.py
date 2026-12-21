@@ -3,7 +3,7 @@ from app.integrations.nlp.spacy_analyzer import SpacyTextAnalyzer
 from app.modules.lexicon.enums import LexemeType
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_device
+from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_user
 from tests.fakes.nlp import FakeTextAnalyzer
 from tests.modules.lexicon.conftest import InstallProviders
 from tests.modules.lexicon.lookup_helpers import LOOKUP_URL, lookup
@@ -108,7 +108,7 @@ async def test_first_page_has_three_meanings_and_the_rest_come_by_offset(
         await create_meaning(
             db_session, run, f"Meaning {order}.", order, translations={"ru": ["идти"]}
         )
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     headers = bearer(token)
 
     first = (
@@ -128,7 +128,7 @@ async def test_first_page_has_three_meanings_and_the_rest_come_by_offset(
 
 
 async def test_meanings_of_an_unknown_lexeme_are_not_found(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     response = await client.get("/api/v1/lexemes/999999/meanings", headers=bearer(token))
 
@@ -137,7 +137,7 @@ async def test_meanings_of_an_unknown_lexeme_are_not_found(client: AsyncClient) 
 
 
 async def test_page_size_is_bounded(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     response = await client.get("/api/v1/lexemes/1/meanings?limit=21", headers=bearer(token))
 
@@ -150,9 +150,9 @@ async def test_meanings_already_in_the_vocabulary_are_marked(
     bank = await create_lexeme(db_session, "bank")
     saved = await create_meaning(db_session, bank, "Money.", 1, translations={"ru": ["банк"]})
     await create_meaning(db_session, bank, "River.", 2, translations={"ru": ["вал"]})
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     headers = bearer(token)
-    other_token = await sign_in_new_device(client)
+    other_token = await sign_in_new_user(client)
     saved_body = {"source": "manual", "meaning_id": saved.id}
     await client.post("/api/v1/vocabulary", json=saved_body, headers=headers)
     await client.post("/api/v1/vocabulary", json=saved_body, headers=bearer(other_token))
@@ -160,7 +160,7 @@ async def test_meanings_already_in_the_vocabulary_are_marked(
 
     mine = (await client.post(LOOKUP_URL, json=look, headers=headers)).json()
     fresh = (
-        await client.post(LOOKUP_URL, json=look, headers=bearer(await sign_in_new_device(client)))
+        await client.post(LOOKUP_URL, json=look, headers=bearer(await sign_in_new_user(client)))
     ).json()
 
     assert mine["user_meaning_ids"] == [saved.id]

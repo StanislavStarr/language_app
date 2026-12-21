@@ -8,13 +8,13 @@ from app.modules.usage.models import DailyUsage
 from httpx import AsyncClient, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 
 LOOKUP_URL = "/api/v1/lexemes/lookup"
 
 
 async def lookup(client: AsyncClient, text: str, context: str | None = None) -> Response:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     body: dict[str, object] = {"source": "manual", "text": text}
     if context is not None:
         body["context_sentence"] = context

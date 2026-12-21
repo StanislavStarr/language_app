@@ -1,11 +1,14 @@
-from uuid import uuid4
-
 import pytest
+from app.core.clock import utc_now
 from app.core.config import Settings
-from app.modules.auth.exceptions import InvalidDeviceCredentialsError
+from app.modules.auth.attempt_repository import AuthAttemptRepository
+from app.modules.auth.exceptions import EmailTakenError
+from app.modules.auth.login_attempts import LoginAttemptGuard
 from app.modules.auth.models import AuthIdentity
 from app.modules.auth.repository import AuthIdentityRepository
 from app.modules.auth.service import AuthService
+from app.modules.auth.session_repository import AuthSessionRepository
+from app.modules.auth.session_service import SessionService
 from app.modules.events.recorder import EventRecorder
 from app.modules.languages.repository import LanguageRepository
 from app.modules.languages.service import LanguageService
@@ -13,7 +16,7 @@ from app.modules.users.repository import UserRepository
 from app.modules.users.service import UserService
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import DEVICE_SECRET
+from tests.factories import VALID_PASSWORD
 
 
 class RepositoryMissingExistingIdentityOnce(AuthIdentityRepository):
@@ -21,46 +24,42 @@ class RepositoryMissingExistingIdentityOnce(AuthIdentityRepository):
         super().__init__(session)
         self._first_lookup = True
 
-    async def find_device_identity(self, install_id: str) -> AuthIdentity | None:
+    async def find_email_identity(self, email: str) -> AuthIdentity | None:
         if self._first_lookup:
             self._first_lookup = False
             return None
-        return await super().find_device_identity(install_id)
+        return await super().find_email_identity(email)
 
 
 def build_service(session: AsyncSession, repository: AuthIdentityRepository) -> AuthService:
+    settings = Settings()
     users = UserService(
         session,
         UserRepository(session),
         LanguageService(LanguageRepository(session)),
         EventRecorder(session),
     )
-    return AuthService(session, repository, users, Settings())
+    return AuthService(
+        session,
+        repository,
+        users,
+        SessionService(AuthSessionRepository(session), settings, utc_now),
+        LoginAttemptGuard(
+            AuthAttemptRepository(session), utc_now, settings.jwt_secret.get_secret_value()
+        ),
+    )
 
 
-async def test_concurrent_first_sign_in_resolves_to_existing_identity(
+async def test_concurrent_registration_of_one_address_resolves_to_a_conflict(
     db_session: AsyncSession,
 ) -> None:
-    install_id = uuid4()
-    await build_service(db_session, AuthIdentityRepository(db_session)).sign_in_with_device(
-        install_id, DEVICE_SECRET
+    address = "reader@example.com"
+    await build_service(db_session, AuthIdentityRepository(db_session)).register(
+        address, VALID_PASSWORD
     )
     racing = build_service(db_session, RepositoryMissingExistingIdentityOnce(db_session))
 
-    token = await racing.sign_in_with_device(install_id, DEVICE_SECRET)
+    with pytest.raises(EmailTakenError):
+        await racing.register(address, VALID_PASSWORD)
 
-    assert token
     assert await db_session.scalar(select(func.count()).select_from(AuthIdentity)) == 1
-
-
-async def test_concurrent_first_sign_in_with_other_secret_is_unauthorized(
-    db_session: AsyncSession,
-) -> None:
-    install_id = uuid4()
-    await build_service(db_session, AuthIdentityRepository(db_session)).sign_in_with_device(
-        install_id, DEVICE_SECRET
-    )
-    racing = build_service(db_session, RepositoryMissingExistingIdentityOnce(db_session))
-
-    with pytest.raises(InvalidDeviceCredentialsError):
-        await racing.sign_in_with_device(install_id, "o" * 43)

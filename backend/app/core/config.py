@@ -24,7 +24,8 @@ class Settings(BaseSettings):
     log_level: LogLevel = "INFO"
     database_url: str = "postgresql+psycopg://vocabulary:vocabulary@localhost:5432/vocabulary"
     jwt_secret: SecretStr = Field(default=SecretStr(DEFAULT_JWT_SECRET), min_length=32)
-    access_token_ttl_days: int = Field(default=7, ge=1)
+    access_token_ttl_minutes: int = Field(default=30, ge=1)
+    refresh_token_ttl_days: int = Field(default=90, ge=1)
     daily_limit_ai_lookup: int = Field(default=100, ge=1)
     daily_limit_book_question: int = Field(default=30, ge=1)
     daily_limit_book_upload: int = Field(default=5, ge=1)

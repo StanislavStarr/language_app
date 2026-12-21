@@ -2,14 +2,14 @@ from uuid import UUID
 
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_device
+from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_user
 
 VOCABULARY_URL = "/api/v1/vocabulary"
 COLLECTIONS_URL = "/api/v1/collections"
 
 
 async def new_headers(client: AsyncClient) -> dict[str, str]:
-    return bearer(await sign_in_new_device(client))
+    return bearer(await sign_in_new_user(client))
 
 
 async def new_meaning_id(session: AsyncSession, word: str, gloss: str = "A thing.") -> int:

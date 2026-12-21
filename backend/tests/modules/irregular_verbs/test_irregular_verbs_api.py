@@ -1,6 +1,6 @@
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 from tests.modules.irregular_verbs.verbs_setup import add_verb
 
 URL = "/api/v1/irregular-verbs"
@@ -11,7 +11,7 @@ async def test_the_verbs_are_listed_alphabetically_with_their_forms_and_audio(
 ) -> None:
     await add_verb(db_session, "take", "took", "taken")
     await add_verb(db_session, "go", "went", "gone")
-    headers = bearer(await sign_in_new_device(client))
+    headers = bearer(await sign_in_new_user(client))
 
     response = await client.get(URL, headers=headers)
 

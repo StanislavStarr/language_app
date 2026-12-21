@@ -2,7 +2,7 @@ from uuid import UUID
 
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 from tests.modules.books.book_samples import upload
 from tests.modules.books.parsers.book_builders import build_fb2, english_paragraphs
 from tests.modules.books.processing_setup import processing_for
@@ -12,7 +12,7 @@ from tests.modules.vocabulary.vocabulary_api import create_collection, new_meani
 
 
 async def test_onboarding_is_recorded_once(client: AsyncClient, db_session: AsyncSession) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     patch = {"complete_onboarding": True}
     await client.patch("/api/v1/users/me", json=patch, headers=bearer(token))
     await client.patch("/api/v1/users/me", json=patch, headers=bearer(token))

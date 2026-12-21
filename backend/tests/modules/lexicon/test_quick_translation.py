@@ -2,7 +2,7 @@ from app.integrations.dictionary.provider import DictionaryEntry
 from app.integrations.nlp.provider import UniversalPos
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_device
+from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_user
 from tests.fakes.dictionary import FakeDictionaryProvider
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.fakes.nlp import FakeTextAnalyzer
@@ -110,7 +110,7 @@ async def test_a_book_of_another_user_is_not_found(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     _, book = await user_with_book(client, db_session)
-    stranger = bearer(await sign_in_new_device(client))
+    stranger = bearer(await sign_in_new_user(client))
 
     response = await client.post(QUICK_URL, json=body_for(book, "summer"), headers=stranger)
 

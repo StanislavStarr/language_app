@@ -5,7 +5,7 @@ from app.core.models import load_all_models
 from httpx import AsyncClient
 from sqlalchemy import Table, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_device
+from tests.factories import bearer, sign_in_new_user
 from tests.modules.books.book_samples import upload
 from tests.modules.books.parsers.book_builders import build_fb2, english_paragraphs
 from tests.modules.events.events_api import send
@@ -52,7 +52,7 @@ async def populate(client: AsyncClient, session: AsyncSession, token: str, tag: 
 async def test_deleting_the_account_removes_the_data_of_every_user_table(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
     user_id = await populate(client, db_session, token)
     before = await rows_of(db_session, user_id)
 
@@ -63,6 +63,7 @@ async def test_deleting_the_account_removes_the_data_of_every_user_table(
     populated = {name for name, count in before.items() if count}
     assert {
         "auth_identity",
+        "auth_session",
         "book",
         "collection",
         "daily_usage",
@@ -75,7 +76,7 @@ async def test_deleting_the_account_removes_the_data_of_every_user_table(
 
 
 async def test_the_deleted_token_stops_working(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+    token = await sign_in_new_user(client)
 
     await client.delete(ME_URL, headers=bearer(token))
     response = await client.get(ME_URL, headers=bearer(token))
@@ -84,8 +85,8 @@ async def test_the_deleted_token_stops_working(client: AsyncClient) -> None:
 
 
 async def test_other_users_keep_their_data(client: AsyncClient, db_session: AsyncSession) -> None:
-    leaving = await sign_in_new_device(client)
-    staying = await sign_in_new_device(client)
+    leaving = await sign_in_new_user(client)
+    staying = await sign_in_new_user(client)
     await populate(client, db_session, leaving, "l")
     stayer = await populate(client, db_session, staying, "s")
     expected = await rows_of(db_session, stayer)
@@ -95,12 +96,12 @@ async def test_other_users_keep_their_data(client: AsyncClient, db_session: Asyn
     assert await rows_of(db_session, stayer) == expected
 
 
-async def test_the_device_can_sign_in_again_as_a_new_user(client: AsyncClient) -> None:
-    token = await sign_in_new_device(client)
+async def test_a_new_account_after_deletion_is_a_different_user(client: AsyncClient) -> None:
+    token = await sign_in_new_user(client)
     first = (await client.get(ME_URL, headers=bearer(token))).json()["id"]
 
     await client.delete(ME_URL, headers=bearer(token))
-    again = await client.get(ME_URL, headers=bearer(await sign_in_new_device(client)))
+    again = await client.get(ME_URL, headers=bearer(await sign_in_new_user(client)))
 
     assert again.json()["id"] != first
 
