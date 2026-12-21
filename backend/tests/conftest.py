@@ -9,6 +9,9 @@ from app.core.database import get_session
 from app.core.jobs import jobs_app
 from app.main import create_app
 from app.modules.books.dependencies import get_book_scheduler
+from app.modules.email_codes.delivery import EmailCodeDelivery
+from app.modules.email_codes.dependencies import get_email_code_scheduler
+from app.modules.email_codes.repository import EmailCodeRepository
 from app.modules.vocabulary.dependencies import get_enrichment_scheduler
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -19,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from tests.fakes.clock import FakeClock
+from tests.fakes.email import OUTBOX, DeliveringEmailCodeScheduler, FakeEmailSender
 from tests.fakes.scheduler import RecordingBookScheduler, RecordingScheduler
 
 TEST_DATABASE_NAME = "vocabulary_test"
@@ -71,15 +75,32 @@ def clock() -> FakeClock:
     return FakeClock()
 
 
+@pytest.fixture(autouse=True)
+def outbox() -> FakeEmailSender:
+    OUTBOX.sent.clear()
+    OUTBOX.failures.clear()
+    return OUTBOX
+
+
 @pytest.fixture
 def app(
     db_session: AsyncSession,
     scheduler: RecordingScheduler,
     book_scheduler: RecordingBookScheduler,
     clock: FakeClock,
+    outbox: FakeEmailSender,
 ) -> FastAPI:
     application = create_app()
     application.dependency_overrides[get_clock] = lambda: clock
+    delivery = EmailCodeDelivery(
+        db_session,
+        EmailCodeRepository(db_session),
+        outbox,
+        clock,
+        get_settings().jwt_secret.get_secret_value(),
+    )
+    email_scheduler = DeliveringEmailCodeScheduler(delivery)
+    application.dependency_overrides[get_email_code_scheduler] = lambda: email_scheduler
     application.dependency_overrides[get_enrichment_scheduler] = lambda: scheduler
     application.dependency_overrides[get_book_scheduler] = lambda: book_scheduler
 

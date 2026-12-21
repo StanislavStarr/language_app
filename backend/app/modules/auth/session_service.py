@@ -56,6 +56,9 @@ class SessionService:
         if current is not None:
             await self._repository.revoke_family(current.family_id, self._clock())
 
+    async def revoke_all(self, user_id: UUID) -> None:
+        await self._repository.revoke_all_for_user(user_id, self._clock())
+
     def user_id_of_access_token(self, access_token: str) -> UUID:
         try:
             return decode_access_token(access_token, self._settings.jwt_secret.get_secret_value())

@@ -163,6 +163,7 @@ jobs (Procrastinate) → service
 | `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `onboarding_completed_at?` | |
 | `auth_identity` | `id`, `user_id`, `provider` (`email`), `external_id` (адрес в нижнем регистре), `secret_hash?` (argon2id), `verified_at?` | unique (`provider`, `external_id`) |
 | `auth_session` | `id`, `user_id` (CASCADE), `family_id`, `token_hash` (sha256 refresh-токена), `created_at`, `last_used_at`, `expires_at`, `rotated_at?`, `revoked_at?` | unique (`token_hash`), индексы `user_id`, `family_id`; одна строка на выданный refresh-токен, цепочка ротации — общий `family_id` |
+| `email_code` | `id`, `user_id` (CASCADE), `email`, `purpose` (`verify_email`\|`reset_password`), `salt`, `expires_at`, `attempts`, `consumed_at?`, `sent_at?` | индекс `user_id`; код в таблице не хранится: он вычисляется как `HMAC(JWT_SECRET, salt)` по модулю 10⁶, поэтому ни в строке, ни в аргументах задачи его нет |
 | `auth_attempt` | `id`, `key_hash` (HMAC от «адрес + IP»), `attempted_at` | индексы `key_hash`, `attempted_at`; неудачные входы за последние 15 минут, старые строки удаляются при новой неудаче |
 | `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
 | `ai_daily_tokens` | `day date`, `tokens bigint` | PK (`day`); глобальный счётчик токенов OpenAI за сутки UTC |
@@ -488,7 +489,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Группа | Эндпоинты |
 | --- | --- |
 | Служебные | `GET /health`, `GET /ready` (вне `/api/v1`) |
-| Auth | `POST /auth/register` (201, `{email}`, без токенов), `POST /auth/login` (`{access_token, refresh_token}`), `POST /auth/refresh`, `POST /auth/logout` (204, идемпотентно) |
+| Auth | `POST /auth/register` (201, `{email}`, без токенов), `POST /auth/login` (`{access_token, refresh_token}`), `POST /auth/refresh`, `POST /auth/logout` (204, идемпотентно), `POST /auth/verify-email` (`{email, code}` → пара токенов), `POST /auth/resend-code` (202), `POST /auth/password-reset/request` (202), `POST /auth/password-reset/confirm` (`{email, code, new_password}`, 204) |
 | Users | `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` |
 | Languages | `GET /languages` |
 | Lexemes | `POST /lexemes/lookup`, `POST /lexemes/translate`, `POST /lexemes/quick-translation`, `GET /lexemes/{id}/meanings?offset=`, `POST /lexemes/{id}/ai-meanings` |
@@ -508,7 +509,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   атрибутами класса; каждый модуль объявляет подклассы в `exceptions.py`. Общие коды:
   `validation_error` (422), `not_found` (404), `method_not_allowed` (405), `http_error`
   (прочие HTTP-ошибки фреймворка), `internal_error` (500), `database_unavailable` (503).
-  Auth: `invalid_credentials`, `invalid_refresh_token`, `token_missing`, `token_invalid`, `token_expired` (все 401), `email_taken` (409), `weak_password` (422, `details.unmet`: список невыполненных условий `min_length`, `max_length`, `allowed_characters`, `uppercase`, `lowercase`, `special`, `different_from_email`), `too_many_attempts` (429, `details.retry_after_seconds`, заголовок `Retry-After`).
+  Auth: `invalid_credentials`, `invalid_refresh_token`, `token_missing`, `token_invalid`, `token_expired` (все 401), `email_not_verified` (403), `invalid_code` (400), `email_taken` (409), `weak_password` (422, `details.unmet`: список невыполненных условий `min_length`, `max_length`, `allowed_characters`, `uppercase`, `lowercase`, `special`, `different_from_email`), `too_many_attempts` (429, `details.retry_after_seconds`, заголовок `Retry-After`).
   Справочники: `language_not_found` (404). Лексикон: `lexeme_not_found`, `meaning_not_found` (404),
   `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
@@ -556,7 +557,23 @@ POST /auth/logout {refresh_token}  → отзывает цепочку токе�
   вход его сбрасывает. Попытки одного ключа обрабатываются по очереди (`pg_advisory_xact_lock`), поэтому параллельные запросы не обходят лимит. IP берётся из соединения; за обратным прокси нужны заголовки пересылки (бэклог).
 - Ответ входа не различает неверный пароль и неизвестный адрес (по телу и по времени: для неизвестного адреса проверка пароля выполняется на фиктивном хэше). Регистрация на занятый адрес даёт 409 (ADR-028).
 - Удаление аккаунта удаляет строки `auth_session` каскадом.
-- Подтверждение адреса (`verified_at`) и сброс пароля — T9.4; до него вход работает без подтверждения.
+- Подтверждение адреса: 6-значный код (15 минут, 5 попыток на код и не больше 10 неверных попыток за час на пользователя и назначение суммарно по всем кодам, один действующий код на назначение: новый
+  гасит прежний). Регистрация сразу отправляет код; вход с верным паролем и неподтверждённым адресом
+  даёт 403 `email_not_verified` и отправляет код заново. Неверный, просроченный, исчерпанный и чужой
+  код, а также неизвестный адрес дают один ответ: 400 `invalid_code`. `POST /auth/verify-email` ставит
+  `verified_at` и возвращает пару токенов.
+- Отправка: не чаще раза в 60 секунд и не больше 5 кодов в час на пользователя и назначение (выпуск кода идёт под `pg_advisory_xact_lock`, время создания берётся из часов приложения; строки старше часа удаляются при новом выпуске). `resend-code`
+  и `password-reset/request` всегда отвечают 202, чтобы не выдавать существование адреса; при паузе или
+  лимите письмо молча не отправляется (клиент ведёт свой таймер 60 секунд).
+- Сброс пароля: `confirm` сначала проверяет правило пароля (422, код не тратится), затем код, меняет
+  пароль, отзывает все сессии пользователя и подтверждает адрес, если он не был подтверждён.
+- Письмо уходит задачей `send_email_code` (очередь `email`, три попытки) после коммита; задача получает
+  только `code_id`, берёт адрес и соль из `email_code`, пропускает уже отправленные, использованные и
+  просроченные коды (идемпотентна; соединение с БД на время запроса к Resend не держится, письмо уходит с
+  заголовком `Idempotency-Key` = `code_id`). Повторяются только временные ошибки (сеть, 429, 5xx); отказ 4xx,
+  например адрес не владельца при `onboarding@resend.dev`, задача не повторяет и фиксирует в журнале. Протокол `EmailSender` (`integrations/email`): `ResendEmailSender`
+  при заданном `RESEND_API_KEY`, иначе `LoggingEmailSender` пишет письмо в журнал (только локально:
+  в production без ключа сервис не стартует). Адрес отправителя — `EMAIL_FROM`.
 
 Новый пользователь создаётся с RU → EN, уровнем A1 и ответами `en_simple`; `PATCH /users/me`
 с `complete_onboarding: true` один раз ставит `onboarding_completed_at`, сбросить его нельзя.

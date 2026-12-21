@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     ai_daily_token_budget: int = Field(default=500_000, ge=1)
     rate_limit_per_minute: int = Field(default=60, ge=1)
     openai_api_key: SecretStr | None = None
+    resend_api_key: SecretStr | None = None
+    email_from: str = "onboarding@resend.dev"
     openai_model: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
     rag_vector_candidates: int = Field(default=20, ge=1)
@@ -56,6 +58,13 @@ class Settings(BaseSettings):
             and self.jwt_secret.get_secret_value() == DEFAULT_JWT_SECRET
         ):
             message = "JWT_SECRET must be set in production"
+            raise ValueError(message)
+        return self
+
+    @model_validator(mode="after")
+    def require_email_delivery_in_production(self) -> Self:
+        if self.app_env == "production" and self.resend_api_key is None:
+            message = "RESEND_API_KEY must be set in production"
             raise ValueError(message)
         return self
 

@@ -64,6 +64,7 @@ async def test_deleting_the_account_removes_the_data_of_every_user_table(
     assert {
         "auth_identity",
         "auth_session",
+        "email_code",
         "book",
         "collection",
         "daily_usage",

@@ -5,7 +5,7 @@ import jwt
 from app.core.config import get_settings
 from app.core.security import issue_access_token
 from httpx import AsyncClient
-from tests.factories import bearer, register_user, sign_in
+from tests.factories import bearer, register_verified_user, sign_in
 
 
 async def test_request_without_token_is_unauthorized(client: AsyncClient) -> None:
@@ -45,7 +45,7 @@ async def test_token_of_unknown_user_is_unauthorized(client: AsyncClient) -> Non
 
 
 async def test_the_access_token_lives_thirty_minutes(client: AsyncClient) -> None:
-    tokens = await sign_in(client, await register_user(client))
+    tokens = await sign_in(client, await register_verified_user(client))
 
     claims = jwt.decode(tokens["access_token"], options={"verify_signature": False})
     assert claims["exp"] - claims["iat"] == 30 * 60

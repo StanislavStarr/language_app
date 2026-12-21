@@ -4,7 +4,7 @@ from app.modules.auth.models import AuthSession
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, register_user, sign_in
+from tests.factories import bearer, register_verified_user, sign_in
 from tests.fakes.clock import FakeClock
 
 REFRESH_URL = "/api/v1/auth/refresh"
@@ -18,7 +18,7 @@ async def refresh(client: AsyncClient, token: str) -> dict[str, str]:
 
 
 async def signed_in(client: AsyncClient) -> dict[str, str]:
-    return await sign_in(client, await register_user(client))
+    return await sign_in(client, await register_verified_user(client))
 
 
 async def test_refresh_returns_a_new_working_pair(client: AsyncClient) -> None:
@@ -131,7 +131,7 @@ async def test_another_users_chain_is_untouched_by_a_theft_response(
 async def test_expired_sessions_of_the_user_are_removed_at_the_next_login(
     client: AsyncClient, db_session: AsyncSession, clock: FakeClock
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await sign_in(client, email)
 
     clock.advance(timedelta(days=91))
@@ -173,7 +173,7 @@ async def test_an_expired_token_does_not_revoke_its_chain(
 async def test_refresh_removes_the_expired_sessions_of_the_user(
     client: AsyncClient, db_session: AsyncSession, clock: FakeClock
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await sign_in(client, email)
     clock.advance(timedelta(days=60))
     recent = await sign_in(client, email)

@@ -4,13 +4,13 @@ from app.modules.auth.models import AuthSession
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import VALID_PASSWORD, bearer, register_user, sign_in, unique_email
+from tests.factories import VALID_PASSWORD, bearer, register_verified_user, sign_in, unique_email
 
 LOGIN_URL = "/api/v1/auth/login"
 
 
 async def test_login_returns_a_working_token_pair(client: AsyncClient) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
 
     tokens = await sign_in(client, email)
 
@@ -22,7 +22,7 @@ async def test_login_returns_a_working_token_pair(client: AsyncClient) -> None:
 async def test_login_ignores_case_and_surrounding_spaces_in_the_address(
     client: AsyncClient,
 ) -> None:
-    await register_user(client, "Reader@Example.com")
+    await register_verified_user(client, "Reader@Example.com")
 
     response = await client.post(
         LOGIN_URL, json={"email": " READER@example.COM ", "password": VALID_PASSWORD}
@@ -34,19 +34,19 @@ async def test_login_ignores_case_and_surrounding_spaces_in_the_address(
 async def test_the_same_account_signs_in_on_two_devices_with_separate_sessions(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
 
     first = await sign_in(client, email)
     second = await sign_in(client, email)
 
     assert first["refresh_token"] != second["refresh_token"]
-    assert await db_session.scalar(select(func.count()).select_from(AuthSession)) == 2
+    assert await db_session.scalar(select(func.count()).select_from(AuthSession)) == 3
 
 
 async def test_a_wrong_password_and_an_unknown_address_answer_identically(
     client: AsyncClient,
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
 
     wrong_password = await client.post(LOGIN_URL, json={"email": email, "password": "Wrong-Pass-1"})
     unknown_address = await client.post(
@@ -59,7 +59,7 @@ async def test_a_wrong_password_and_an_unknown_address_answer_identically(
 
 
 async def test_login_accepts_any_password_text_up_to_the_input_limit(client: AsyncClient) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
 
     response = await client.post(LOGIN_URL, json={"email": email, "password": "é" * 500})
 

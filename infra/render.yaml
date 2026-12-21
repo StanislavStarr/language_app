@@ -23,6 +23,10 @@ services:
         generateValue: true
       - key: OPENAI_API_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: onboarding@resend.dev
       - key: OPENAI_MODEL
         value: gpt-4o-mini
       - key: DAILY_LIMIT_AI_LOOKUP

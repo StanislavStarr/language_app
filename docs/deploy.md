@@ -84,6 +84,8 @@ docker compose -f infra/docker-compose.yml exec -T -e NEON_URL postgres sh -c 'p
    | `JWT_SECRET` | случайная строка: `openssl rand -hex 32` в терминале |
    | `OPENAI_API_KEY` | продовый ключ из шага 0 |
    | `OPENAI_MODEL` | `gpt-4o-mini` |
+   | `RESEND_API_KEY` | ключ из resend.com → API Keys; в production без него сервис не стартует |
+   | `EMAIL_FROM` | `onboarding@resend.dev`: письма уходят только на адрес владельца аккаунта Resend; для других адресов нужен свой домен с SPF и DKIM (ADR-028) |
    | `JOBS_WORKER_CONCURRENCY` | `1` |
    | `AI_DAILY_TOKEN_BUDGET` | `500000` |
 

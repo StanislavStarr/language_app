@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import VALID_PASSWORD, register_user, sign_in
+from tests.factories import VALID_PASSWORD, register_verified_user, sign_in
 from tests.fakes.clock import FakeClock
 
 LOGIN_URL = "/api/v1/auth/login"
@@ -21,7 +21,7 @@ async def fail_login(client: AsyncClient, email: str, times: int) -> None:
 async def test_the_sixth_attempt_after_five_failures_is_blocked_even_with_the_right_password(
     client: AsyncClient,
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await fail_login(client, email, 5)
 
     response = await client.post(LOGIN_URL, json={"email": email, "password": VALID_PASSWORD})
@@ -33,7 +33,7 @@ async def test_the_sixth_attempt_after_five_failures_is_blocked_even_with_the_ri
 
 
 async def test_four_failures_do_not_block_the_next_login(client: AsyncClient) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await fail_login(client, email, 4)
 
     response = await client.post(LOGIN_URL, json={"email": email, "password": VALID_PASSWORD})
@@ -52,7 +52,7 @@ async def test_an_unknown_address_is_limited_the_same_way(client: AsyncClient) -
 
 
 async def test_the_block_ends_after_the_window(client: AsyncClient, clock: FakeClock) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await fail_login(client, email, 5)
 
     clock.advance(timedelta(minutes=15, seconds=1))
@@ -64,7 +64,7 @@ async def test_the_block_ends_after_the_window(client: AsyncClient, clock: FakeC
 async def test_the_retry_after_counts_down_from_the_first_failure(
     client: AsyncClient, clock: FakeClock
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await fail_login(client, email, 5)
 
     clock.advance(timedelta(minutes=10))
@@ -77,7 +77,7 @@ async def test_the_retry_after_counts_down_from_the_first_failure(
 async def test_a_successful_login_clears_the_failures(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await fail_login(client, email, 4)
 
     await sign_in(client, email)
@@ -87,8 +87,8 @@ async def test_a_successful_login_clears_the_failures(
 
 
 async def test_failures_from_another_address_do_not_block_this_one(client: AsyncClient) -> None:
-    email = await register_user(client)
-    other = await register_user(client)
+    email = await register_verified_user(client)
+    other = await register_verified_user(client)
     await fail_login(client, other, 5)
 
     response = await client.post(LOGIN_URL, json={"email": email, "password": VALID_PASSWORD})
@@ -99,7 +99,7 @@ async def test_failures_from_another_address_do_not_block_this_one(client: Async
 async def test_failures_from_another_ip_do_not_block_this_one(
     client: AsyncClient, app: FastAPI
 ) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     await fail_login(client, email, 5)
 
     transport = ASGITransport(app=app, raise_app_exceptions=False, client=OTHER_CLIENT)

@@ -1,12 +1,12 @@
 from httpx import AsyncClient
-from tests.factories import register_user, sign_in
+from tests.factories import register_verified_user, sign_in
 
 LOGOUT_URL = "/api/v1/auth/logout"
 REFRESH_URL = "/api/v1/auth/refresh"
 
 
 async def test_logout_revokes_the_session_chain(client: AsyncClient) -> None:
-    tokens = await sign_in(client, await register_user(client))
+    tokens = await sign_in(client, await register_verified_user(client))
     rotated = (
         await client.post(REFRESH_URL, json={"refresh_token": tokens["refresh_token"]})
     ).json()
@@ -21,7 +21,7 @@ async def test_logout_revokes_the_session_chain(client: AsyncClient) -> None:
 
 
 async def test_logout_leaves_the_other_sessions_of_the_user(client: AsyncClient) -> None:
-    email = await register_user(client)
+    email = await register_verified_user(client)
     phone = await sign_in(client, email)
     tablet = await sign_in(client, email)
 
@@ -34,7 +34,7 @@ async def test_logout_leaves_the_other_sessions_of_the_user(client: AsyncClient)
 async def test_a_logged_out_token_cannot_be_replayed_inside_the_grace_period(
     client: AsyncClient,
 ) -> None:
-    tokens = await sign_in(client, await register_user(client))
+    tokens = await sign_in(client, await register_verified_user(client))
     await client.post(REFRESH_URL, json={"refresh_token": tokens["refresh_token"]})
 
     await client.post(LOGOUT_URL, json={"refresh_token": tokens["refresh_token"]})

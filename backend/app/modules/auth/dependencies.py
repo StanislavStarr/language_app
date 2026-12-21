@@ -12,9 +12,10 @@ from app.modules.auth.constants import UNKNOWN_CLIENT_IP
 from app.modules.auth.exceptions import TokenMissingError
 from app.modules.auth.login_attempts import LoginAttemptGuard
 from app.modules.auth.repository import AuthIdentityRepository
-from app.modules.auth.service import AuthService
+from app.modules.auth.service import AuthCollaborators, AuthService
 from app.modules.auth.session_repository import AuthSessionRepository
 from app.modules.auth.session_service import SessionService
+from app.modules.email_codes.dependencies import EmailCodeSchedulerDep, EmailCodeServiceDep
 from app.modules.users.dependencies import UserServiceDep
 from app.modules.users.models import User
 
@@ -22,18 +23,24 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_auth_service(
-    session: SessionDep, user_service: UserServiceDep, clock: Annotated[Clock, Depends(get_clock)]
+    session: SessionDep,
+    user_service: UserServiceDep,
+    codes: EmailCodeServiceDep,
+    code_scheduler: EmailCodeSchedulerDep,
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> AuthService:
     settings = get_settings()
-    return AuthService(
-        session,
-        AuthIdentityRepository(session),
-        user_service,
-        SessionService(AuthSessionRepository(session), settings, clock),
-        LoginAttemptGuard(
+    collaborators = AuthCollaborators(
+        users=user_service,
+        sessions=SessionService(AuthSessionRepository(session), settings, clock),
+        attempts=LoginAttemptGuard(
             AuthAttemptRepository(session), clock, settings.jwt_secret.get_secret_value()
         ),
+        codes=codes,
+        code_scheduler=code_scheduler,
+        clock=clock,
     )
+    return AuthService(session, AuthIdentityRepository(session), collaborators)
 
 
 type AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]

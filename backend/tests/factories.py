@@ -17,6 +17,8 @@ from app.modules.users.service import UserService
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.fakes.email import OUTBOX
+
 VALID_PASSWORD = "Valid-Pass-1"  # noqa: S105
 
 
@@ -45,8 +47,25 @@ async def sign_in(
     return tokens
 
 
+async def verify_email(client: AsyncClient, email: str) -> dict[str, str]:
+    response = await client.post(
+        "/api/v1/auth/verify-email", json={"email": email, "code": OUTBOX.last_code(email)}
+    )
+    assert response.status_code == 200
+    tokens: dict[str, str] = response.json()
+    return tokens
+
+
+async def register_verified_user(
+    client: AsyncClient, email: str | None = None, password: str = VALID_PASSWORD
+) -> str:
+    address = await register_user(client, email, password)
+    await verify_email(client, address)
+    return address
+
+
 async def sign_in_new_user(client: AsyncClient) -> str:
-    tokens = await sign_in(client, await register_user(client))
+    tokens = await verify_email(client, await register_user(client))
     return tokens["access_token"]
 
 

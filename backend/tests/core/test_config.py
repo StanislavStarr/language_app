@@ -8,10 +8,15 @@ def test_production_requires_custom_jwt_secret() -> None:
         Settings(app_env="production")
 
 
-def test_production_accepts_custom_jwt_secret() -> None:
-    settings = Settings(app_env="production", jwt_secret="p" * 40)
+def test_production_accepts_custom_jwt_secret_and_email_key() -> None:
+    settings = Settings(app_env="production", jwt_secret="p" * 40, resend_api_key="re_key")
 
     assert settings.jwt_secret.get_secret_value() == "p" * 40
+
+
+def test_production_requires_an_email_delivery_key() -> None:
+    with pytest.raises(ValidationError):
+        Settings(app_env="production", jwt_secret="p" * 40)
 
 
 def test_short_jwt_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

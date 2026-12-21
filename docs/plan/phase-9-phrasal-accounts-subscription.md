@@ -45,7 +45,7 @@
 **Skills:** backend-migration, backend-module, backend-testing.
 > Итог: регистрация, вход, `refresh` и `logout` на argon2id и ротируемых refresh-токенах (миграция 0021: `auth_session`, `auth_attempt`, `verified_at`, провайдер `device` удалён), лимит 5 неудачных входов на «адрес + IP», скрипт `delete_anonymous_users`. Отклонения: повтор refresh в течение 30 секунд выдаёт новую пару, а не ту же (хранится только хэш); добавлено поле `rotated_at`; `register` возвращает 201 без токенов, токены только у `login`. `make api-types` отложен до T9.5: мобильный клиент ещё использует `/auth/device`, поэтому `schema.d.ts` не менялся, а backend нельзя деплоить до T9.6.
 
-### T9.4 — Почта: подтверждение адреса и сброс пароля                 ~5 ч   [ ]
+### T9.4 — Почта: подтверждение адреса и сброс пароля                 ~5 ч   [x]
 **Цель:** вход закрыт, пока адрес не подтверждён кодом; забытый пароль восстанавливается кодом.
 **Контекст:** ADR-028; `docs/ARCHITECTURE.md` (интеграции, задачи Procrastinate); `backend/app/integrations` (образец протокола и фейка); `core/jobs.py`.
 **Сделать:** протокол `EmailSender` с `ResendEmailSender` и `FakeEmailSender` (в dev и тестах письмо не уходит наружу, код не пишется в журнал в production), настройки `RESEND_API_KEY`, `EMAIL_FROM`; таблица `email_code` (`purpose`: `verify_email` / `reset_password`, хэш кода, срок 15 минут, 5 попыток, `consumed_at`); письмо отправляет задача Procrastinate после коммита, повторная отправка не чаще раза в 60 секунд и не больше 5 кодов в час на адрес; `POST /auth/verify-email {email, code}` (возвращает сессию), `/auth/resend-code`, `/auth/password-reset/request` (всегда 202), `/auth/password-reset/confirm {email, code, new_password}` (отзывает все сессии); вход неподтверждённого адреса отвечает 403 `email_not_verified` и повторно отправляет код; тексты писем на русском, без ссылок; обновить ARCHITECTURE и PRODUCT §6.1.
@@ -53,6 +53,7 @@
 **Тесты:** срок и попытки кода, ограничения отправки, сессия после подтверждения, сброс отзывает сессии, `FakeEmailSender` фиксирует письма, задача отправки идемпотентна.
 **Не делать:** ссылки в письмах и deep link, смену адреса, HTML-вёрстку писем.
 **Skills:** backend-module, backend-migration, backend-testing.
+> Итог: коды подтверждения и сброса пароля (`email_code`, миграция 0022), письма задачей `send_email_code` через `EmailSender` (`ResendEmailSender`, в dev `LoggingEmailSender`), эндпоинты `verify-email`, `resend-code`, `password-reset/request|confirm`, 403 `email_not_verified` при входе. Отклонения: код не хранится, а вычисляется как HMAC от соли; `resend-code` и запрос сброса всегда отвечают 202 (даже при паузе и лимите); добавлен суммарный лимит 10 неверных попыток в час; сброс пароля подтверждает адрес; `make api-types` по-прежнему отложен до T9.5. Для рассылки на чужие адреса нужен свой домен (решение перед релизом).
 
 ### T9.5 — Mobile: экраны регистрации и входа, генератор пароля       ~6 ч   [ ]
 **Цель:** экраны входа, регистрации, ввода кода и восстановления пароля с правилом пароля и генератором.

@@ -5,7 +5,7 @@ from app.modules.users.models import User
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import VALID_PASSWORD, bearer, register_user, sign_in, unique_email
+from tests.factories import VALID_PASSWORD, bearer, register_user, unique_email, verify_email
 
 REGISTER_URL = "/api/v1/auth/register"
 
@@ -13,7 +13,7 @@ REGISTER_URL = "/api/v1/auth/register"
 async def test_registration_creates_a_ru_en_a1_user(client: AsyncClient) -> None:
     email = await register_user(client)
 
-    token = (await sign_in(client, email))["access_token"]
+    token = (await verify_email(client, email))["access_token"]
     profile = (await client.get("/api/v1/users/me", headers=bearer(token))).json()
     languages = {
         item["code"]: item["id"] for item in (await client.get("/api/v1/languages")).json()

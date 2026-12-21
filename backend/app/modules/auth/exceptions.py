@@ -48,6 +48,22 @@ class TooManyAttemptsError(AppError):
         )
 
 
+class EmailNotVerifiedError(AppError):
+    code = "email_not_verified"
+    status_code = status.HTTP_403_FORBIDDEN
+
+    def __init__(self) -> None:
+        super().__init__("E-mail address is not verified")
+
+
+class InvalidCodeError(AppError):
+    code = "invalid_code"
+    status_code = status.HTTP_400_BAD_REQUEST
+
+    def __init__(self) -> None:
+        super().__init__("The code is invalid or has expired")
+
+
 class TokenMissingError(AppError):
     code = "token_missing"
     status_code = status.HTTP_401_UNAUTHORIZED

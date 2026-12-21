@@ -33,6 +33,14 @@ class AuthSessionRepository:
         )
         await self._session.execute(statement)
 
+    async def revoke_all_for_user(self, user_id: UUID, revoked_at: datetime) -> None:
+        statement = (
+            update(AuthSession)
+            .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
+            .values(revoked_at=revoked_at)
+        )
+        await self._session.execute(statement)
+
     async def delete_expired_for_user(self, user_id: UUID, expired_before: datetime) -> None:
         statement = delete(AuthSession).where(
             AuthSession.user_id == user_id, AuthSession.expires_at < expired_before

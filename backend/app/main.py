@@ -14,6 +14,7 @@ from app.core.job_runtime import JobRuntime, installed_runtime
 from app.core.jobs import jobs_app, run_jobs
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
+from app.integrations.email.factory import build_email_sender
 from app.integrations.embeddings.factory import build_embedding_provider
 from app.modules.lexicon.providers import build_lexicon_providers, with_token_budget
 
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 app.state.session_factory,
                 providers.ai,
                 providers.analyzer,
+                build_email_sender(settings, http_client),
                 app.state.embeddings,
             )
             with installed_runtime(runtime):

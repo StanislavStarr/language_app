@@ -221,3 +221,20 @@ def test_email_auth_migration_removes_device_identities_and_adds_session_tables(
     assert tables == [("auth_session", "auth_attempt")]
     assert verified_at == [(1,)]
     assert tables_after_downgrade == [(None, None)]
+
+
+def test_email_code_migration_creates_and_drops_the_table(scratch_database_url: str) -> None:
+    config = build_alembic_config(scratch_database_url)
+    query = "SELECT to_regclass('email_code')"
+    command.upgrade(config, "0021")
+    before = fetch_all(scratch_database_url, query)
+
+    command.upgrade(config, "0022")
+    created = fetch_all(scratch_database_url, query)
+    command.downgrade(config, "0021")
+    dropped = fetch_all(scratch_database_url, query)
+    command.upgrade(config, "0022")
+    recreated = fetch_all(scratch_database_url, query)
+
+    assert before == dropped == [(None,)]
+    assert created == recreated == [("email_code",)]
