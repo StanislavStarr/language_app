@@ -116,6 +116,9 @@ make backend-check && make mobile-check
 Лексические данные — [Wiktionary](https://www.wiktionary.org/) через [Wiktextract / kaikki.org](https://kaikki.org/),
 лицензия CC BY-SA (атрибуция есть на экране «О приложении»). Демо-книги — общественное достояние (Project Gutenberg).
 
+Код проекта открыт для просмотра, но не для копирования и использования: см. [LICENSE](LICENSE).
+Сторонние материалы остаются под своими лицензиями.
+
 ## Документация
 
 [Продукт](docs/PRODUCT.md) · [Архитектура](docs/ARCHITECTURE.md) · [Решения (ADR)](docs/DECISIONS.md) ·

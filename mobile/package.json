@@ -65,5 +65,6 @@
     "format:check": "prettier --check .",
     "api:generate": "openapi-typescript ../backend/openapi.json -o src/shared/api/schema.d.ts --default-non-nullable false && prettier --write src/shared/api/schema.d.ts"
   },
-  "private": true
+  "private": true,
+  "license": "SEE LICENSE IN ../LICENSE"
 }
