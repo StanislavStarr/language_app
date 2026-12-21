@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.books.constants import MAX_VOCABULARY_WORDS
+from app.modules.books.constants import MAX_PHRASAL_VERB_WORDS
 from app.modules.books.selection_service import BookSelecting
 from app.modules.collections.schemas import CollectionRef
 from app.modules.collections.service import CollectionService
@@ -15,6 +15,7 @@ from app.modules.events.recorder import EventRecorder
 from app.modules.lexicon.catalog import MeaningCatalog
 from app.modules.lexicon.meaning_repository import MeaningDetails
 from app.modules.lexicon.schemas import MeaningResponse
+from app.modules.lexicon.vocabulary_text_rule import TextRule
 from app.modules.users.models import User
 from app.modules.vocabulary.constants import MAX_SOURCE_CONTEXT_LENGTH
 from app.modules.vocabulary.cursor import VocabularyCursor
@@ -51,6 +52,7 @@ class VocabularyCollaborators:
     scheduler: EnrichmentScheduling
     books: BookSelecting
     events: EventRecorder
+    text_rule: TextRule
 
 
 class VocabularyService:
@@ -67,9 +69,12 @@ class VocabularyService:
         self._scheduler = collaborators.scheduler
         self._books = collaborators.books
         self._events = collaborators.events
+        self._text_rule = collaborators.text_rule
 
     async def add_item(self, user: User, payload: VocabularyCreate) -> VocabularyItemResponse:
-        await self._catalog.require_meaning(payload.meaning_id)
+        lexeme_text = await self._catalog.require_lexeme_text(payload.meaning_id)
+        if isinstance(payload, ManualVocabularyCreate):
+            await self._text_rule.require_addable(lexeme_text)
         collection_ids = await self._collections.require_owned(user.id, payload.collection_ids)
         item, created = await self._repository.create(await self._new_item(user, payload))
         if not created:
@@ -90,8 +95,9 @@ class VocabularyService:
                 payload.context_translation,
             )
         selection = await self._books.select(
-            user.id, payload, MAX_SOURCE_CONTEXT_LENGTH, MAX_VOCABULARY_WORDS
+            user.id, payload, MAX_SOURCE_CONTEXT_LENGTH, MAX_PHRASAL_VERB_WORDS
         )
+        await self._text_rule.require_addable(selection.text)
         return NewVocabularyItem(
             user.id,
             payload.meaning_id,

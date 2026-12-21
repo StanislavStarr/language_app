@@ -3,10 +3,12 @@ from uuid import UUID, uuid4
 
 from app.modules.languages.enums import CefrLevel
 from app.modules.lexicon.enums import MeaningContentStatus
-from app.modules.lexicon.models import MeaningContent
+from app.modules.lexicon.models import Meaning, MeaningContent
 from app.modules.vocabulary.models import UserVocabularyItem
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import create_phrasal_verb
 from tests.fakes.scheduler import RecordingScheduler
 from tests.modules.vocabulary.vocabulary_api import (
     VOCABULARY_URL,
@@ -15,6 +17,33 @@ from tests.modules.vocabulary.vocabulary_api import (
     new_meaning_id,
     save,
 )
+
+
+async def test_a_meaning_of_a_listed_three_word_phrasal_verb_is_saved(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await new_headers(client)
+    lexeme = await create_phrasal_verb(db_session, "take care of")
+    meaning_id = await db_session.scalar(select(Meaning.id).where(Meaning.lexeme_id == lexeme.id))
+    assert meaning_id is not None
+
+    response = await save(client, headers, meaning_id)
+
+    assert response.status_code == 201
+    assert response.json()["lexeme"]["text"] == "take care of"
+
+
+async def test_a_meaning_of_an_unlisted_three_word_phrase_is_refused(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await new_headers(client)
+    meaning_id = await new_meaning_id(db_session, "once in a")
+
+    response = await save(client, headers, meaning_id)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "phrase_not_allowed"
+    assert (await client.get(VOCABULARY_URL, headers=headers)).json()["items"] == []
 
 
 async def test_saving_a_meaning_returns_the_whole_card(

@@ -57,7 +57,6 @@ async function renderCard(lookup = LOOKUP, onAdded = jest.fn()) {
       lookup={lookup}
       target={TARGET}
       compact
-      sourceLabel="Emma · глава 6"
       collectionIds={[]}
       onSuggestion={jest.fn()}
       onAdded={onAdded}
@@ -84,7 +83,6 @@ describe('LookupCard', () => {
     expect(screen.getByText('берег')).toBeOnTheScreen();
     expect(screen.queryByText('They sat on the bank.')).not.toBeOnTheScreen();
     expect(screen.getByText('берег реки')).toBeOnTheScreen();
-    expect(screen.getByText('Из Emma · глава 6')).toBeOnTheScreen();
   });
 
   it('adds the recommended meaning in one step', async () => {

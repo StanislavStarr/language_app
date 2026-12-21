@@ -22,12 +22,26 @@ describe('checkLookupForm', () => {
     });
   });
 
-  it('accepts an expression of two words and rejects three', () => {
+  it('accepts an expression of two words and rejects four', () => {
     expect(checkLookupForm('look forward', '').valid).toBe(true);
-    expect(checkLookupForm('look forward to', '')).toMatchObject({
+    expect(checkLookupForm('look forward to it', '')).toMatchObject({
       valid: false,
       errors: { text: 'Не больше 2 слов' },
     });
+  });
+
+  it('accepts three words only for a listed phrasal verb', () => {
+    const listed = new Set(['look forward to']);
+
+    expect(checkLookupForm('Look forward to', '', listed).valid).toBe(true);
+    expect(checkLookupForm('in the house', '', listed)).toMatchObject({
+      valid: false,
+      errors: { text: 'Больше 2 слов бывает только у фразовых глаголов из списка' },
+    });
+  });
+
+  it('leaves three words to the server while the list is not loaded', () => {
+    expect(checkLookupForm('look forward to', '').valid).toBe(true);
   });
 
   it('does not count extra spaces as words', () => {

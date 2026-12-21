@@ -423,6 +423,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/phrasal-verbs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Phrasal Verbs */
+    get: operations['list_phrasal_verbs_api_v1_phrasal_verbs_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/study-sessions': {
     parameters: {
       query?: never;
@@ -1085,6 +1102,27 @@ export interface components {
       | 'phrase'
       | 'other';
     PayloadValue: string | number | boolean;
+    /** PhrasalVerbResponse */
+    PhrasalVerbResponse: {
+      /** Audio Url */
+      audio_url: string | null;
+      /** Expression */
+      expression: string;
+      /** Forms */
+      forms: string[];
+      /** Frequency Rank */
+      frequency_rank: number;
+      /** Id */
+      id: number;
+      /** Ipa */
+      ipa: string | null;
+      /** Lexeme Id */
+      lexeme_id: number;
+      /** Meanings */
+      meanings: components['schemas']['MeaningResponse'][];
+      /** Particle */
+      particle: string;
+    };
     /** ProgressResponse */
     ProgressResponse: {
       /** Paragraph Position */
@@ -3554,6 +3592,53 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  list_phrasal_verbs_api_v1_phrasal_verbs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhrasalVerbResponse'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
         headers: {
           [name: string]: unknown;
         };

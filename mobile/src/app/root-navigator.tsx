@@ -53,6 +53,14 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Три формы глагола', headerBackTitle: 'Глаголы' }}
         />
         <Stack.Screen
+          name="phrasal-verbs/index"
+          options={{ headerShown: true, title: 'Фразовые глаголы', headerBackTitle: 'Словарь' }}
+        />
+        <Stack.Screen
+          name="phrasal-verbs/[verbId]"
+          options={{ headerShown: true, title: 'Выражение', headerBackTitle: 'Фразовые' }}
+        />
+        <Stack.Screen
           name="study/setup"
           options={{ headerShown: true, title: 'Занятие', headerBackTitle: 'Назад' }}
         />

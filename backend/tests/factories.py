@@ -10,7 +10,7 @@ from app.modules.lexicon.enums import (
     PartOfSpeech,
     TranslationSource,
 )
-from app.modules.lexicon.models import Lexeme, LexemeForm, Meaning, Translation
+from app.modules.lexicon.models import Lexeme, LexemeForm, Meaning, PhrasalVerb, Translation
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 from app.modules.users.service import UserService
@@ -64,6 +64,19 @@ async def create_lexeme(
     session.add(lexeme)
     await session.flush()
     session.add_all(LexemeForm(lexeme_id=lexeme.id, form_normalized=form) for form in forms)
+    await session.flush()
+    return lexeme
+
+
+async def create_phrasal_verb(
+    session: AsyncSession, expression: str, *, rank: int = 1, forms: Sequence[str] = ()
+) -> Lexeme:
+    lexeme = await create_lexeme(session, expression, forms=forms, lexeme_type=LexemeType.PHRASE)
+    await create_meaning(session, lexeme, "To do it.", 1, translations={"ru": ["делать"]})
+    base, *rest = expression.split()
+    session.add(
+        PhrasalVerb(lexeme_id=lexeme.id, base_verb=base, particle=rest[0], frequency_rank=rank)
+    )
     await session.flush()
     return lexeme
 

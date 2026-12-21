@@ -1222,6 +1222,79 @@
           }
         ]
       },
+      "PhrasalVerbResponse": {
+        "properties": {
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "expression": {
+            "title": "Expression",
+            "type": "string"
+          },
+          "forms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forms",
+            "type": "array"
+          },
+          "frequency_rank": {
+            "title": "Frequency Rank",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ipa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ipa"
+          },
+          "lexeme_id": {
+            "title": "Lexeme Id",
+            "type": "integer"
+          },
+          "meanings": {
+            "items": {
+              "$ref": "#/components/schemas/MeaningResponse"
+            },
+            "title": "Meanings",
+            "type": "array"
+          },
+          "particle": {
+            "title": "Particle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "lexeme_id",
+          "expression",
+          "particle",
+          "frequency_rank",
+          "ipa",
+          "audio_url",
+          "forms",
+          "meanings"
+        ],
+        "title": "PhrasalVerbResponse",
+        "type": "object"
+      },
       "ProgressResponse": {
         "properties": {
           "paragraph_position": {
@@ -5132,6 +5205,66 @@
         "summary": "List Meanings",
         "tags": [
           "lexemes"
+        ]
+      }
+    },
+    "/api/v1/phrasal-verbs": {
+      "get": {
+        "operationId": "list_phrasal_verbs_api_v1_phrasal_verbs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhrasalVerbResponse"
+                  },
+                  "title": "Response List Phrasal Verbs Api V1 Phrasal Verbs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Phrasal Verbs",
+        "tags": [
+          "phrasal-verbs"
         ]
       }
     },

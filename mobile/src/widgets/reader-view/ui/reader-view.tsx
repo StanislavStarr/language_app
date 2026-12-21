@@ -206,7 +206,7 @@ export function ReaderView({
   }, [hideBookmarkPeek, clearSelection]);
   const lookUpSettledSelection = useCallback(
     (settled: ActiveSelection) => {
-      const { span, wordCount, withinLimits, needsSnap, chapterIndex: selectedIn } = settled;
+      const { span, preview, withinLimits, needsSnap, chapterIndex: selectedIn } = settled;
       if (selectedIn !== chapterIndex || isPeeked(settled)) {
         return;
       }
@@ -214,7 +214,7 @@ export function ReaderView({
         snapSelection(settled);
       }
       if (withinLimits) {
-        onLookup({ span, wordCount });
+        onLookup({ span, text: preview });
       } else {
         showNotice({ message: `Выделите не больше ${String(MAX_SELECTION_CHARS)} символов` });
       }

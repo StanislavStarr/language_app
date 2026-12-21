@@ -116,6 +116,15 @@ describe('VocabularyHomePage', () => {
     expect(mockPush).toHaveBeenCalledWith('/irregular-verbs');
   });
 
+  it('opens the phrasal verbs with the chip, also while the vocabulary is empty', async () => {
+    install({}, []);
+    await renderHome();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Фразовые' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/phrasal-verbs');
+  });
+
   it('opens the add word screen from the section header', async () => {
     install();
     await renderHome();

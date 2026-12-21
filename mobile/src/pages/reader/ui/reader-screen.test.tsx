@@ -18,6 +18,9 @@ jest.mock('@/features/save-reading-progress', () => ({
 jest.mock('@/features/reader-settings', () => ({
   useReaderSettingsHydrated: () => true,
 }));
+jest.mock('@/entities/phrasal-verb', () => ({
+  useListedPhrasalVerbTexts: () => ({ data: new Set<string>() }),
+}));
 jest.mock('@/entities/book', () => ({
   chapterIndexAt: () => 0,
   useChapter: () => ({ data: { chapter_index: 0, title: 'One', paragraphs: [] } }),

@@ -22,7 +22,8 @@ export {
   showNotice,
   useNoticeStore,
 } from './notice-store';
-export { pluralizeRu, wordsCount } from './pluralize-ru';
+export { normalizeText } from './text/normalize-text';
+export { pluralizeRu, wordsCount } from './text/pluralize-ru';
 export {
   type EventName,
   type EventPayload,

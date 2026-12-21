@@ -11,7 +11,7 @@ export type TextSpan = {
 
 export type LookupSelection = {
   span: TextSpan;
-  wordCount: number;
+  text: string;
 };
 
 export type NativeRange = {

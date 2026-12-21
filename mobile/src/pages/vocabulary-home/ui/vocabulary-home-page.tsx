@@ -83,6 +83,12 @@ export function VocabularyHomePage() {
           router.push('/irregular-verbs');
         }}
       />
+      <Chip
+        label="Фразовые"
+        onPress={() => {
+          router.push('/phrasal-verbs');
+        }}
+      />
     </View>
   );
 
@@ -135,6 +141,6 @@ export function VocabularyHomePage() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: SPACING.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

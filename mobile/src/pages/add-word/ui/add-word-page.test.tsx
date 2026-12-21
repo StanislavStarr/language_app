@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { useNoticeStore } from '@/shared/lib';
-import { installFakeBackend, renderScreen, vocabularyItem } from '@/shared/testing';
+import { installFakeBackend, phrasalVerb, renderScreen, vocabularyItem } from '@/shared/testing';
 
 import { AddWordPage } from './add-word-page';
 
@@ -47,11 +47,15 @@ function lookupBody(overrides: Record<string, unknown> = {}) {
 }
 
 const LOOKUP = 'POST /api/v1/lexemes/lookup';
-const COLLECTIONS = { 'GET /api/v1/collections': { status: 200, body: [] } };
+const PHRASAL_VERBS = 'GET /api/v1/phrasal-verbs';
+const COLLECTIONS = {
+  'GET /api/v1/collections': { status: 200, body: [] },
+  [PHRASAL_VERBS]: { status: 200, body: [] },
+};
 const cleanups: (() => void)[] = [];
 
-async function renderPage() {
-  const view = await renderScreen(<AddWordPage />);
+async function renderPage(initialText?: string) {
+  const view = await renderScreen(<AddWordPage initialText={initialText} />);
   cleanups.push(view.cleanup);
 }
 
@@ -119,11 +123,72 @@ describe('AddWordPage', () => {
     expect(screen.getByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
   });
 
+  it('looks the passed expression up right away', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody() },
+    });
+    await renderPage('look forward to');
+
+    expect(await screen.findByText('банк')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([
+      { source: 'manual', text: 'look forward to', context_sentence: null },
+    ]);
+  });
+
+  it('keeps an unsuitable passed expression in the form instead of searching', async () => {
+    const backend = installFakeBackend({ ...COLLECTIONS });
+    await renderPage('one two three four');
+
+    expect(await screen.findByDisplayValue('one two three four')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([]);
+  });
+
+  it('stays on the form without a passed expression', async () => {
+    const backend = installFakeBackend({ ...COLLECTIONS });
+    await renderPage();
+
+    expect(await screen.findByLabelText('Слово или выражение')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([]);
+  });
+
+  it('refuses three words that are not a listed phrasal verb without asking the server', async () => {
+    const backend = installFakeBackend({ ...COLLECTIONS });
+    await renderPage();
+
+    await search('in the house');
+
+    expect(
+      await screen.findByText('Больше 2 слов бывает только у фразовых глаголов из списка'),
+    ).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toEqual([]);
+  });
+
+  it('looks up three words of a listed phrasal verb', async () => {
+    const backend = installFakeBackend({
+      ...COLLECTIONS,
+      [PHRASAL_VERBS]: {
+        status: 200,
+        body: [phrasalVerb({ expression: 'look forward to', forms: ['looked forward to'] })],
+      },
+      [LOOKUP]: { status: 200, body: lookupBody() },
+    });
+    await renderPage();
+    await waitFor(() => {
+      expect(backend.callsTo(PHRASAL_VERBS)).toHaveLength(1);
+    });
+
+    await search('Looked forward to');
+
+    expect(await screen.findByText('банк')).toBeOnTheScreen();
+    expect(backend.callsTo(LOOKUP)).toHaveLength(1);
+  });
+
   it('does not search for an invalid word', async () => {
     const backend = installFakeBackend({ ...COLLECTIONS });
     await renderPage();
 
-    await search('one two three');
+    await search('one two three four');
 
     expect(await screen.findByText('Не больше 2 слов')).toBeOnTheScreen();
     expect(backend.callsTo(LOOKUP)).toEqual([]);

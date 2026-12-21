@@ -77,7 +77,7 @@ export function useReaderSelection(
     }
     doubleTap.current = null;
     peekedKey.current = selectionKey(active);
-    onPeek({ span: active.span, wordCount: active.wordCount }, tapped.anchor);
+    onPeek({ span: active.span, text: active.preview }, tapped.anchor);
     if (Platform.OS === 'android') {
       const { paragraphId } = active.span;
       const { start, end } = active.wholeWords;

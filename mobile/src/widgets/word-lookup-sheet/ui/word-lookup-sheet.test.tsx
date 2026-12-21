@@ -140,15 +140,6 @@ describe('WordLookupSheet', () => {
     });
   });
 
-  it('tells where the word comes from', async () => {
-    installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
-    await renderScreen(
-      <WordLookupSheet target={TARGET} sourceLabel="Emma · глава 6" onClose={jest.fn()} />,
-    ).then((view) => cleanups.push(view.cleanup));
-
-    expect(await screen.findByText('Из Emma · глава 6')).toBeOnTheScreen();
-  });
-
   it('adds the word with its place in the book and the chosen collection', async () => {
     const backend = installFakeBackend({
       ...COLLECTIONS,

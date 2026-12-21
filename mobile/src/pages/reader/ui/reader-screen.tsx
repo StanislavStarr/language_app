@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
 import { type Bookmark, codePointSlice } from '@/entities/bookmark';
-import { MAX_VOCABULARY_WORDS } from '@/entities/lexeme';
+import { vocabularyVerdict } from '@/entities/lexeme';
+import { useListedPhrasalVerbTexts } from '@/entities/phrasal-verb';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
@@ -57,18 +58,19 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
     },
     [reportPosition, savesProgress, rememberPosition],
   );
+  const listedPhrasalVerbs = useListedPhrasalVerbTexts().data;
   const [lookupTarget, setLookupTarget] = useState<BookTarget | null>(null);
   const [passageTarget, setPassageTarget] = useState<PassageTarget | null>(null);
   const openLookup = useCallback(
-    ({ span, wordCount }: LookupSelection) => {
-      if (wordCount > MAX_VOCABULARY_WORDS) {
+    ({ span, text }: LookupSelection) => {
+      if (vocabularyVerdict(text, listedPhrasalVerbs) !== 'allowed') {
         setPassageTarget({ bookId: book.id, ...span });
         return;
       }
       setLookupTarget({ kind: 'book', bookId: book.id, ...span });
       trackEvent('word_tapped', { book_id: book.id });
     },
-    [book.id],
+    [book.id, listedPhrasalVerbs],
   );
   const [peekTarget, setPeekTarget] = useState<PeekTarget | null>(null);
   const peekTranslation = usePeekTranslation(peekTarget?.target ?? null);
@@ -189,7 +191,6 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
       />
       <WordLookupSheet
         target={lookupTarget}
-        sourceLabel={`${book.title} · глава ${String(chapterIndex + 1)}`}
         onBookmark={bookmarkFromLookup}
         onClose={closeLookup}
       />

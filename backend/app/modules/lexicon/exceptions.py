@@ -25,3 +25,11 @@ class MeaningNotFoundError(AppError):
 
     def __init__(self, meaning_id: int) -> None:
         super().__init__("Meaning not found", {"meaning_id": meaning_id})
+
+
+class PhraseNotAllowedError(AppError):
+    code = "phrase_not_allowed"
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def __init__(self, text: str) -> None:
+        super().__init__("Only a listed phrasal verb may have three words", {"text": text})

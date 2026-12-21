@@ -23,7 +23,7 @@ export function Feedback({ kind, title, message, actionLabel, onAction }: Props)
       backgroundColor: colors.surface,
       borderColor: colors.border,
       borderRadius: radii.r24,
-      padding: spacing.s20,
+      padding: spacing.s12,
       gap: spacing.s12,
     },
     loading && styles.centered,

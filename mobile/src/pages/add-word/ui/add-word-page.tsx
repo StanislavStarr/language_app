@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 
+import { useListedPhrasalVerbTexts } from '@/entities/phrasal-verb';
 import { LookupResult, type LookupTarget, useLookupWord } from '@/features/add-word-to-vocabulary';
 import { getErrorMessage } from '@/shared/api';
 import { showNotice } from '@/shared/lib';
@@ -27,11 +28,24 @@ function QuerySummary({ text }: SummaryProps) {
   );
 }
 
-export function AddWordPage() {
+type Props = {
+  initialText?: string;
+};
+
+function initialTarget(text: string | undefined): LookupTarget | null {
+  if (text === undefined) {
+    return null;
+  }
+  const check = checkLookupForm(text, '');
+  return check.valid ? { kind: 'manual', ...check.query } : null;
+}
+
+export function AddWordPage({ initialText }: Props) {
   const [step, dispatch] = useReducer(addWordFlowReducer, 'form');
-  const [values, setValues] = useState(EMPTY_FORM);
+  const [values, setValues] = useState({ ...EMPTY_FORM, text: initialText ?? '' });
   const [errors, setErrors] = useState<LookupFormErrors>({});
-  const [target, setTarget] = useState<LookupTarget | null>(null);
+  const [target, setTarget] = useState(() => initialTarget(initialText));
+  const listedPhrasalVerbs = useListedPhrasalVerbTexts().data;
   const lookup = useLookupWord();
   const router = useRouter();
 
@@ -54,7 +68,7 @@ export function AddWordPage() {
     if (lookup.isPending) {
       return;
     }
-    const check = checkLookupForm(values.text, values.context);
+    const check = checkLookupForm(values.text, values.context, listedPhrasalVerbs);
     if (!check.valid) {
       setErrors(check.errors);
       return;
@@ -62,6 +76,19 @@ export function AddWordPage() {
     setErrors({});
     search(check.query);
   };
+
+  const autoSearched = useRef(false);
+  useEffect(() => {
+    if (target !== null && !autoSearched.current) {
+      autoSearched.current = true;
+      lookup.mutate(target, {
+        onSuccess: () => {
+          dispatch({ type: 'searched' });
+        },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (step === 'form') {
     return (

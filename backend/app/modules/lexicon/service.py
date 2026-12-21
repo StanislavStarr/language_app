@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.integrations.ai.provider import AIProvider
 from app.integrations.dictionary.provider import DictionaryProvider
 from app.integrations.nlp.provider import TextAnalyzer
-from app.modules.books.constants import MAX_VOCABULARY_WORDS
+from app.modules.books.constants import MAX_PHRASAL_VERB_WORDS
 from app.modules.books.selection_service import BookSelecting
 from app.modules.languages.models import Language
 from app.modules.languages.service import LanguageService
@@ -32,6 +32,7 @@ from app.modules.lexicon.schemas import (
     MeaningsPage,
 )
 from app.modules.lexicon.sense_choice import SenseChooser
+from app.modules.lexicon.vocabulary_text_rule import TextRule
 from app.modules.usage.service import UsageService
 
 TYPO_SIMILARITY_THRESHOLD = 0.2
@@ -52,6 +53,7 @@ class LookupCollaborators:
     languages: LanguageService
     saved: SavedMeanings
     books: BookSelecting
+    text_rule: TextRule
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +78,7 @@ class LookupService:
         self._languages = collaborators.languages
         self._saved = collaborators.saved
         self._books = collaborators.books
+        self._text_rule = collaborators.text_rule
 
     async def lookup(self, user_id: UUID, request: ManualLookup | BookLookup) -> LookupResponse:
         english = await self._languages.get_language_by_code("en")
@@ -103,10 +106,12 @@ class LookupService:
     ) -> LookupTarget:
         analyzer = self._providers.analyzer
         if isinstance(request, ManualLookup):
+            await self._text_rule.require_addable(request.text)
             return await build_target(analyzer, request.text, request.context_sentence)
         selection = await self._books.select(
-            user_id, request, MAX_CONTEXT_LENGTH, MAX_VOCABULARY_WORDS
+            user_id, request, MAX_CONTEXT_LENGTH, MAX_PHRASAL_VERB_WORDS
         )
+        await self._text_rule.require_addable(selection.text)
         return await build_target_at(
             analyzer, selection.text, selection.sentence, selection.start_in_sentence
         )

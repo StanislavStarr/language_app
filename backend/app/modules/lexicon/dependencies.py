@@ -10,6 +10,7 @@ from app.modules.lexicon.quick_translation_service import QuickTranslationServic
 from app.modules.lexicon.repository import LexemeRepository
 from app.modules.lexicon.service import LexiconProviders, LookupCollaborators, LookupService
 from app.modules.lexicon.translation_service import TranslationService
+from app.modules.lexicon.vocabulary_text_rule import build_vocabulary_text_rule
 from app.modules.usage.dependencies import UsageServiceDep
 from app.modules.vocabulary.access import build_vocabulary_access
 
@@ -33,7 +34,11 @@ def get_lookup_service(
         LexemeRepository(session),
         providers,
         LookupCollaborators(
-            usage, languages, build_vocabulary_access(session), build_book_selections(session)
+            usage,
+            languages,
+            build_vocabulary_access(session),
+            build_book_selections(session),
+            build_vocabulary_text_rule(session),
         ),
     )
 

@@ -6,7 +6,7 @@ import { AccessibilityInfo, Platform } from 'react-native';
 import { DEFAULT_FONT_SIZE, useReaderSettingsStore } from '@/features/reader-settings';
 import { ApiError, getErrorMessage } from '@/shared/api';
 import { useNoticeStore } from '@/shared/lib';
-import { installFakeBackend, renderScreen } from '@/shared/testing';
+import { installFakeBackend, phrasalVerb, renderScreen } from '@/shared/testing';
 import { COLORS } from '@/shared/ui';
 
 import { ReaderPage } from './reader-page';
@@ -41,7 +41,7 @@ const FIRST = {
   chapter_index: 0,
   title: 'Chapter One',
   paragraphs: [
-    { id: 1, position: 0, text: 'Hello there, friend.' },
+    { id: 1, position: 0, text: 'Hello there, dear friend.' },
     { id: 2, position: 1, text: 'She said it was well-known today.' },
   ],
 };
@@ -61,7 +61,7 @@ const LOOKUP_MISS = {
   user_meaning_ids: [],
   typo_suggestion: null,
   ai_limited: false,
-  context_sentence: 'Hello there, friend.',
+  context_sentence: 'Hello there, dear friend.',
 };
 const TAP_START = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1000 } };
 const TAP_END = { nativeEvent: { pageX: 50, pageY: 300, timestamp: 1100 } };
@@ -130,7 +130,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    expect(await screen.findByDisplayValue('Hello there, friend.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('Hello there, dear friend.')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Chapter One' })).toBeOnTheScreen();
     expect(screen.getByDisplayValue('She said it was well-known today.')).toBeOnTheScreen();
   });
@@ -139,7 +139,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    expect(await screen.findByDisplayValue('Hello there, friend.')).not.toHaveStyle({
+    expect(await screen.findByDisplayValue('Hello there, dear friend.')).not.toHaveStyle({
       color: COLORS.light.primary,
     });
   });
@@ -290,7 +290,7 @@ describe('ReaderPage', () => {
     expect(screen.queryByRole('button', { name: 'Следующая глава' })).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Предыдущая глава' }));
-    expect(await screen.findByDisplayValue('Hello there, friend.')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('Hello there, dear friend.')).toBeOnTheScreen();
   });
 
   it('jumps to a chapter from the contents', async () => {
@@ -307,7 +307,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    await screen.findByDisplayValue('Hello there, friend.');
+    await screen.findByDisplayValue('Hello there, dear friend.');
 
     expect(useKeepAwake).toHaveBeenCalled();
   });
@@ -317,7 +317,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    await screen.findByDisplayValue('Hello there, friend.');
+    await screen.findByDisplayValue('Hello there, dear friend.');
 
     expect(useKeepAwake).not.toHaveBeenCalled();
   });
@@ -341,7 +341,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    expect(await screen.findByDisplayValue('Hello there, friend.')).toHaveStyle({
+    expect(await screen.findByDisplayValue('Hello there, dear friend.')).toHaveStyle({
       fontSize: DEFAULT_FONT_SIZE + 2,
       color: COLORS.light.darkText,
     });
@@ -355,7 +355,7 @@ describe('ReaderPage', () => {
     installFakeBackend(ROUTES);
     await renderReader();
 
-    await screen.findByDisplayValue('Hello there, friend.');
+    await screen.findByDisplayValue('Hello there, dear friend.');
 
     expect(Brightness.getBrightnessAsync).not.toHaveBeenCalled();
   });
@@ -419,15 +419,40 @@ describe('ReaderPage', () => {
     ]);
   });
 
-  it('translates a selection of more than two words without offering to save it', async () => {
+  it('looks up three words that are a listed phrasal verb', async () => {
     const backend = installFakeBackend({
       ...ROUTES,
+      'GET /api/v1/collections': { status: 200, body: [] },
+      'GET /api/v1/phrasal-verbs': {
+        status: 200,
+        body: [phrasalVerb({ expression: 'hello there, dear', forms: [] })],
+      },
+      'POST /api/v1/lexemes/lookup': { status: 200, body: LOOKUP_MISS },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+    await waitFor(() => {
+      expect(backend.callsTo('GET /api/v1/phrasal-verbs')).toHaveLength(1);
+    });
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'Hello there, dear'.length } },
+    });
+
+    expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/translate')).toHaveLength(0);
+  });
+
+  it('translates three words that are not a listed phrasal verb', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'GET /api/v1/phrasal-verbs': { status: 200, body: [] },
       'POST /api/v1/lexemes/translate': {
         status: 200,
         body: {
-          text: 'Hello there, friend',
-          translation: 'Привет, друг',
-          context_sentence: 'Hello there, friend.',
+          text: 'Hello there, dear',
+          translation: 'Привет, дорогой',
+          context_sentence: 'Hello there, dear friend.',
         },
       },
     });
@@ -435,14 +460,37 @@ describe('ReaderPage', () => {
     const paragraph = await screen.findByTestId('paragraph-1');
 
     await fireEvent(paragraph, 'selectionChange', {
-      nativeEvent: { selection: { start: 0, end: 'Hello there, friend'.length } },
+      nativeEvent: { selection: { start: 0, end: 'Hello there, dear'.length } },
+    });
+
+    expect(await screen.findByText('Привет, дорогой')).toBeOnTheScreen();
+    expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
+  });
+
+  it('translates a selection of more than three words without offering to save it', async () => {
+    const backend = installFakeBackend({
+      ...ROUTES,
+      'POST /api/v1/lexemes/translate': {
+        status: 200,
+        body: {
+          text: 'Hello there, dear friend',
+          translation: 'Привет, друг',
+          context_sentence: 'Hello there, dear friend.',
+        },
+      },
+    });
+    await renderReaderWithSelectableText();
+    const paragraph = await screen.findByTestId('paragraph-1');
+
+    await fireEvent(paragraph, 'selectionChange', {
+      nativeEvent: { selection: { start: 0, end: 'Hello there, dear friend'.length } },
     });
 
     expect(await screen.findByText('Привет, друг')).toBeOnTheScreen();
-    expect(screen.queryByText('Hello there, friend')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Hello there, dear friend')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /Добавить/ })).not.toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/lexemes/translate')).toEqual([
-      { book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 19 },
+      { book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 24 },
     ]);
     expect(backend.callsTo('POST /api/v1/lexemes/lookup')).toHaveLength(0);
   });
@@ -459,7 +507,7 @@ describe('ReaderPage', () => {
     const paragraph = await screen.findByTestId('paragraph-1');
 
     await fireEvent(paragraph, 'selectionChange', {
-      nativeEvent: { selection: { start: 0, end: 'Hello there, friend'.length } },
+      nativeEvent: { selection: { start: 0, end: 'Hello there, dear friend'.length } },
     });
     await screen.findByRole('button', { name: 'Повторить' });
     await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));

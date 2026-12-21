@@ -13,7 +13,6 @@ type Props = {
   onCollectionCreated?: (collectionId: string) => void;
   pinned?: boolean;
   compact?: boolean;
-  sourceLabel?: string;
   onSuggestion: (text: string) => void;
   onEdit?: () => void;
   onAdded: () => void;
@@ -28,7 +27,6 @@ export function LookupResult({
   onCollectionCreated,
   pinned = false,
   compact = false,
-  sourceLabel,
   onSuggestion,
   onEdit,
   onAdded,
@@ -68,7 +66,7 @@ export function LookupResult({
     onCardOpened,
   };
   if (compact) {
-    return <LookupCard key={lexeme.id} {...shared} sourceLabel={sourceLabel} />;
+    return <LookupCard key={lexeme.id} {...shared} />;
   }
   return (
     <LookupHit

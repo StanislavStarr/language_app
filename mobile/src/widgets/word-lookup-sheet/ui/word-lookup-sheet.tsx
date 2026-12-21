@@ -15,17 +15,15 @@ import { BottomSheet, Button, ErrorState, LoadingState, useTheme } from '@/share
 
 type Props = {
   target: BookTarget | null;
-  sourceLabel?: string;
   onBookmark?: () => void;
   onClose: () => void;
 };
 
-export function WordLookupSheet({ target, sourceLabel, onBookmark, onClose }: Props) {
+export function WordLookupSheet({ target, onBookmark, onClose }: Props) {
   return target === null ? null : (
     <SheetContent
       key={`${target.bookId}:${target.paragraphId}:${String(target.charStart)}`}
       initial={target}
-      sourceLabel={sourceLabel}
       onBookmark={onBookmark}
       onClose={onClose}
     />
@@ -34,12 +32,11 @@ export function WordLookupSheet({ target, sourceLabel, onBookmark, onClose }: Pr
 
 type ContentProps = {
   initial: BookTarget;
-  sourceLabel?: string;
   onBookmark?: () => void;
   onClose: () => void;
 };
 
-function SheetContent({ initial, sourceLabel, onBookmark, onClose }: ContentProps) {
+function SheetContent({ initial, onBookmark, onClose }: ContentProps) {
   const { spacing } = useTheme();
   const [target, setTarget] = useState<LookupTarget>(initial);
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
@@ -72,10 +69,11 @@ function SheetContent({ initial, sourceLabel, onBookmark, onClose }: ContentProp
         contentContainerStyle={{ gap: spacing.md }}
       >
         {lookup.data === undefined && !lookup.error ? (
-          <LoadingState label="Ищем значения…" />
+          <LoadingState label="Ищем значения…" compact />
         ) : null}
         {lookup.error ? (
           <ErrorState
+            compact
             message={getErrorMessage(lookup.error)}
             onRetry={() => {
               void lookup.refetch();
@@ -87,7 +85,6 @@ function SheetContent({ initial, sourceLabel, onBookmark, onClose }: ContentProp
             lookup={lookup.data}
             target={target}
             compact
-            sourceLabel={sourceLabel}
             collectionIds={collectionIds}
             collectionPicker={({ onCreated, createLabel }) => (
               <CollectionChoice

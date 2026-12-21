@@ -4,10 +4,18 @@ from app.integrations.ai.provider import SelectSenseRequest
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
 from app.modules.books.enums import BookFormat, BookStatus
 from app.modules.books.models import Book, BookChapter, BookParagraph
+from app.modules.lexicon.models import Meaning
 from app.modules.vocabulary.models import UserVocabularyItem
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_device
+from tests.factories import (
+    bearer,
+    create_lexeme,
+    create_meaning,
+    create_phrasal_verb,
+    sign_in_new_device,
+)
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.lexicon.conftest import InstallProviders
 
@@ -123,16 +131,64 @@ async def test_a_phrase_inside_a_sentence_is_looked_up_by_its_text(
     assert response.json()["lexeme"]["lemma"] == "looked forward"
 
 
-async def test_more_than_two_words_cannot_be_looked_up_or_saved(
+async def test_a_listed_phrasal_verb_of_three_words_is_looked_up_in_its_inflected_form(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    await create_phrasal_verb(db_session, "look forward to", forms=["looked forward to"])
+
+    response = await client.post(LOOKUP_URL, json=book.span("looked forward to"), headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["lexeme"]["lemma"] == "look forward to"
+
+
+async def test_three_words_that_are_not_a_listed_phrasal_verb_are_refused(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    await create_phrasal_verb(db_session, "look forward to", forms=["looked forward to"])
+    meaning_id = await summer_meaning(db_session)
+
+    lookup = await client.post(LOOKUP_URL, json=book.span("The old man"), headers=headers)
+    saved = await client.post(
+        VOCABULARY_URL,
+        json={**book.span("The old man"), "meaning_id": meaning_id},
+        headers=headers,
+    )
+
+    assert (lookup.status_code, saved.status_code) == (422, 422)
+    assert lookup.json()["error"]["code"] == "phrase_not_allowed"
+    assert saved.json()["error"]["code"] == "phrase_not_allowed"
+    assert (await client.get(VOCABULARY_URL, headers=headers)).json()["items"] == []
+
+
+async def test_a_listed_phrasal_verb_of_three_words_is_saved_from_a_book(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, book = await user_with_book(client, db_session)
+    lexeme = await create_phrasal_verb(db_session, "look forward to", forms=["looked forward to"])
+    meaning_id = await db_session.scalar(select(Meaning.id).where(Meaning.lexeme_id == lexeme.id))
+
+    saved = await client.post(
+        VOCABULARY_URL,
+        json={**book.span("looked forward to"), "meaning_id": meaning_id},
+        headers=headers,
+    )
+
+    assert saved.status_code == 201
+
+
+async def test_more_than_three_words_cannot_be_looked_up_or_saved(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers, book = await user_with_book(client, db_session)
     meaning_id = await summer_meaning(db_session)
 
-    lookup = await client.post(LOOKUP_URL, json=book.span("looked forward to"), headers=headers)
+    lookup = await client.post(LOOKUP_URL, json=book.span("looked forward to the"), headers=headers)
     saved = await client.post(
         VOCABULARY_URL,
-        json={**book.span("looked forward to"), "meaning_id": meaning_id},
+        json={**book.span("looked forward to the"), "meaning_id": meaning_id},
         headers=headers,
     )
 

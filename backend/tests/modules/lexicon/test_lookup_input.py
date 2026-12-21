@@ -16,7 +16,7 @@ async def post(client: AsyncClient, body: dict[str, object]) -> int:
         {"source": "manual", "text": ""},
         {"source": "manual", "text": "   "},
         {"source": "manual", "text": "w" * 101},
-        {"source": "manual", "text": "one two three"},
+        {"source": "manual", "text": "one two three four"},
         {"source": "manual", "text": "bank", "context_sentence": "c" * 501},
         {"source": "manual"},
         {"text": "bank"},

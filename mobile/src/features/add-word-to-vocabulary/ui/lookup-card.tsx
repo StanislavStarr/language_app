@@ -31,7 +31,6 @@ type Props = {
   collectionIds: readonly string[];
   collectionPicker?: CollectionPicker;
   onCollectionCreated?: (collectionId: string) => void;
-  sourceLabel?: string;
   onAdded: () => void;
   onCardOpened?: () => void;
 };

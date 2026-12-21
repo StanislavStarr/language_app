@@ -37,6 +37,7 @@ function SheetContent({ target, onBookmark, onClose }: ContentProps) {
         <AppText variant="title">Перевод</AppText>
         {translation.error ? (
           <ErrorState
+            compact
             message={getErrorMessage(translation.error)}
             onRetry={() => {
               void translation.refetch();
@@ -44,7 +45,7 @@ function SheetContent({ target, onBookmark, onClose }: ContentProps) {
           />
         ) : null}
         {translation.data === undefined && !translation.error ? (
-          <LoadingState label="Переводим…" />
+          <LoadingState label="Переводим…" compact />
         ) : null}
         {translation.data ? (
           <>
@@ -55,8 +56,8 @@ function SheetContent({ target, onBookmark, onClose }: ContentProps) {
               <AppText variant="title">{translation.data.translation}</AppText>
             </View>
             <AppText variant="caption" tone="muted">
-              В словарь можно добавить слово или выражение из одного-двух слов. Выделите, чтобы
-              найти значение и сохранить.
+              В словарь можно добавить слово или выражение из одного-двух слов (или фразовый глагол
+              из трёх). Выделите, чтобы найти значение и сохранить.
             </AppText>
           </>
         ) : null}

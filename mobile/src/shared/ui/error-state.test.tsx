@@ -1,21 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ErrorState } from './error-state';
+import { LoadingState } from './loading-state';
 
 describe('ErrorState', () => {
-  it('shows the message and retries on demand', async () => {
+  it('shows the message and retries, centered or compact', async () => {
     const onRetry = jest.fn();
-    await render(<ErrorState message="Не удалось загрузить" onRetry={onRetry} />);
+    await render(<ErrorState message="Не удалось" onRetry={onRetry} compact />);
 
-    expect(screen.getByText('Не удалось загрузить')).toBeOnTheScreen();
+    expect(screen.getByText('Не удалось')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
-
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+});
 
-  it('hides the retry button without a handler', async () => {
-    await render(<ErrorState message="Не удалось загрузить" />);
+describe('LoadingState', () => {
+  it('shows the label in the compact layout', async () => {
+    await render(<LoadingState label="Переводим…" compact />);
 
-    expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Переводим…' })).toBeOnTheScreen();
   });
 });

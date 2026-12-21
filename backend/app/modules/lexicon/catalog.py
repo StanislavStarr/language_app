@@ -10,9 +10,11 @@ class MeaningCatalog:
     def __init__(self, repository: MeaningRepository) -> None:
         self._repository = repository
 
-    async def require_meaning(self, meaning_id: int) -> None:
-        if not await self._repository.exists(meaning_id):
+    async def require_lexeme_text(self, meaning_id: int) -> str:
+        found = await self._repository.meaning_with_lexeme(meaning_id)
+        if found is None:
             raise MeaningNotFoundError(meaning_id)
+        return found[1].text
 
     async def details(
         self, meaning_ids: Sequence[int], language_id: int, content_ids: Sequence[int]

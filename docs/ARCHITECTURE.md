@@ -282,7 +282,7 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
 - `book`: `{book_id, paragraph_id, char_start, char_end}`. Сервер сам берёт текст абзаца и
   предложение — клиенту не доверяем и не гоняем текст по сети.
   Смещения — в символах (code points) абзаца, как его отдаёт `GET /books/{id}/chapters/…`. Выделение
-  обрезается по краям, не больше 2 слов (словарь хранит слова и выражения, не предложения) и 100 символов (иначе 422 `invalid_span`), предложение берётся из
+  обрезается по краям, не больше 2 слов, а три только у фразового глагола из списка `phrasal_verb` (по тексту или форме из `lexeme_form`; иначе 422 `phrase_not_allowed`; словарь хранит слова и выражения, не предложения) и 100 символов (иначе 422 `invalid_span`), предложение берётся из
   `sentence_spans` (длиннее 500 символов — окно вокруг выделения), фраза через границу предложения —
   422 `phrase_crosses_sentence`; абзац не из этой книги — 404 `paragraph_not_found`, книга не готова —
   409 `book_not_ready`.
@@ -320,7 +320,7 @@ AI-шаги 7–9 одного запроса учитываются одной 
 без сохранения: до 100 символов, любое число слов (выбор текста тот же, что у lookup, без ограничения слов).
 ИИ (`translate_text`) возвращает один русский перевод; в таблицы лексикона ничего не пишется. Списывается одна
 единица `ai_lookup` (429 `usage_limit_exceeded`), нет ИИ или он не ответил — 503 `ai_temporarily_unavailable`.
-Сохранение слова из книги (`POST /vocabulary`, `source = book`) принимает не больше 2 слов.
+Сохранение слова (`POST /vocabulary`: из книги — по выделенному тексту, вручную — по тексту лексемы значения) принимает не больше 2 слов, три — только для фразового глагола из списка (422 `phrase_not_allowed`); то же правило у `POST /lexemes/lookup`.
 
 `POST /lexemes/quick-translation {book_id, paragraph_id, char_start, char_end}` — короткий перевод одного слова
 из книги только по базе: выбор текста тот же, не больше одного слова; лемма и часть речи из spaCy, поиск
@@ -496,6 +496,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Book QA | `POST /books/{id}/questions`, `GET /books/{id}/questions` |
 | Study | `POST /study-sessions`, `GET /study-sessions/active`, `GET /study-sessions/{id}`, `PATCH /study-sessions/{id}/progress`, `POST /study-sessions/{id}/complete`, `POST /study-sessions/{id}/abandon` (204, идемпотентно) |
 | Irregular verbs | `GET /irregular-verbs` |
+| Phrasal verbs | `GET /phrasal-verbs` (весь список по `frequency_rank`: выражение, `particle`, `ipa`, `audio_url`, `forms` (формы выражения, по ним клиент узнаёт трёхсловные тексты, которые можно добавить), первые 3 значения по `sense_order` с переводами; четыре запроса к БД независимо от размера списка) |
 | Events | `POST /events` (батч ≤ 20 клиентских событий из allowlist; ключи payload фиксированы для каждого события, значения — строка ≤ 64, число или boolean; 204) |
 
 Соглашения:
@@ -518,7 +519,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
   `book_not_found` (404), `book_cover_not_found` (404), `demo_book_read_only` (403), `book_not_ready` (409), `chapter_not_found`
   (404), `invalid_progress_position` (422), `bookmark_not_found` (404), `invalid_bookmark_span` (422), `bookmark_overlaps` (409), `bookmark_limit_reached` (409), `paragraph_not_found` (404), `invalid_span`,
-  `phrase_crosses_sentence` (422). `POST /books`: 201 для новой книги, 200 для
+  `phrase_crosses_sentence` (422), `phrase_not_allowed` (422, три слова не из списка фразовых глаголов). `POST /books`: 201 для новой книги, 200 для
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
   файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
   `limit`, `resets_at`), `rate_limited` (429, заголовок `Retry-After`).

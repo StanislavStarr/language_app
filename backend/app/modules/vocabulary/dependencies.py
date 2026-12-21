@@ -8,6 +8,7 @@ from app.modules.collections.dependencies import CollectionServiceDep
 from app.modules.enrichment.scheduler import EnrichmentScheduler
 from app.modules.events.recorder import EventRecorder
 from app.modules.lexicon.catalog import build_meaning_catalog
+from app.modules.lexicon.vocabulary_text_rule import build_vocabulary_text_rule
 from app.modules.vocabulary.repository import VocabularyRepository
 from app.modules.vocabulary.service import VocabularyCollaborators, VocabularyService
 
@@ -30,6 +31,7 @@ def get_vocabulary_service(
             scheduler,
             build_book_selections(session),
             EventRecorder(session),
+            build_vocabulary_text_rule(session),
         ),
     )
 

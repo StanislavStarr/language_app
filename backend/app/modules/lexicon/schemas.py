@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.integrations.nlp.normalization import normalize_text
-from app.modules.books.constants import MAX_SELECTION_CHARS, MAX_VOCABULARY_WORDS
+from app.modules.books.constants import MAX_PHRASAL_VERB_WORDS, MAX_SELECTION_CHARS
 from app.modules.books.schemas import BookSpan
 from app.modules.lexicon.enums import PartOfSpeech
 
@@ -24,8 +24,8 @@ class ManualLookup(BaseModel):
     @classmethod
     def text_is_a_word_or_a_short_phrase(cls, value: str) -> str:
         normalized = normalize_text(value)
-        if not normalized or len(normalized.split(" ")) > MAX_VOCABULARY_WORDS:
-            message = f"text must contain 1-{MAX_VOCABULARY_WORDS} words"
+        if not normalized or len(normalized.split(" ")) > MAX_PHRASAL_VERB_WORDS:
+            message = f"text must contain 1-{MAX_PHRASAL_VERB_WORDS} words"
             raise ValueError(message)
         return value
 
