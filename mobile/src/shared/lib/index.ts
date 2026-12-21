@@ -4,6 +4,7 @@ export {
   useHiddenIdsStore,
   useWithoutHidden,
 } from './delete-with-undo';
+export { shouldDismissNotice } from './gestures/notice-dismiss';
 export { shouldDismissSheet } from './gestures/sheet-dismiss';
 export {
   shareOfRange,

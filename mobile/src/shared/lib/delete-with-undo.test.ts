@@ -34,6 +34,37 @@ describe('deleteWithUndo', () => {
     expect(useHiddenIdsStore.getState().hiddenIds).toEqual([]);
   });
 
+  it('deletes at once when the user dismisses the notice and not a second time later', async () => {
+    const commit = jest.fn().mockResolvedValue(undefined);
+    deleteWithUndo({ id: 'a', message: 'Слово удалено', commit });
+
+    await act(async () => {
+      useNoticeStore.getState().notice?.onDismiss?.();
+      await Promise.resolve();
+    });
+
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(useHiddenIdsStore.getState().hiddenIds).toEqual([]);
+
+    await advance(UNDO_WINDOW_MS);
+
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot be undone after the notice was dismissed', async () => {
+    const commit = jest.fn().mockResolvedValue(undefined);
+    deleteWithUndo({ id: 'a', message: 'Слово удалено', commit });
+    const notice = useNoticeStore.getState().notice;
+
+    await act(async () => {
+      notice?.onDismiss?.();
+      notice?.onAction?.();
+      await Promise.resolve();
+    });
+
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
   it('never deletes when the user undoes it', async () => {
     const commit = jest.fn().mockResolvedValue(undefined);
     deleteWithUndo({ id: 'a', message: 'Слово удалено', commit });

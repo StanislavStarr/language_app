@@ -69,6 +69,69 @@ describe('NoticeHost', () => {
     expect(screen.queryByText('Слово удалено')).not.toBeOnTheScreen();
   });
 
+  it('hides the notice at once on a tap and reports the dismissal', async () => {
+    const onDismiss = jest.fn();
+    await renderHost();
+    await act(() => {
+      showNotice({
+        message: 'Слово удалено',
+        actionLabel: 'Отменить',
+        onAction: jest.fn(),
+        onDismiss,
+      });
+    });
+
+    await fireEvent.press(screen.getByText('Слово удалено'));
+    await act(() => {
+      jest.advanceTimersByTime(NOTICE_EXIT_MS);
+    });
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Слово удалено')).not.toBeOnTheScreen();
+  });
+
+  it('shows the next notice right after a dismissed one', async () => {
+    await renderHost();
+    await act(() => {
+      showNotice({ message: 'Первое' });
+      showNotice({ message: 'Второе' });
+    });
+
+    await fireEvent.press(screen.getByText('Первое'));
+    await act(() => {
+      jest.advanceTimersByTime(NOTICE_EXIT_MS);
+    });
+
+    expect(screen.getByText('Второе')).toBeOnTheScreen();
+  });
+
+  it('reports a dismissal only once for repeated taps', async () => {
+    const onDismiss = jest.fn();
+    await renderHost();
+    await act(() => {
+      showNotice({ message: 'Слово удалено', onDismiss });
+    });
+
+    await fireEvent.press(screen.getByText('Слово удалено'));
+    await fireEvent.press(screen.getByText('Слово удалено'));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a dismissal when the time simply runs out', async () => {
+    const onDismiss = jest.fn();
+    await renderHost();
+    await act(() => {
+      showNotice({ message: 'Слово добавлено', onDismiss });
+    });
+
+    await act(() => {
+      jest.advanceTimersByTime(NOTICE_DURATION_MS + NOTICE_EXIT_MS);
+    });
+
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it('shows the next notice after the current one is gone', async () => {
     await renderHost();
 

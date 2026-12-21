@@ -7,6 +7,7 @@ export type NoticeInput = {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  onDismiss?: () => void;
   onShow?: () => void;
   immediate?: boolean;
 };

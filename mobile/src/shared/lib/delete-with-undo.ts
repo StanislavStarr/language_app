@@ -41,26 +41,33 @@ export function deleteWithUndo({ id, message, commit }: DeleteWithUndoInput): vo
   const { hide, unhide } = useHiddenIdsStore.getState();
   hide(id);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let committed = false;
+  let settled = false;
+  const commitNow = () => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    clearTimeout(timer);
+    commit()
+      .catch((error: unknown) => {
+        showNotice({ message: getErrorMessage(error), immediate: true });
+      })
+      .finally(() => {
+        unhide(id);
+      });
+  };
   showNotice({
     message,
     actionLabel: 'Отменить',
     onShow: () => {
-      timer = setTimeout(() => {
-        committed = true;
-        commit()
-          .catch((error: unknown) => {
-            showNotice({ message: getErrorMessage(error), immediate: true });
-          })
-          .finally(() => {
-            unhide(id);
-          });
-      }, UNDO_WINDOW_MS);
+      timer = setTimeout(commitNow, UNDO_WINDOW_MS);
     },
+    onDismiss: commitNow,
     onAction: () => {
-      if (committed) {
+      if (settled) {
         return;
       }
+      settled = true;
       clearTimeout(timer);
       unhide(id);
     },

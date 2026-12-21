@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+
+import { shouldDismissNotice } from '@/shared/lib';
 
 import { AppText } from './app-text';
 import { MIN_TOUCH_TARGET, SPACING, useTheme } from './theme';
@@ -10,6 +12,8 @@ export const NOTICE_EXIT_MS = 160;
 const ACTION_WIDTH = 112;
 const RAIL_HEIGHT = 4;
 const SLIDE_DISTANCE = 8;
+const START_DISTANCE = 8;
+const SETTLE_MS = 120;
 const FULL_RAIL = 1;
 const MS_PER_SECOND = 1000;
 
@@ -20,6 +24,7 @@ type Props = {
   reduceMotion: boolean;
   actionLabel?: string;
   onAction?: () => void;
+  onDismiss?: () => void;
 };
 
 export function BottomNotice({
@@ -29,6 +34,7 @@ export function BottomNotice({
   reduceMotion,
   actionLabel,
   onAction,
+  onDismiss,
 }: Props) {
   const { colors, radii, spacing } = useTheme();
   const [appear] = useState(() => new Animated.Value(0));
@@ -61,11 +67,41 @@ export function BottomNotice({
     };
   }, [rail, durationMs, reduceMotion]);
 
+  const [drag] = useState(() => new Animated.ValueXY());
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          onDismiss !== undefined &&
+          (Math.abs(gesture.dx) > START_DISTANCE || gesture.dy > START_DISTANCE),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_event, gesture) => {
+          drag.setValue({ x: gesture.dx, y: Math.max(0, gesture.dy) });
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          if (shouldDismissNotice(gesture)) {
+            onDismiss?.();
+            return;
+          }
+          Animated.timing(drag, {
+            toValue: { x: 0, y: 0 },
+            duration: SETTLE_MS,
+            useNativeDriver: true,
+          }).start();
+        },
+        onPanResponderTerminate: () => {
+          drag.setValue({ x: 0, y: 0 });
+        },
+      }),
+    [drag, onDismiss],
+  );
   const slide = appear.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_DISTANCE, 0] });
   const hasAction = actionLabel !== undefined && onAction !== undefined;
 
   return (
     <Animated.View
+      {...responder.panHandlers}
+      testID="bottom-notice"
       accessibilityLiveRegion="polite"
       style={[
         styles.notice,
@@ -74,50 +110,63 @@ export function BottomNotice({
           borderRadius: radii.r16,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.s12,
-          gap: spacing.sm,
           opacity: appear,
-          transform: reduceMotion ? [] : [{ translateY: slide }],
+          transform: [
+            { translateX: drag.x },
+            { translateY: reduceMotion ? drag.y : Animated.add(slide, drag.y) },
+          ],
         },
       ]}
     >
-      <View style={[styles.row, { gap: spacing.s12 }]}>
-        <View style={styles.message}>
-          <AppText tone="inverse">{message}</AppText>
-        </View>
-        {hasAction ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onAction}
-            style={[styles.action, { backgroundColor: colors.primarySoft, borderRadius: radii.md }]}
-          >
-            <AppText variant="button" tone="primary">
-              {actionLabel}
-            </AppText>
-          </Pressable>
-        ) : null}
-      </View>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.track, { backgroundColor: colors.textMuted, borderRadius: radii.sm }]}
+      <Pressable
+        accessible={false}
+        onPress={onDismiss}
+        disabled={onDismiss === undefined}
+        style={styles.content}
       >
-        <Animated.View
-          style={[
-            styles.remaining,
-            {
-              backgroundColor: colors.primarySoft,
-              borderRadius: radii.sm,
-              width: rail.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-            },
-          ]}
-        />
-      </View>
+        <View style={[styles.row, { gap: spacing.s12 }]}>
+          <View style={styles.message}>
+            <AppText tone="inverse">{message}</AppText>
+          </View>
+          {hasAction ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onAction}
+              style={[
+                styles.action,
+                { backgroundColor: colors.primarySoft, borderRadius: radii.md },
+              ]}
+            >
+              <AppText variant="button" tone="primary">
+                {actionLabel}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.track, { backgroundColor: colors.textMuted, borderRadius: radii.sm }]}
+        >
+          <Animated.View
+            style={[
+              styles.remaining,
+              {
+                backgroundColor: colors.primarySoft,
+                borderRadius: radii.sm,
+                width: rail.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+              },
+            ]}
+          />
+        </View>
+      </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   notice: { alignSelf: 'stretch' },
+  content: { gap: SPACING.sm },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH_TARGET },
   message: { flex: 1, paddingVertical: SPACING.xs },
   action: {

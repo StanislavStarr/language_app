@@ -1,5 +1,5 @@
 import { useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,16 @@ export function NoticeHost() {
   const segments = useSegments();
   const reduceMotion = useReduceMotion();
   const [leavingId, setLeavingId] = useState<number | null>(null);
+  const [dismissedId, setDismissedId] = useState<number | null>(null);
   const noticeId = notice?.id;
+  const dismissed = noticeId !== undefined && dismissedId === noticeId;
+  const onNoticeDismiss = notice?.onDismiss;
+  const dismiss = useCallback(() => {
+    if (noticeId !== undefined) {
+      setDismissedId(noticeId);
+      onNoticeDismiss?.();
+    }
+  }, [noticeId, onNoticeDismiss]);
   const duration = notice === null ? null : noticeDuration(notice);
   const message = notice?.message;
 
@@ -23,15 +32,16 @@ export function NoticeHost() {
     if (noticeId === undefined || duration === null) {
       return undefined;
     }
+    const wait = dismissed ? 0 : duration;
     const leave = setTimeout(() => {
       setLeavingId(noticeId);
-    }, duration);
-    const remove = setTimeout(hide, duration + NOTICE_EXIT_MS);
+    }, wait);
+    const remove = setTimeout(hide, wait + NOTICE_EXIT_MS);
     return () => {
       clearTimeout(leave);
       clearTimeout(remove);
     };
-  }, [noticeId, duration, hide]);
+  }, [noticeId, duration, dismissed, hide]);
 
   useEffect(() => {
     if (message !== undefined && Platform.OS === 'ios') {
@@ -43,6 +53,7 @@ export function NoticeHost() {
     return null;
   }
   const { onAction } = notice;
+  const leaving = dismissed || leavingId === notice.id;
   return (
     <View
       pointerEvents="box-none"
@@ -52,11 +63,12 @@ export function NoticeHost() {
         key={notice.id}
         message={notice.message}
         durationMs={duration}
-        leaving={leavingId === notice.id}
+        leaving={leaving}
         reduceMotion={reduceMotion}
         actionLabel={notice.actionLabel}
+        onDismiss={leaving ? undefined : dismiss}
         onAction={
-          onAction === undefined || leavingId === notice.id
+          onAction === undefined || leaving
             ? undefined
             : () => {
                 hide();

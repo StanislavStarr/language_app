@@ -95,7 +95,7 @@ language_app/
 | API | `openapi-typescript` (типы из OpenAPI FastAPI) + `openapi-fetch` |
 | Формы | `react-hook-form` + `zod` |
 | Списки | `@shopify/flash-list` |
-| Уведомления | Zustand-хранилище `showNotice` + `NoticeHost` (нижняя карточка `BottomNotice`, с кнопкой действия или без); удаление слова, темы и книги — `deleteWithUndo`: элемент скрывается, `DELETE` уходит через 6 секунд, если не нажата «Отменить» |
+| Уведомления | Zustand-хранилище `showNotice` + `NoticeHost` (нижняя карточка `BottomNotice`, с кнопкой действия или без); удаление слова, темы и книги — `deleteWithUndo`: элемент скрывается, `DELETE` уходит через 6 секунд, если не нажата «Отменить», либо сразу, если уведомление закрыто касанием или смахиванием (`onDismiss` в `showNotice`; истечение времени `onDismiss` не вызывает) |
 | Нижние панели | `@gorhom/bottom-sheet` (на `react-native-reanimated` + `react-native-gesture-handler`) |
 | Нативное | `expo-secure-store`, `expo-document-picker`, `expo-audio`, `expo-crypto`, `expo-application` |
 | Стили | `StyleSheet` + дизайн-токены в `shared/ui/theme` |
