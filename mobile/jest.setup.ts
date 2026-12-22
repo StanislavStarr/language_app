@@ -43,10 +43,6 @@ jest.mock('expo-file-system', () => ({
   Paths: { cache: { uri: 'file:///cache' } },
 }));
 
-jest.mock('expo-clipboard', () => ({
-  setStringAsync: jest.fn(() => Promise.resolve(true)),
-}));
-
 jest.mock('expo-crypto', () => ({
   randomUUID: jest.fn(() => {
     mockRandomCounter += 1;

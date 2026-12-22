@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { openSession, useSessionStore } from '@/entities/session';
 import { isOnboardingCompleted, userKeys, type UserProfile } from '@/entities/user';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
@@ -41,14 +42,14 @@ describe('OnboardingPage', () => {
     });
   });
 
-  it('explains the fixed languages, the device binding and the OpenAI processing', async () => {
+  it('explains the fixed languages and the OpenAI processing', async () => {
     await renderOnboarding();
 
     expect(await screen.findByText('ШАГ 1 ИЗ 2')).toBeOnTheScreen();
     expect(screen.getByText('Твои истории. Твой язык.')).toBeOnTheScreen();
     expect(screen.getByText('Русский')).toBeOnTheScreen();
     expect(screen.getByText('English')).toBeOnTheScreen();
-    expect(screen.getByText(/Профиль привязан к установке/)).toBeOnTheScreen();
+    expect(screen.queryByText(/привязан к установке/)).not.toBeOnTheScreen();
     expect(screen.getByText(/обрабатывается сервисом OpenAI/)).toBeOnTheScreen();
   });
 
@@ -106,5 +107,17 @@ describe('OnboardingPage', () => {
 
     expect(await screen.findByText('Проверьте введённые данные.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Начать читать' })).toBeOnTheScreen();
+  });
+
+  it('lets a learner who registered with the wrong address sign out', async () => {
+    await openSession({ access_token: 'a', refresh_token: 'r' }, 'wrong@example.com');
+    const { backend } = await renderOnboarding({ 'POST /api/v1/auth/logout': { status: 204 } });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Выйти из аккаунта' }));
+
+    await waitFor(() => {
+      expect(useSessionStore.getState().status).toBe('signed_out');
+    });
+    expect(backend.callsTo('POST /api/v1/auth/logout')).toEqual([{ refresh_token: 'r' }]);
   });
 });

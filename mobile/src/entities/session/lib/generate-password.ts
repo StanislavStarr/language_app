@@ -43,6 +43,7 @@ export function generatePassword(): string {
   const required = [
     pick(UPPERCASE_LETTERS),
     pick(LOWERCASE_LETTERS),
+    pick(DIGITS),
     pick(GENERATED_SPECIAL_CHARACTERS),
   ];
   const rest = Array.from({ length: GENERATED_PASSWORD_LENGTH - required.length }, () =>

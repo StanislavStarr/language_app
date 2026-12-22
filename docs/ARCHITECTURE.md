@@ -119,7 +119,7 @@ backend/app/
 │   ├── jobs.py              # Procrastinate App, запуск воркера в lifespan
 │   └── rate_limit.py        # лимит частоты запросов (in-memory, один инстанс)
 ├── modules/
-│   ├── auth/                # вход по устройству, текущий пользователь
+│   ├── auth/                # регистрация, вход, сессии, коды из писем
 │   ├── users/               # профиль, onboarding, удаление аккаунта
 │   ├── languages/
 │   ├── lexicon/             # Lexeme, LexemeForm, Meaning, Translation, MeaningContent, lookup
@@ -509,7 +509,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   атрибутами класса; каждый модуль объявляет подклассы в `exceptions.py`. Общие коды:
   `validation_error` (422), `not_found` (404), `method_not_allowed` (405), `http_error`
   (прочие HTTP-ошибки фреймворка), `internal_error` (500), `database_unavailable` (503).
-  Auth: `invalid_credentials`, `invalid_refresh_token`, `token_missing`, `token_invalid`, `token_expired` (все 401), `email_not_verified` (403), `invalid_code` (400), `email_taken` (409), `weak_password` (422, `details.unmet`: список невыполненных условий `min_length`, `max_length`, `allowed_characters`, `uppercase`, `lowercase`, `special`, `different_from_email`), `too_many_attempts` (429, `details.retry_after_seconds`, заголовок `Retry-After`).
+  Auth: `invalid_credentials`, `invalid_refresh_token`, `token_missing`, `token_invalid`, `token_expired` (все 401), `email_not_verified` (403), `invalid_code` (400), `email_taken` (409), `weak_password` (422, `details.unmet`: список невыполненных условий `min_length`, `max_length`, `allowed_characters`, `uppercase`, `lowercase`, `digit`, `special`, `different_from_email`), `too_many_attempts` (429, `details.retry_after_seconds`, заголовок `Retry-After`).
   Справочники: `language_not_found` (404). Лексикон: `lexeme_not_found`, `meaning_not_found` (404),
   `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
@@ -545,7 +545,7 @@ POST /auth/logout {refresh_token}  → отзывает цепочку токе�
 ```
 
 - Пароль: 8–128 символов, только латинские буквы, цифры и спецсимволы ASCII (пробел не допускается),
-  обязательны заглавная, строчная и спецсимвол, не равен адресу. Правило — одна чистая функция
+  обязательны заглавная, строчная, цифра и спецсимвол, не равен адресу. Правило — одна чистая функция
   `unmet_password_requirements`; argon2id (19 МиБ, t=2, p=1) считается в отдельном пуле из двух потоков, чтобы не блокировать
   цикл событий и не занять всю память при потоке запросов. Вход для неизвестного адреса тратит то же время на фиктивную проверку.
 - Ротация: каждый `refresh` выдаёт новую пару в той же цепочке (`family_id`). Повтор уже использованного
@@ -578,6 +578,17 @@ POST /auth/logout {refresh_token}  → отзывает цепочку токе�
 Новый пользователь создаётся с RU → EN, уровнем A1 и ответами `en_simple`; `PATCH /users/me`
 с `complete_onboarding: true` один раз ставит `onboarding_completed_at`, сбросить его нельзя.
 Параллельная регистрация одного адреса разрешается через savepoint и повторное чтение.
+
+Клиент (`entities/session`): access-токен и refresh-токен в памяти, на диске в `expo-secure-store` только
+refresh-токен и e-mail (`session.v1`). На запуске `restoreSession` обменивает сохранённый refresh на новую пару:
+токен отклонён (`invalid_refresh_token`) → вход, нет сети → «Подключаемся к серверу…» с автоповтором, затем
+экран «Сервер просыпается» с кнопкой «Повторить»; сессия при этом не теряется. Любой 401 на закрытом запросе запускает единый `refreshSession` (один обмен на все параллельные
+вызовы, в том числе восстановление на запуске; результат отбрасывается, если за время запроса сессия
+закрыта или заменена другой) и повтор запроса; новый refresh-токен сохраняется до использования новой пары. Пути `/api/v1/auth/*`
+идут без токена и без повтора. Навигатор: `Stack.Protected` — нет сессии → вход, регистрация, код, «Забыли пароль»,
+новый пароль; нет `onboarding_completed_at` → onboarding; иначе вкладки. Выход (`endSession`) и удаление
+аккаунта закрывают сессию, кэш запросов (кроме восстановления сессии) очищается при переходе в `signed_out`.
+E-mail в профиле берётся из хранилища сессии: `GET /users/me` его не возвращает.
 
 Анонимные пользователи прежней схемы (без `auth_identity`) удаляются разовым скриптом после релиза:
 `cd backend && uv run python -m scripts.delete_anonymous_users` (только считает), затем с `--delete`.
@@ -658,7 +669,7 @@ backend/evals/
 - Секреты только из переменных окружения. В клиенте нет ключей OpenAI.
 - Личные данные: книги, вопросы, контекст, заметки — не попадают в общие таблицы и в логи.
   Текст книг отправляется в OpenAI для эмбеддингов и ответов — это указано в onboarding.
-- Удаление аккаунта (`DELETE /users/me`, 204) удаляет строку `user`, все личные таблицы уходят каскадом (`ON DELETE CASCADE`) в одной транзакции; тест обходит метаданные SQLAlchemy и проверяет каждую таблицу со ссылкой на `user`. Клиент после удаления стирает device-учётные данные из secure-store, заводит новый анонимный аккаунт и проходит onboarding заново.
+- Удаление аккаунта (`DELETE /users/me`, 204) удаляет строку `user`, все личные таблицы уходят каскадом (`ON DELETE CASCADE`) в одной транзакции; тест обходит метаданные SQLAlchemy и проверяет каждую таблицу со ссылкой на `user`. Клиент после удаления закрывает сессию (стирает токены, очищает кэш запросов) и открывает экран входа.
 
 ## 12. Окружения и деплой
 

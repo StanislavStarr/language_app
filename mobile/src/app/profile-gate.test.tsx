@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useSessionStore } from '@/entities/session';
 import { userKeys } from '@/entities/user';
 import { createQueryClient } from '@/shared/api';
 
@@ -49,6 +50,10 @@ async function renderGate() {
 }
 
 describe('ProfileGate', () => {
+  beforeEach(() => {
+    useSessionStore.setState({ status: 'signed_in', accessToken: 'token' });
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
     cleanups.splice(0).forEach((cleanup) => {
@@ -65,6 +70,16 @@ describe('ProfileGate', () => {
 
     expect(screen.getByText('Загрузка…')).toBeOnTheScreen();
     expect(screen.queryByText('Содержимое')).not.toBeOnTheScreen();
+  });
+
+  it('lets the signed-out screens through without asking for a profile', async () => {
+    useSessionStore.setState({ status: 'signed_out', accessToken: null });
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+
+    await renderGate();
+
+    expect(screen.getByText('Содержимое')).toBeOnTheScreen();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('renders the content once the profile is loaded', async () => {
@@ -90,6 +105,24 @@ describe('ProfileGate', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
 
     expect(await screen.findByText('Содержимое')).toBeOnTheScreen();
+  });
+
+  it('lets the learner sign out from the error screen', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) =>
+        Promise.resolve(
+          new URL(new Request(input).url).pathname === '/api/v1/auth/logout'
+            ? new Response(null, { status: 204 })
+            : jsonResponse(500, { error: { code: 'internal_error', message: 'x' } }),
+        ),
+      );
+    await renderGate();
+    await screen.findByText('Ошибка на сервере. Попробуйте позже.');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Выйти' }));
+
+    expect(useSessionStore.getState().status).toBe('signed_out');
   });
 
   it('keeps the app mounted when a background refresh of a loaded profile fails', async () => {

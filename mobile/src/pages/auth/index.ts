@@ -1,8 +1,13 @@
 export { ForgotPasswordPage } from './ui/forgot-password-page';
+export { ForgotPasswordScreen } from './ui/forgot-password-screen';
 export type { ResetPasswordValues } from './ui/reset-password-page';
 export { ResetPasswordPage } from './ui/reset-password-page';
+export { ResetPasswordScreen } from './ui/reset-password-screen';
 export type { SignInValues } from './ui/sign-in-page';
 export { SignInPage } from './ui/sign-in-page';
+export { SignInScreen } from './ui/sign-in-screen';
 export type { SignUpValues } from './ui/sign-up-page';
 export { SignUpPage } from './ui/sign-up-page';
+export { SignUpScreen } from './ui/sign-up-screen';
 export { VerifyEmailPage } from './ui/verify-email-page';
+export { VerifyEmailScreen } from './ui/verify-email-screen';

@@ -65,17 +65,15 @@ describe('SignUpPage', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('generates a password that fills both fields and can be copied', async () => {
+  it('generates a password that fills both fields', async () => {
     await renderPage();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Придумать пароль' }));
 
-    expect(screen.getByText('Твой новый пароль')).toBeTruthy();
     expect(screen.getByLabelText('Пароль').props.value).toHaveLength(16);
     expect(screen.getByLabelText('Повтор пароля').props.value).toBe(
       screen.getByLabelText('Пароль').props.value,
     );
-    expect(screen.getByRole('button', { name: 'Скопировать' })).toBeTruthy();
   });
 
   it('tells a weak password from a mismatch after the first press', async () => {

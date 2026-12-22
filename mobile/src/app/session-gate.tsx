@@ -2,7 +2,7 @@ import { hideAsync, preventAutoHideAsync } from 'expo-splash-screen';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 
-import { useDeviceSignIn } from '@/features/device-sign-in';
+import { useSessionRestore } from '@/entities/session';
 import { SignInErrorPage } from '@/pages/sign-in-error';
 import { LoadingState } from '@/shared/ui';
 
@@ -13,7 +13,7 @@ type Props = {
 };
 
 export function SessionGate({ children }: Props) {
-  const { status, failureCount, error, retry } = useDeviceSignIn();
+  const { status, failureCount, error, retry } = useSessionRestore();
   const splashHeld = status === 'loading' && failureCount === 0;
 
   useEffect(() => {

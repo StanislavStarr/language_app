@@ -15,6 +15,15 @@ IDEMPOTENCY_HEADER = "Idempotency-Key"
 logger = structlog.get_logger()
 
 
+def _error_name(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    name = body.get("name") if isinstance(body, dict) else None
+    return name if isinstance(name, str) else None
+
+
 class ResendEmailSender:
     def __init__(self, http_client: httpx.AsyncClient, api_key: str, sender: str) -> None:
         self._http_client = http_client
@@ -39,7 +48,11 @@ class ResendEmailSender:
             logger.error("email_delivery_failed", reason=type(error).__name__)
             raise TransientEmailError from error
         if response.is_error:
-            logger.error("email_delivery_failed", status=response.status_code)
+            logger.error(
+                "email_delivery_failed",
+                status=response.status_code,
+                error_name=_error_name(response),
+            )
             if response.status_code in TRANSIENT_STATUSES:
                 raise TransientEmailError
             raise PermanentEmailError

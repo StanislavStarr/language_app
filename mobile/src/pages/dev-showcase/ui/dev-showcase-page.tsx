@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -35,18 +34,10 @@ const NOOP = () => undefined;
 export function DevShowcasePage() {
   const [level, setLevel] = useState<(typeof LEVELS)[number]['value']>('a2');
   const [text, setText] = useState('bring');
-  const router = useRouter();
 
   return (
     <Screen scrollable>
       <AppText variant="heading">Компоненты</AppText>
-      <Button
-        label="Экраны входа"
-        variant="secondary"
-        onPress={() => {
-          router.push('/dev-auth');
-        }}
-      />
       <AppText variant="title">Кнопки</AppText>
       {BUTTON_VARIANTS.map((variant) => (
         <Button key={variant} label={variant} variant={variant} onPress={NOOP} />

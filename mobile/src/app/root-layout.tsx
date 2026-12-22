@@ -9,6 +9,7 @@ import { configureApiAuthorization } from './configure-api-authorization';
 import { FontGate } from './font-gate';
 import { ProfileGate } from './profile-gate';
 import { RootNavigator } from './root-navigator';
+import { SessionCacheReset } from './session-cache-reset';
 import { SessionGate } from './session-gate';
 
 configureApiAuthorization();
@@ -19,6 +20,7 @@ export function RootLayout() {
       <FontGate>
         <StatusBar style="dark" />
         <ServerWakeBanner />
+        <SessionCacheReset />
         <SessionGate>
           <ProfileGate>
             <SwipeDismissArea>

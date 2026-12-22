@@ -1,24 +1,36 @@
 import type { ReactNode } from 'react';
 
+import { endSession, useSessionStore } from '@/entities/session';
 import { useCurrentUser } from '@/entities/user';
 import { getErrorMessage } from '@/shared/api';
-import { ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { Button, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 type Props = {
   children: ReactNode;
 };
 
 export function ProfileGate({ children }: Props) {
-  const { data, error, refetch } = useCurrentUser();
+  const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  const { data, error, refetch } = useCurrentUser(signedIn);
 
-  if (data !== undefined) {
+  if (!signedIn || data !== undefined) {
     return children;
   }
   if (error === null) {
     return <LoadingState />;
   }
   return (
-    <Screen>
+    <Screen
+      footer={
+        <Button
+          label="Выйти"
+          variant="link"
+          onPress={() => {
+            void endSession();
+          }}
+        />
+      }
+    >
       <ErrorState
         message={getErrorMessage(error)}
         onRetry={() => {

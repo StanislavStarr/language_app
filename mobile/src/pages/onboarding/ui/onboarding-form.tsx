@@ -2,13 +2,13 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 
+import { endSession } from '@/entities/session';
 import { type CefrLevel, CefrLevelPicker, type UserProfile } from '@/entities/user';
 import { useUpdateProfile } from '@/features/update-profile';
 import { getErrorMessage } from '@/shared/api';
 import { AppText, Button, Card, FormError, Screen } from '@/shared/ui';
 
 import {
-  DEVICE_BINDING_WARNING,
   LEARNING_LANGUAGE,
   LEVEL_HINT,
   LEVEL_QUESTION,
@@ -61,12 +61,21 @@ export function OnboardingForm({ user }: Props) {
         belowHeader
         scrollable
         footer={
-          <Button
-            label={NEXT_LABEL}
-            onPress={() => {
-              setStep('level');
-            }}
-          />
+          <>
+            <Button
+              label={NEXT_LABEL}
+              onPress={() => {
+                setStep('level');
+              }}
+            />
+            <Button
+              label="Выйти из аккаунта"
+              variant="link"
+              onPress={() => {
+                void endSession();
+              }}
+            />
+          </>
         }
       >
         <Stack.Screen options={{ title: 'Добро пожаловать' }} />
@@ -87,9 +96,6 @@ export function OnboardingForm({ user }: Props) {
             {LEARNING_LANGUAGE}
           </AppText>
         </Card>
-        <AppText variant="caption" tone="muted">
-          {DEVICE_BINDING_WARNING}
-        </AppText>
         <AppText variant="caption" tone="muted">
           {OPENAI_NOTICE}
         </AppText>

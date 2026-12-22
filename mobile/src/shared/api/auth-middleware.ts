@@ -2,7 +2,7 @@ import type { Middleware } from 'openapi-fetch';
 
 import { fetchOrThrowNetworkError } from './network-fetch';
 
-export const AUTH_DEVICE_PATH = '/api/v1/auth/device';
+const PUBLIC_AUTH_PATH_PREFIX = '/api/v1/auth/';
 
 export type ApiAuth = {
   getAccessToken: () => string | null;
@@ -25,8 +25,8 @@ async function toStandardResponse(response: ResponseLike): Promise<Response> {
   });
 }
 
-function isSignInRequest(request: Request): boolean {
-  return new URL(request.url).pathname === AUTH_DEVICE_PATH;
+function isPublicAuthRequest(request: Request): boolean {
+  return new URL(request.url).pathname.startsWith(PUBLIC_AUTH_PATH_PREFIX);
 }
 
 type RetryFetch = (request: Request) => Promise<Response>;
@@ -55,7 +55,7 @@ export function createAuthMiddleware(
 
   return {
     onRequest({ request }) {
-      const token = isSignInRequest(request) ? null : (getAuth()?.getAccessToken() ?? null);
+      const token = isPublicAuthRequest(request) ? null : (getAuth()?.getAccessToken() ?? null);
       pristineRequests.set(request, request.clone());
       sentTokens.set(request, token);
       return withToken(request, token);
@@ -70,7 +70,7 @@ export function createAuthMiddleware(
         response.status !== 401 ||
         auth === null ||
         pristine === undefined ||
-        isSignInRequest(request)
+        isPublicAuthRequest(request)
       ) {
         return undefined;
       }

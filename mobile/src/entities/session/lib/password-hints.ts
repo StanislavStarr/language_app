@@ -15,6 +15,7 @@ const ALWAYS_SHOWN: readonly PasswordRequirement[] = [
   'min_length',
   'uppercase',
   'lowercase',
+  'digit',
   'special',
 ];
 
@@ -24,6 +25,7 @@ const LABELS: Record<PasswordRequirement, string> = {
   allowed_characters: 'Только латинские буквы, цифры и знаки без пробелов',
   uppercase: 'Заглавная латинская буква',
   lowercase: 'Строчная латинская буква',
+  digit: 'Цифра',
   special: 'Спецсимвол, например ! или #',
   different_from_email: 'Пароль не совпадает с почтой',
 };

@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import * as Clipboard from 'expo-clipboard';
 import { getRandomBytes } from 'expo-crypto';
 import { useState } from 'react';
 
-import { useNoticeStore } from '@/shared/lib';
+import { unmetPasswordRequirements } from '@/entities/session';
 
 import { MISMATCH_MESSAGE, NewPasswordFields, WEAK_PASSWORD_MESSAGE } from './new-password-fields';
 
@@ -22,8 +21,6 @@ function Harness({ submitted = false }: { submitted?: boolean }) {
 
 describe('NewPasswordFields', () => {
   beforeEach(() => {
-    useNoticeStore.setState({ notice: null, queue: [] });
-    jest.mocked(Clipboard.setStringAsync).mockClear();
     jest
       .mocked(getRandomBytes)
       .mockImplementation((length) =>
@@ -38,7 +35,7 @@ describe('NewPasswordFields', () => {
     expect(screen.getByLabelText('Повтор пароля').props.textContentType).toBe('newPassword');
   });
 
-  it('shows the four main rules, none met for an empty password', async () => {
+  it('shows the five main rules, none met for an empty password', async () => {
     await render(<Harness />);
 
     expect(screen.getByLabelText('Не меньше 8 символов: не выполнено')).toBeTruthy();
@@ -66,18 +63,6 @@ describe('NewPasswordFields', () => {
     expect(screen.getByText(MISMATCH_MESSAGE)).toBeTruthy();
   });
 
-  it('copies the generated password and says so', async () => {
-    await render(<Harness />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Придумать пароль' }));
-    const password: string = screen.getByLabelText('Пароль').props.value;
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Скопировать' }));
-
-    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(password);
-    expect(useNoticeStore.getState().notice?.message).toBe('Пароль скопирован');
-    expect(screen.getByText(/менеджере паролей/)).toBeTruthy();
-  });
-
   it('flags a weak password after a submit attempt even when the repeat matches', async () => {
     const { rerender } = await render(<Harness />);
     await fireEvent.changeText(screen.getByLabelText('Пароль'), 'weakpass');
@@ -88,24 +73,17 @@ describe('NewPasswordFields', () => {
 
     expect(screen.getByText(WEAK_PASSWORD_MESSAGE)).toBeTruthy();
   });
+});
 
-  it('drops the generated card once the password is edited by hand', async () => {
+describe('NewPasswordFields generator', () => {
+  it('fills both fields with the same generated password that meets the rule', async () => {
     await render(<Harness />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Придумать пароль' }));
-    const generated: string = screen.getByLabelText('Пароль').props.value;
 
-    await fireEvent.changeText(screen.getByLabelText('Пароль'), `${generated}1`);
-
-    expect(screen.queryByText('Твой новый пароль')).toBeNull();
-  });
-
-  it('tells the user when copying fails', async () => {
-    jest.mocked(Clipboard.setStringAsync).mockRejectedValueOnce(new Error('denied'));
-    await render(<Harness />);
     await fireEvent.press(screen.getByRole('button', { name: 'Придумать пароль' }));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Скопировать' }));
-
-    expect(useNoticeStore.getState().notice?.message).toMatch(/Не удалось скопировать/);
+    const password: string = screen.getByLabelText('Пароль').props.value;
+    expect(password).toHaveLength(16);
+    expect(screen.getByLabelText('Повтор пароля').props.value).toBe(password);
+    expect(unmetPasswordRequirements(password, 'reader@example.com')).toEqual([]);
   });
 });

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -9,7 +8,6 @@ import {
 } from '@/entities/session';
 import { Button, SPACING, TextField } from '@/shared/ui';
 
-import { GeneratedPasswordCard } from './generated-password-card';
 import { PasswordChecklist } from './password-checklist';
 
 export const MISMATCH_MESSAGE = 'Пароли не совпадают';
@@ -24,13 +22,11 @@ type Props = {
 };
 
 export function NewPasswordFields({ email, password, confirmation, submitted, onChange }: Props) {
-  const [generated, setGenerated] = useState<string | null>(null);
   const mismatch = submitted && password !== confirmation;
   const weak = submitted && unmetPasswordRequirements(password, email).length > 0;
 
   const generate = () => {
     const next = generatePassword();
-    setGenerated(next);
     onChange({ password: next, confirmation: next });
   };
 
@@ -50,9 +46,7 @@ export function NewPasswordFields({ email, password, confirmation, submitted, on
       />
       <PasswordChecklist hints={passwordHints(password, email)} highlightUnmet={submitted} />
       <Button label="Придумать пароль" variant="link" onPress={generate} />
-      {generated !== null && generated === password ? (
-        <GeneratedPasswordCard password={generated} />
-      ) : null}
+
       <TextField
         label="Повтор пароля"
         value={confirmation}

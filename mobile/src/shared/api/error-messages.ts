@@ -9,7 +9,6 @@ const ERROR_MESSAGES = {
   http_error: 'Сервер не смог обработать запрос.',
   internal_error: 'Ошибка на сервере. Попробуйте позже.',
   database_unavailable: 'Сервер временно недоступен. Попробуйте через минуту.',
-  invalid_device_credentials: 'Не удалось войти на этом устройстве.',
   invalid_credentials: 'Неверный адрес или пароль.',
   invalid_refresh_token: 'Сессия закончилась. Войдите снова.',
   email_not_verified: 'Адрес не подтверждён. Введите код из письма.',

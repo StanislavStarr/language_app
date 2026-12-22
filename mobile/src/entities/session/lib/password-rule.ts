@@ -13,6 +13,7 @@ export type PasswordRequirement =
   | 'allowed_characters'
   | 'uppercase'
   | 'lowercase'
+  | 'digit'
   | 'special'
   | 'different_from_email';
 
@@ -36,6 +37,8 @@ function isMet(requirement: PasswordRequirement, password: string, email: string
       return hasAny(password, UPPERCASE_LETTERS);
     case 'lowercase':
       return hasAny(password, LOWERCASE_LETTERS);
+    case 'digit':
+      return hasAny(password, DIGITS);
     case 'special':
       return hasAny(password, ASCII_PUNCTUATION);
     case 'different_from_email':
@@ -47,6 +50,7 @@ export const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
   'min_length',
   'uppercase',
   'lowercase',
+  'digit',
   'special',
   'allowed_characters',
   'max_length',

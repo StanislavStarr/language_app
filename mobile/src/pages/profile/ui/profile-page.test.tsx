@@ -1,5 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { openSession, useSessionStore } from '@/entities/session';
 import type { UserProfile } from '@/entities/user';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
@@ -54,6 +55,10 @@ async function renderPage(element: React.ReactElement, routes: Routes = {}) {
 }
 
 describe('ProfilePage', () => {
+  beforeEach(async () => {
+    await openSession({ access_token: 'a', refresh_token: 'r' }, 'reader@example.com');
+  });
+
   afterEach(() => {
     cleanups.splice(0).forEach((cleanup) => {
       cleanup();
@@ -76,6 +81,25 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByText('Изучаю · English / A2')).toBeOnTheScreen();
     expect(screen.getByText('Родной · Русский')).toBeOnTheScreen();
+  });
+
+  it('shows the account address', async () => {
+    await renderPage(<ProfilePage />);
+
+    expect(await screen.findByText('reader@example.com')).toBeOnTheScreen();
+  });
+
+  it('signs out on the button and revokes the session on the server', async () => {
+    const backend = await renderPage(<ProfilePage />, {
+      'POST /api/v1/auth/logout': { status: 204 },
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Выйти' }));
+
+    await waitFor(() => {
+      expect(useSessionStore.getState().status).toBe('signed_out');
+    });
+    expect(backend.callsTo('POST /api/v1/auth/logout')).toEqual([{ refresh_token: 'r' }]);
   });
 
   it('opens the settings', async () => {

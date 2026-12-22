@@ -22,7 +22,7 @@ export function DeleteAccountButton() {
         <ConfirmDialog
           title="Удалить все данные?"
           message="Книги, слова, темы, занятия и вопросы будут удалены без возможности восстановления."
-          warning="После удаления приложение начнёт работу с чистого профиля."
+          warning="После удаления аккаунт придётся создавать заново."
           cancelLabel="Не удалять"
           confirmLabel="Удалить всё"
           loading={isPending}

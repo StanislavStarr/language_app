@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { useSessionStore } from '@/entities/session';
 import { isOnboardingCompleted, useCurrentUser } from '@/entities/user';
 import { useTheme } from '@/shared/ui';
 
@@ -8,12 +9,13 @@ import { seriesEditorTitle } from './series-editor-title';
 
 export function RootNavigator() {
   const theme = useTheme();
-  const { data: user } = useCurrentUser();
+  const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  const { data: user } = useCurrentUser(signedIn);
   const onboardingCompleted = user !== undefined && isOnboardingCompleted(user);
 
   return (
     <Stack screenOptions={stackScreenOptions(theme)}>
-      <Stack.Protected guard={onboardingCompleted}>
+      <Stack.Protected guard={signedIn && onboardingCompleted}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="collection/[collectionId]"
@@ -89,10 +91,32 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Заметка и темы', headerBackTitle: 'Карточка' }}
         />
       </Stack.Protected>
-      <Stack.Protected guard={!onboardingCompleted}>
+      <Stack.Protected guard={signedIn && !onboardingCompleted}>
         <Stack.Screen
           name="onboarding"
           options={{ headerShown: true, title: 'Добро пожаловать', headerBackVisible: false }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen
+          name="sign-in"
+          options={{ headerShown: true, title: 'Вход', headerBackVisible: false }}
+        />
+        <Stack.Screen
+          name="sign-up"
+          options={{ headerShown: true, title: 'Регистрация', headerBackTitle: 'Вход' }}
+        />
+        <Stack.Screen
+          name="verify-email"
+          options={{ headerShown: true, title: 'Подтверждение', headerBackTitle: 'Назад' }}
+        />
+        <Stack.Screen
+          name="forgot-password"
+          options={{ headerShown: true, title: 'Восстановление', headerBackTitle: 'Вход' }}
+        />
+        <Stack.Screen
+          name="reset-password"
+          options={{ headerShown: true, title: 'Новый пароль', headerBackTitle: 'Назад' }}
         />
       </Stack.Protected>
     </Stack>

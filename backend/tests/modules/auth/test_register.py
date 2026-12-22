@@ -63,7 +63,7 @@ async def test_a_taken_address_is_a_conflict_regardless_of_case(
     assert await db_session.scalar(select(func.count()).select_from(User)) == 1
 
 
-@pytest.mark.parametrize("password", ["short1A-", "Valid-Pass"])
+@pytest.mark.parametrize("password", ["short1A-", "Valid-Pass-1"])
 async def test_a_password_that_meets_the_rules_is_accepted(
     client: AsyncClient, password: str
 ) -> None:
@@ -78,8 +78,9 @@ async def test_a_password_that_meets_the_rules_is_accepted(
         ("valid-pass-1", ["uppercase"]),
         ("VALID-PASS-1", ["lowercase"]),
         ("ValidPass12", ["special"]),
+        ("Valid-Pass", ["digit"]),
         ("Valid Pass-1", ["allowed_characters"]),
-        ("abc", ["min_length", "uppercase", "special"]),
+        ("abc", ["min_length", "uppercase", "digit", "special"]),
     ],
 )
 async def test_a_weak_password_lists_the_unmet_requirements(

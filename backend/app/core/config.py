@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     resend_api_key: SecretStr | None = None
     email_from: str = "onboarding@resend.dev"
+    log_emails_instead_of_sending: bool = False
     openai_model: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
     rag_vector_candidates: int = Field(default=20, ge=1)
@@ -63,7 +64,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_email_delivery_in_production(self) -> Self:
-        if self.app_env == "production" and self.resend_api_key is None:
+        if (
+            self.app_env == "production"
+            and self.resend_api_key is None
+            and not self.log_emails_instead_of_sending
+        ):
             message = "RESEND_API_KEY must be set in production"
             raise ValueError(message)
         return self

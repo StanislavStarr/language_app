@@ -32,12 +32,13 @@ describe('generatePassword', () => {
     expect(passwords.size).toBe(200);
   });
 
-  it('contains an upper, a lower and a special character every time', () => {
+  it('contains an upper, a lower, a digit and a special character every time', () => {
     for (let run = 0; run < 200; run += 1) {
       const password = generatePassword();
 
       expect(password).toMatch(/[A-Z]/);
       expect(password).toMatch(/[a-z]/);
+      expect(password).toMatch(/[0-9]/);
       expect(password).toMatch(/[^A-Za-z0-9]/);
     }
   });

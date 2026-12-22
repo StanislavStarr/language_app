@@ -93,8 +93,8 @@ describe('auth middleware', () => {
     const { auth, refreshSession } = createAuth(null);
     const { client, fakeFetch } = setup(auth);
 
-    const result = await client.POST('/api/v1/auth/device', {
-      body: { install_id: '5b1b9d52-7a6e-4c6a-a7d4-1f1b8b8a0001', device_secret: 's'.repeat(43) },
+    const result = await client.POST('/api/v1/auth/login', {
+      body: { email: 'reader@example.com', password: 'Valid-Pass-1' },
     });
 
     expect(result.response.status).toBe(401);
@@ -106,8 +106,8 @@ describe('auth middleware', () => {
     const { auth } = createAuth('old');
     const { client, seenTokens } = setup(auth);
 
-    await client.POST('/api/v1/auth/device', {
-      body: { install_id: '5b1b9d52-7a6e-4c6a-a7d4-1f1b8b8a0001', device_secret: 's'.repeat(43) },
+    await client.POST('/api/v1/auth/login', {
+      body: { email: 'reader@example.com', password: 'Valid-Pass-1' },
     });
 
     expect(seenTokens).toEqual([null]);
@@ -124,7 +124,7 @@ describe('auth middleware', () => {
   });
 
   it('surfaces a failed refresh as an ApiError', async () => {
-    const failure = new ApiError('invalid_device_credentials', 'Invalid', 401, null);
+    const failure = new ApiError('invalid_refresh_token', 'Invalid', 401, null);
     const auth: ApiAuth = {
       getAccessToken: () => 'old',
       refreshSession: jest.fn(async () => {

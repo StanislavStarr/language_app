@@ -23,6 +23,6 @@ describe('checkNewPassword', () => {
     const check = checkNewPassword(EMAIL, 'weak', 'weak');
 
     expect(check.valid).toBe(false);
-    expect(check.unmet).toEqual(['min_length', 'uppercase', 'special']);
+    expect(check.unmet).toEqual(['min_length', 'uppercase', 'digit', 'special']);
   });
 });

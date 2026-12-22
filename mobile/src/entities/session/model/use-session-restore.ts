@@ -1,28 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { sessionKeys } from '@/entities/session';
 import { ApiError, reportUnexpectedError, toApiError } from '@/shared/api';
 
-import { signInWithDevice } from './sign-in-with-device';
+import { sessionKeys } from '../api/query-keys';
+import { restoreSession } from './session-lifecycle';
 
-type DeviceSignIn =
+type SessionRestore =
   | { status: 'loading'; failureCount: number; error: null; retry: () => void }
   | { status: 'ready'; failureCount: number; error: null; retry: () => void }
   | { status: 'error'; failureCount: number; error: ApiError; retry: () => void };
 
-export function useDeviceSignIn(): DeviceSignIn {
+export function useSessionRestore(): SessionRestore {
   const query = useQuery({
-    queryKey: sessionKeys.deviceSignIn(),
+    queryKey: sessionKeys.restore(),
     queryFn: async () => {
       try {
-        await signInWithDevice();
+        await restoreSession();
       } catch (caught) {
         if (!(caught instanceof ApiError)) {
-          reportUnexpectedError('device sign-in failed', caught);
+          reportUnexpectedError('session restore failed', caught);
         }
         throw caught;
       }
-      return { signedIn: true };
+      return { restored: true };
     },
     staleTime: Infinity,
     gcTime: Infinity,

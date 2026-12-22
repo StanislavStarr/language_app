@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useBooks } from '@/entities/book';
+import { endSession, useSessionStore } from '@/entities/session';
 import { LevelChip, type UserProfile } from '@/entities/user';
 import { useVocabularyCount } from '@/entities/vocabulary-item';
 import { pluralizeRu } from '@/shared/lib';
@@ -32,6 +33,7 @@ function Stat({ value, label }: { value: number | null; label: string }) {
 export function ProfileForm({ user }: Props) {
   const router = useRouter();
   const { colors } = useTheme();
+  const email = useSessionStore((state) => state.email);
   const words = useVocabularyCount();
   const books = useBooks();
   const wordsTotal = words.data?.total ?? null;
@@ -53,11 +55,26 @@ export function ProfileForm({ user }: Props) {
           <AppText variant="button">Родной · Русский</AppText>
         </View>
       </Card>
+      {email === null ? null : (
+        <>
+          <AppText variant="title">Аккаунт</AppText>
+          <Card>
+            <AppText variant="button">{email}</AppText>
+          </Card>
+        </>
+      )}
       <Button
         label="Настройки"
         variant="secondary"
         onPress={() => {
           router.push('/profile-settings');
+        }}
+      />
+      <Button
+        label="Выйти"
+        variant="link"
+        onPress={() => {
+          void endSession();
         }}
       />
     </Screen>

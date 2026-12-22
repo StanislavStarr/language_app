@@ -13,6 +13,7 @@ class PasswordRequirement(StrEnum):
     ALLOWED_CHARACTERS = "allowed_characters"
     UPPERCASE = "uppercase"
     LOWERCASE = "lowercase"
+    DIGIT = "digit"
     SPECIAL = "special"
     DIFFERENT_FROM_EMAIL = "different_from_email"
 
@@ -27,6 +28,7 @@ def unmet_password_requirements(password: str, email: str) -> list[PasswordRequi
         ),
         (PasswordRequirement.UPPERCASE, any(c in string.ascii_uppercase for c in password)),
         (PasswordRequirement.LOWERCASE, any(c in string.ascii_lowercase for c in password)),
+        (PasswordRequirement.DIGIT, any(c in string.digits for c in password)),
         (PasswordRequirement.SPECIAL, any(c in SPECIAL_CHARACTERS for c in password)),
         (PasswordRequirement.DIFFERENT_FROM_EMAIL, password.lower() != email.lower()),
     )

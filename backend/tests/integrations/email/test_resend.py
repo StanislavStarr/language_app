@@ -100,7 +100,33 @@ async def test_without_a_key_the_message_is_only_logged(client: httpx.AsyncClien
     assert isinstance(sender, LoggingEmailSender)
 
 
+async def test_the_switch_logs_emails_even_when_a_key_is_set(client: httpx.AsyncClient) -> None:
+    settings = Settings(resend_api_key="re_key", log_emails_instead_of_sending=True)
+
+    assert isinstance(build_email_sender(settings, client), LoggingEmailSender)
+
+
 async def test_with_a_key_the_message_goes_through_resend(client: httpx.AsyncClient) -> None:
     sender = build_email_sender(Settings(resend_api_key="re_key"), client)
 
     assert isinstance(sender, ResendEmailSender)
+
+
+@respx.mock
+async def test_the_log_names_the_resend_error_without_its_message(
+    client: httpx.AsyncClient,
+) -> None:
+    respx.post(SEND_URL).respond(
+        403,
+        json={
+            "statusCode": 403,
+            "name": "validation_error",
+            "message": "Testing emails go only to your own address (reader@example.com).",
+        },
+    )
+
+    with capture_logs() as logs, pytest.raises(PermanentEmailError):
+        await ResendEmailSender(client, "re_key", "app@example.com").send(MESSAGE)
+
+    assert logs[0]["error_name"] == "validation_error"
+    assert "reader@example.com" not in str(logs)
