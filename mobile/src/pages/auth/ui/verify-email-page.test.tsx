@@ -53,6 +53,12 @@ describe('VerifyEmailPage', () => {
     expect(screen.getByLabelText('Код из письма').props.textContentType).toBe('oneTimeCode');
   });
 
+  it('explains the pause and the hourly limit for new codes', async () => {
+    await renderPage();
+
+    expect(screen.getByText(/не больше 5 раз в час/)).toBeTruthy();
+  });
+
   it('sends a six digit code and rejects anything else', async () => {
     const { onSubmit } = await renderPage();
     await fireEvent.changeText(screen.getByLabelText('Код из письма'), '12345');

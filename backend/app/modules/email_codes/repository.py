@@ -77,6 +77,17 @@ class EmailCodeRepository:
         )
         return list(await self._session.scalars(statement))
 
+    async def sent_count_since(
+        self, user_id: UUID, purpose: EmailCodePurpose, since: datetime
+    ) -> int:
+        statement = select(func.count()).where(
+            EmailCode.user_id == user_id,
+            EmailCode.purpose == purpose,
+            EmailCode.sent_at.is_not(None),
+            EmailCode.created_at > since,
+        )
+        return int(await self._session.scalar(statement) or 0)
+
     async def consume_unconsumed(
         self, user_id: UUID, purpose: EmailCodePurpose, consumed_at: datetime
     ) -> None:

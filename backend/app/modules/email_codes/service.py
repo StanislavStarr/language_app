@@ -28,7 +28,8 @@ class EmailCodeService:
         await self._repository.lock_user_purpose(user_id, purpose)
         await self._repository.delete_created_before(user_id, now - CODE_HOUR)
         recent = await self._repository.creation_times_since(user_id, purpose, now - CODE_HOUR)
-        if self._is_throttled(recent, now):
+        sent = await self._repository.sent_count_since(user_id, purpose, now - CODE_HOUR)
+        if self._is_throttled(recent, sent, now):
             return None
         await self._repository.consume_unconsumed(user_id, purpose, now)
         code = EmailCode(
@@ -58,6 +59,6 @@ class EmailCodeService:
         code.consumed_at = now
         return True
 
-    def _is_throttled(self, recent: list[datetime], now: datetime) -> bool:
+    def _is_throttled(self, recent: list[datetime], sent: int, now: datetime) -> bool:
         too_soon = bool(recent) and now - recent[-1] < CODE_RESEND_INTERVAL
-        return too_soon or len(recent) >= CODES_PER_HOUR
+        return too_soon or sent >= CODES_PER_HOUR

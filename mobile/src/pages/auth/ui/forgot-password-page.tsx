@@ -2,9 +2,12 @@ import { useState } from 'react';
 
 import { EMAIL_FORMAT_ERROR, looksLikeEmail, normalizeEmail } from '@/entities/session';
 import { getErrorMessage } from '@/shared/api';
-import { AuthIntro, Button, FormError, Screen, TextField } from '@/shared/ui';
+import { AppText, AuthIntro, Button, FormError, Screen, TextField } from '@/shared/ui';
 
 import { AuthSwitch } from './auth-switch';
+
+const CODE_LIMIT_HINT =
+  'Письмо может идти до минуты, загляни в «Спам». Новый код можно запросить раз в минуту, не больше 5 раз в час.';
 
 type Props = {
   loading: boolean;
@@ -45,6 +48,9 @@ export function ForgotPasswordPage({ loading, error, onSubmit, onSignIn }: Props
         returnKeyType="done"
         onSubmitEditing={submit}
       />
+      <AppText variant="caption" tone="muted">
+        {CODE_LIMIT_HINT}
+      </AppText>
       {error !== null && !loading ? <FormError message={getErrorMessage(error)} /> : null}
       <AuthSwitch prompt="Вспомнил пароль?" actionLabel="Войти" onPress={onSignIn} />
     </Screen>

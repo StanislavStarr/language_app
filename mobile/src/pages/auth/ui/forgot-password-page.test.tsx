@@ -23,6 +23,12 @@ async function renderPage(error: Error | null = null) {
 }
 
 describe('ForgotPasswordPage', () => {
+  it('explains the pause and the hourly limit for new codes', async () => {
+    await renderPage();
+
+    expect(screen.getByText(/не больше 5 раз в час/)).toBeTruthy();
+  });
+
   it('asks for a valid address first', async () => {
     const { onSubmit } = await renderPage();
     await fireEvent.changeText(screen.getByLabelText('Почта'), 'nope');

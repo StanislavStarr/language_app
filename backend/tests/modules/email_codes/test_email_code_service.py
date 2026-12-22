@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 from app.core.config import get_settings
@@ -149,13 +150,24 @@ async def test_a_second_code_within_a_minute_is_not_issued(
     assert later is not None
 
 
-async def test_no_more_than_five_codes_in_an_hour(
+async def mark_sent(session: AsyncSession, code_id: UUID | None, clock: FakeClock) -> None:
+    assert code_id is not None
+    stored = await session.get(EmailCode, code_id)
+    assert stored is not None
+    stored.sent_at = clock()
+    await session.flush()
+
+
+async def test_no_more_than_five_delivered_codes_in_an_hour(
     service: EmailCodeService, db_session: AsyncSession, clock: FakeClock
 ) -> None:
     user = await create_user(db_session)
     issued = []
     for _ in range(6):
-        issued.append(await service.issue(user.id, EMAIL, VERIFY))
+        code_id = await service.issue(user.id, EMAIL, VERIFY)
+        issued.append(code_id)
+        if code_id is not None:
+            await mark_sent(db_session, code_id, clock)
         clock.advance(timedelta(seconds=61))
 
     clock.advance(timedelta(hours=1))
@@ -163,6 +175,15 @@ async def test_no_more_than_five_codes_in_an_hour(
 
     assert [code_id is not None for code_id in issued] == [True] * 5 + [False]
     assert after_the_hour is not None
+
+
+async def test_codes_that_failed_to_send_do_not_use_up_the_hourly_limit(
+    service: EmailCodeService, db_session: AsyncSession, clock: FakeClock
+) -> None:
+    user = await create_user(db_session)
+    for _ in range(7):
+        assert await service.issue(user.id, EMAIL, VERIFY) is not None
+        clock.advance(timedelta(seconds=61))
 
 
 async def test_the_limits_are_counted_per_purpose_and_user(
