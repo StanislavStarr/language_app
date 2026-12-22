@@ -1,6 +1,7 @@
 export type { SheetAction } from './action-sheet';
 export { ActionSheet } from './action-sheet';
 export { AppText } from './app-text';
+export { AuthIntro } from './auth-intro';
 export { BottomNotice, NOTICE_ENTER_MS, NOTICE_EXIT_MS } from './bottom-notice';
 export { BottomSheet } from './bottom-sheet';
 export type { ButtonVariant } from './button';
@@ -29,6 +30,7 @@ export { Slider } from './slider';
 export { StepHeader } from './step-header';
 export { SwipeDismissArea } from './swipe-dismiss-area';
 export { SwipeableRow } from './swipeable-row';
+export type { AutofillKind } from './text-field';
 export { TextField } from './text-field';
 export type { Colors, ColorScheme, TextVariant, Theme } from './theme';
 export {

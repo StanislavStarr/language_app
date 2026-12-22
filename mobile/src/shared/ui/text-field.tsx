@@ -1,5 +1,12 @@
 import { type Ref, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  type TextInputProps,
+  View,
+} from 'react-native';
 
 import { AppText } from './app-text';
 import {
@@ -11,6 +18,21 @@ import {
   SPACING,
   useTheme,
 } from './theme';
+
+export type AutofillKind = 'email' | 'password' | 'new-password' | 'one-time-code';
+
+type AutofillProps = Pick<TextInputProps, 'textContentType' | 'autoComplete' | 'keyboardType'>;
+
+const AUTOFILL: Record<AutofillKind, AutofillProps> = {
+  email: { textContentType: 'emailAddress', autoComplete: 'email', keyboardType: 'email-address' },
+  password: { textContentType: 'password', autoComplete: 'password' },
+  'new-password': { textContentType: 'newPassword', autoComplete: 'new-password' },
+  'one-time-code': {
+    textContentType: 'oneTimeCode',
+    autoComplete: 'one-time-code',
+    keyboardType: 'number-pad',
+  },
+};
 
 type Props = {
   label: string;
@@ -30,6 +52,7 @@ type Props = {
   labelHidden?: boolean;
   inputRef?: Ref<TextInputInstance>;
   returnKeyType?: 'next' | 'done';
+  autofill?: AutofillKind;
 };
 
 export function TextField({
@@ -50,6 +73,7 @@ export function TextField({
   labelHidden = false,
   inputRef,
   returnKeyType,
+  autofill,
 }: Props) {
   const { colors, radii, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -61,6 +85,8 @@ export function TextField({
       : focused
         ? colors.primary
         : colors.border;
+  const autofillProps = autofill === undefined ? undefined : AUTOFILL[autofill];
+  const plain = plainInput || autofill !== undefined;
   const highlighted = focused || needsReview || Boolean(error);
 
   return (
@@ -103,10 +129,12 @@ export function TextField({
           autoFocus={autoFocus}
           onSubmitEditing={onSubmitEditing}
           secureTextEntry={password && !revealed}
-          autoCorrect={!plainInput && !password}
-          spellCheck={!plainInput && !password}
-          autoCapitalize={plainInput || password ? 'none' : undefined}
-          keyboardType={numeric ? 'number-pad' : 'default'}
+          autoCorrect={!plain && !password}
+          spellCheck={!plain && !password}
+          autoCapitalize={plain || password ? 'none' : undefined}
+          textContentType={autofillProps?.textContentType}
+          autoComplete={autofillProps?.autoComplete}
+          keyboardType={numeric ? 'number-pad' : (autofillProps?.keyboardType ?? 'default')}
           inputAccessoryViewID={inputAccessoryViewID}
           placeholderTextColor={colors.textMuted}
           style={[

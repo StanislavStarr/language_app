@@ -50,4 +50,23 @@ describe('TextField', () => {
     expect(screen.getByLabelText('Пароль').props.secureTextEntry).toBe(false);
     expect(screen.getByRole('button', { name: 'Скрыть пароль' })).toBeOnTheScreen();
   });
+
+  it('maps an autofill kind to the platform hints and a fitting keyboard', async () => {
+    await render(<TextField label="Почта" value="" onChangeText={jest.fn()} autofill="email" />);
+    const input = screen.getByLabelText('Почта');
+
+    expect(input.props.textContentType).toBe('emailAddress');
+    expect(input.props.autoComplete).toBe('email');
+    expect(input.props.keyboardType).toBe('email-address');
+    expect(input.props.autoCapitalize).toBe('none');
+    expect(input.props.autoCorrect).toBe(false);
+  });
+
+  it('uses the number pad for a one-time code', async () => {
+    await render(
+      <TextField label="Код" value="" onChangeText={jest.fn()} autofill="one-time-code" />,
+    );
+
+    expect(screen.getByLabelText('Код').props.keyboardType).toBe('number-pad');
+  });
 });
