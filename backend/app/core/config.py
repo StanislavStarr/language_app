@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = Field(default=90, ge=1)
     daily_limit_ai_lookup_free: int = Field(default=15, ge=0)
     daily_limit_ai_lookup_premium: int = Field(default=100, ge=0)
-    daily_limit_enrichment_free: int = Field(default=15, ge=0)
+    daily_limit_enrichment_free: int = Field(default=10, ge=0)
     daily_limit_enrichment_premium: int = Field(default=100, ge=0)
     daily_limit_text_translation_free: int = Field(default=3, ge=0)
     daily_limit_text_translation_premium: int = Field(default=50, ge=0)

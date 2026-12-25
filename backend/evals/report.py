@@ -137,7 +137,13 @@ def write_report(
     report: SuiteReport, day: date, prices: Prices | None, directory: Path = REPORTS_DIR
 ) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
-    parts = [report.suite, slug(report.prompt_version), slug(report.variant), day.isoformat()]
+    parts = [
+        report.suite,
+        slug(report.prompt_version),
+        slug(report.variant),
+        slug(report.model),
+        day.isoformat(),
+    ]
     path = directory / ("-".join(part for part in parts if part) + ".md")
     path.write_text(render_markdown(report, day, prices), encoding="utf-8")
     return path

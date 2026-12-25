@@ -15,8 +15,9 @@ from evals.report import (
     slug,
     write_report,
 )
-from evals.runner import prices_from, run_suite
+from evals.runner import Judges, judges_for, prices_from, run_suite, with_reasoning_effort
 from evals.settings import EvalSettings
+from pydantic import SecretStr
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.fakes.judge import FakeJudge
 
@@ -65,19 +66,40 @@ def test_prices_come_from_settings_only_when_both_are_set() -> None:
 async def test_a_report_is_written_under_the_suite_name_and_date(tmp_path: Path) -> None:
     path = write_report(sample_report(), DAY, None, tmp_path)
 
-    assert path == tmp_path / "sense_selection-select_sense-v1-2026-11-28.md"
+    assert path == tmp_path / "sense_selection-select_sense-v1-some-model-2026-11-28.md"
     assert path.suffix == ".md"
     assert "## Metrics" in path.read_text(encoding="utf-8")
 
 
+async def test_a_report_file_name_keeps_the_dots_of_the_model(tmp_path: Path) -> None:
+    path = write_report(replace(sample_report(), model="gpt-6.1-terra"), DAY, None, tmp_path)
+
+    assert path.name == "sense_selection-select_sense-v1-gpt-6.1-terra-2026-11-28.md"
+
+
+async def test_the_translation_suite_needs_a_judge() -> None:
+    with pytest.raises(ValueError, match="needs a judge"):
+        await run_suite("text_translation", FakeAIProvider(), Judges(), None)
+
+
+def test_every_suite_gets_only_the_judge_it_needs() -> None:
+    settings = EvalSettings(openai_api_key=SecretStr("key"), openai_model="model")
+
+    assert judges_for("text_translation", settings).translation is not None
+    assert judges_for("text_translation", settings).content is None
+    assert judges_for("meaning_content", settings).content is not None
+    assert judges_for("sense_selection", settings) == Judges()
+    assert judges_for("translate_meanings", settings) == Judges()
+
+
 async def test_unknown_suite_is_rejected() -> None:
     with pytest.raises(ValueError, match="unknown suite"):
-        await run_suite("nope", FakeAIProvider(), FakeJudge(), None)
+        await run_suite("nope", FakeAIProvider(), Judges(content=FakeJudge()), None)
 
 
 async def test_content_suite_needs_a_judge() -> None:
     with pytest.raises(ValueError, match="needs a judge"):
-        await run_suite("meaning_content", FakeAIProvider(), None, None)
+        await run_suite("meaning_content", FakeAIProvider(), Judges(), None)
 
 
 def test_command_line_accepts_a_known_suite_and_a_limit() -> None:
@@ -146,3 +168,16 @@ def test_variants_of_one_prompt_get_separate_report_files(tmp_path: Path) -> Non
 
     assert first != second
     assert {path.name for path in tmp_path.iterdir()} == {first.name, second.name}
+
+
+def test_the_reasoning_effort_of_the_run_becomes_part_of_the_report_variant() -> None:
+    none = EvalSettings(openai_reasoning_effort="none")
+    low = EvalSettings(openai_reasoning_effort="low")
+
+    assert (
+        with_reasoning_effort(sample_report(), EvalSettings(openai_reasoning_effort=None)).variant
+        == ""
+    )
+    assert with_reasoning_effort(sample_report(), none).variant == "reasoning none"
+    booked = replace(sample_report(), variant="top_k=6")
+    assert with_reasoning_effort(booked, low).variant == "top_k=6, reasoning low"

@@ -1,0 +1,25 @@
+{"id": "look-forward", "text": "looked forward to the summer", "sentence": "The old man looked forward to the summer, and he smiled.", "reference": "с нетерпением ждал лета"}
+{"id": "run-out", "text": "ran out of milk", "sentence": "We ran out of milk, so I went to the shop.", "reference": "у нас закончилось молоко"}
+{"id": "give-up", "text": "gave up trying", "sentence": "After an hour he gave up trying to open the door.", "reference": "перестал пытаться"}
+{"id": "bank-river", "text": "on the bank of the river", "sentence": "They had a picnic on the bank of the river.", "reference": "на берегу реки"}
+{"id": "bank-money", "text": "at the bank", "sentence": "She deposited the check at the bank on Monday.", "reference": "в банке"}
+{"id": "take-care", "text": "take care of the garden", "sentence": "You must take care of the garden while I am away.", "reference": "ухаживать за садом"}
+{"id": "get-along", "text": "got along well", "sentence": "The two brothers got along well, despite the age difference.", "reference": "хорошо ладили"}
+{"id": "pull-through", "text": "pulled through", "sentence": "The doctors said that she would pull through.", "reference": "выкарабкается"}
+{"id": "sentence-a", "text": "The rain had stopped, but the road was still wet.", "sentence": "The rain had stopped, but the road was still wet.", "reference": "Дождь прекратился, но дорога была ещё мокрой."}
+{"id": "sentence-b", "text": "She could not help laughing.", "sentence": "She could not help laughing when he fell into the pond.", "reference": "Она не могла удержаться от смеха."}
+{"id": "sentence-c", "text": "Nobody knew where he had gone.", "sentence": "Nobody knew where he had gone, or why.", "reference": "Никто не знал, куда он ушёл."}
+{"id": "sentence-d", "text": "What a lovely surprise!", "sentence": "What a lovely surprise! I did not expect you before Friday.", "reference": "Какой приятный сюрприз!"}
+{"id": "phrasal-1", "text": "turned down the offer", "sentence": "He turned down the offer without a second thought.", "reference": "отклонил предложение"}
+{"id": "phrasal-2", "text": "put up with the noise", "sentence": "I can't put up with the noise any longer.", "reference": "терпеть шум"}
+{"id": "phrasal-3", "text": "came across an old letter", "sentence": "While cleaning, she came across an old letter.", "reference": "наткнулась на старое письмо"}
+{"id": "phrasal-4", "text": "made up a story", "sentence": "He made up a story to explain why he was late.", "reference": "придумал историю"}
+{"id": "idiom-1", "text": "it is raining cats and dogs", "sentence": "Take an umbrella, it is raining cats and dogs.", "reference": "льёт как из ведра"}
+{"id": "idiom-2", "text": "a piece of cake", "sentence": "The test was a piece of cake.", "reference": "проще простого"}
+{"id": "idiom-3", "text": "under the weather", "sentence": "I am feeling a bit under the weather today.", "reference": "неважно себя чувствую"}
+{"id": "book-1", "text": "the white rabbit with pink eyes", "sentence": "Suddenly a White Rabbit with pink eyes ran close by her.", "reference": "белый кролик с розовыми глазами"}
+{"id": "book-2", "text": "curiouser and curiouser", "sentence": "Curiouser and curiouser! cried Alice.", "reference": "всё чудесатее и чудесатее"}
+{"id": "book-3", "text": "the cowardly lion", "sentence": "The Cowardly Lion roared, but nobody was afraid.", "reference": "трусливый лев"}
+{"id": "word-bow", "text": "took a bow", "sentence": "The actor stepped forward and took a bow.", "reference": "поклонился"}
+{"id": "word-spring", "text": "a spring of cold water", "sentence": "They found a spring of cold water in the forest.", "reference": "родник с холодной водой"}
+{"id": "word-light", "text": "a light breeze", "sentence": "A light breeze moved the curtains.", "reference": "лёгкий ветерок"}

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.integrations.ai.tiers import AIProviders
 from app.modules.lexicon.content_service import MeaningContentService
 from app.modules.lexicon.exceptions import AiTemporarilyUnavailableError
-from app.modules.usage.ai_choice import provider_for_plan
+from app.modules.usage.ai_choice import enrichment_provider
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.exceptions import PlanRequiredError, UsageLimitExceededError
 from app.modules.usage.service import UsageService
@@ -81,7 +81,7 @@ class EnrichmentRequestService:
         )
 
     async def _start(self, user: User, item: RequestedItem) -> None:
-        if provider_for_plan(self._providers, user.plan) is None:
+        if enrichment_provider(self._providers) is None:
             await self._session.rollback()
             raise AiTemporarilyUnavailableError
         await self._vocabulary.stage_status(item.item_id, EnrichmentStatus.ENRICHING)

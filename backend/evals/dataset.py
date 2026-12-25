@@ -36,6 +36,32 @@ class ContentCase(BaseModel):
     levels: list[str]
 
 
+class MeaningToTranslate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    part_of_speech: str
+    gloss: str
+    acceptable: list[str]
+
+
+class TranslateMeaningsCase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    word: str
+    meanings: list[MeaningToTranslate]
+
+
+class TextTranslationCase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    text: str
+    sentence: str | None
+    reference: str
+
+
 type BookKey = Literal["alice", "oz"]
 type QuestionKind = Literal["answerable", "answerable_near", "spoiler_trap", "not_in_book"]
 type QuestionLanguage = Literal["en_simple", "ru"]

@@ -2,9 +2,10 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import openai
+from app.core.config import ReasoningEffort
 from app.integrations.ai.prompts.text import MAX_GLOSS_CHARS, MAX_WORD_CHARS, prompt_text
 from app.integrations.ai.provider import AIInvalidOutputError, AIProviderError, AIUsage
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, omit
 from pydantic import BaseModel, ValidationError
 
 from evals.settings import EvalSettings
@@ -80,8 +81,14 @@ def build_user_prompt(item: JudgeInput) -> str:
     return "\n".join(f"<{tag}>{prompt_text(value, limit)}</{tag}>" for tag, value, limit in fields)
 
 
-async def parse_verdict[Verdict: BaseModel](
-    client: AsyncOpenAI, model: str, system: str, user: str, schema: type[Verdict]
+async def parse_verdict[Verdict: BaseModel](  # noqa: PLR0913
+    client: AsyncOpenAI,
+    model: str,
+    system: str,
+    user: str,
+    schema: type[Verdict],
+    *,
+    reasoning_effort: ReasoningEffort | None = None,
 ) -> tuple[Verdict, AIUsage]:
     try:
         response = await client.responses.parse(
@@ -90,6 +97,7 @@ async def parse_verdict[Verdict: BaseModel](
             input=user,
             text_format=schema,
             max_output_tokens=JUDGE_MAX_OUTPUT_TOKENS,
+            reasoning={"effort": reasoning_effort} if reasoning_effort else omit,
             store=False,
         )
     except ValidationError as error:
@@ -107,7 +115,9 @@ async def parse_verdict[Verdict: BaseModel](
     )
 
 
-def build_judge_client(settings: EvalSettings) -> tuple[AsyncOpenAI, str]:
+def build_judge_client(
+    settings: EvalSettings,
+) -> tuple[AsyncOpenAI, str, ReasoningEffort | None]:
     model = settings.eval_judge_model or settings.openai_model
     if settings.openai_api_key is None or not model:
         message = "OPENAI_API_KEY and OPENAI_MODEL must be set"
@@ -115,13 +125,16 @@ def build_judge_client(settings: EvalSettings) -> tuple[AsyncOpenAI, str]:
     client = AsyncOpenAI(
         api_key=settings.openai_api_key.get_secret_value(), timeout=JUDGE_TIMEOUT_SECONDS
     )
-    return client, model
+    return client, model, settings.eval_judge_reasoning_effort
 
 
 class OpenAIJudge:
-    def __init__(self, client: AsyncOpenAI, model: str) -> None:
+    def __init__(
+        self, client: AsyncOpenAI, model: str, reasoning_effort: ReasoningEffort | None = None
+    ) -> None:
         self._client = client
         self._model = model
+        self._reasoning_effort = reasoning_effort
 
     @property
     def model(self) -> str:
@@ -133,6 +146,11 @@ class OpenAIJudge:
 
     async def judge(self, item: JudgeInput) -> JudgeResult:
         verdict, usage = await parse_verdict(
-            self._client, self._model, SYSTEM_PROMPT, build_user_prompt(item), JudgeVerdict
+            self._client,
+            self._model,
+            SYSTEM_PROMPT,
+            build_user_prompt(item),
+            JudgeVerdict,
+            reasoning_effort=self._reasoning_effort,
         )
         return JudgeResult(verdict, usage)

@@ -16,7 +16,7 @@ def names(ai: FakeAIProvider) -> list[str]:
     return [name for name, _ in ai.calls]
 
 
-async def test_a_free_card_is_prepared_by_the_basic_model_only(
+async def test_a_free_card_is_prepared_by_the_advanced_model_too(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
@@ -26,12 +26,12 @@ async def test_a_free_card_is_prepared_by_the_basic_model_only(
         item_id, final_attempt=False
     )
 
-    assert names(basic) == ["translate_meanings", "generate_meaning_content"]
-    assert advanced.calls == []
+    assert names(advanced) == ["translate_meanings", "generate_meaning_content"]
+    assert basic.calls == []
     assert (await card(client, headers, item_id))["enrichment_status"] == "ready"
 
 
-async def test_a_premium_card_is_prepared_by_the_advanced_model_only(
+async def test_a_premium_card_is_prepared_by_the_advanced_model(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers = bearer(await sign_in_new_user(client))

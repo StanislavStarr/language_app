@@ -22,7 +22,7 @@ def default_service(session: AsyncSession) -> UsageService:
     settings = Settings(
         daily_limit_ai_lookup_free=15,
         daily_limit_ai_lookup_premium=100,
-        daily_limit_enrichment_free=15,
+        daily_limit_enrichment_free=10,
         daily_limit_enrichment_premium=100,
         daily_limit_text_translation_free=3,
         daily_limit_text_translation_premium=50,
@@ -176,7 +176,7 @@ async def test_consume_rejects_non_positive_amount(db_session: AsyncSession, amo
 
 FREE_LIMITS = [
     (UsageKind.AI_LOOKUP, 15),
-    (UsageKind.ENRICHMENT, 15),
+    (UsageKind.ENRICHMENT, 10),
     (UsageKind.TEXT_TRANSLATION, 3),
     (UsageKind.BOOK_UPLOAD, 5),
 ]

@@ -15,6 +15,10 @@ def provider_for_plan(providers: AIProviders, plan: UserPlan) -> AIProvider | No
     return providers.basic
 
 
+def enrichment_provider(providers: AIProviders) -> AIProvider | None:
+    return providers.advanced
+
+
 def require_premium(plan: UserPlan, kind: UsageKind) -> None:
     if not is_premium(plan):
         raise PlanRequiredError(kind)

@@ -28,13 +28,17 @@ services:
       - key: EMAIL_FROM
         value: onboarding@resend.dev
       - key: OPENAI_MODEL
-        value: gpt-4o-mini
+        value: gpt-6.1-terra
+      - key: OPENAI_MODEL_FREE
+        value: gpt-6-luna
+      - key: OPENAI_REASONING_EFFORT
+        value: none
       - key: DAILY_LIMIT_AI_LOOKUP_FREE
         value: "15"
       - key: DAILY_LIMIT_AI_LOOKUP_PREMIUM
         value: "100"
       - key: DAILY_LIMIT_ENRICHMENT_FREE
-        value: "15"
+        value: "10"
       - key: DAILY_LIMIT_ENRICHMENT_PREMIUM
         value: "100"
       - key: DAILY_LIMIT_TEXT_TRANSLATION_FREE

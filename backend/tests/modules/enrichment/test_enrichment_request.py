@@ -4,6 +4,7 @@ from uuid import UUID
 import pytest
 from app.core.config import Settings
 from app.integrations.ai.prompts.meaning_content import PROMPT_VERSION
+from app.integrations.ai.tiers import AIProviders
 from app.modules.enrichment.dependencies import get_enrichment_scheduler
 from app.modules.languages.enums import CefrLevel
 from app.modules.lexicon.enums import MeaningContentStatus
@@ -346,3 +347,34 @@ async def test_when_the_job_cannot_be_queued_the_card_goes_back_to_where_it_was(
         "ai_temporarily_unavailable",
     )
     assert (await card(client, headers, item_id))["enrichment_status"] == "pending"
+
+
+async def test_a_free_card_needs_only_the_advanced_model_to_be_started(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    scheduler: RecordingScheduler,
+    install_providers: InstallProviders,
+) -> None:
+    install_providers(ai=AIProviders(basic=None, advanced=fake_ai()))
+    headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
+
+    response = await request(client, headers, item_id)
+
+    assert response.status_code == 202
+    assert scheduler.scheduled == [item_id]
+
+
+async def test_the_basic_model_alone_cannot_prepare_a_card(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    scheduler: RecordingScheduler,
+    install_providers: InstallProviders,
+) -> None:
+    install_providers(ai=AIProviders(basic=fake_ai(), advanced=None))
+    headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
+
+    response = await request(client, headers, item_id)
+
+    assert response.status_code == 503
+    assert scheduler.scheduled == []
+    assert await units_spent(db_session) == 0

@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from app.core.config import ReasoningEffort
 from app.integrations.ai.prompts.text import prompt_text
 from app.integrations.ai.provider import AIUsage
 from openai import AsyncOpenAI
@@ -72,9 +73,12 @@ def build_book_judge_prompt(item: BookJudgeInput) -> str:
 
 
 class OpenAIBookJudge:
-    def __init__(self, client: AsyncOpenAI, model: str) -> None:
+    def __init__(
+        self, client: AsyncOpenAI, model: str, reasoning_effort: ReasoningEffort | None = None
+    ) -> None:
         self._client = client
         self._model = model
+        self._reasoning_effort = reasoning_effort
 
     @property
     def model(self) -> str:
@@ -91,5 +95,6 @@ class OpenAIBookJudge:
             SYSTEM_PROMPT,
             build_book_judge_prompt(item),
             BookJudgeVerdict,
+            reasoning_effort=self._reasoning_effort,
         )
         return BookJudgeResult(verdict, usage)

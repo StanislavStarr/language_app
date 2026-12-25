@@ -59,10 +59,18 @@ API на телефоне доступен по LAN-IP компьютера, н�
 
 ## Evals (платные вызовы OpenAI)
 
-`cd backend && uv run python -m evals run <suite> [--limit N]`, наборы `sense_selection`, `meaning_content` и `book_qa`.
-Отчёт пишется в `docs/evals/<набор>-<версия промпта>-<дата>.md` (повторный прогон той же версии и того же варианта параметров в тот же день перезаписывает файл; для сравнения «до/после» версию промпта повышают, а у `book_qa` ещё и меняют параметры поиска).
-Необязательные переменные в `backend/.env`: `EVAL_JUDGE_MODEL` (модель judge, по умолчанию
-`OPENAI_MODEL`; принято `gpt-6.2-sol`: судья сильнее проверяемых моделей и не совпадает с ними, ADR-029; проверяемую модель задаёт `OPENAI_MODEL` в команде запуска), `EVAL_INPUT_PRICE_PER_MILLION` и `EVAL_OUTPUT_PRICE_PER_MILLION` (цены за миллион
+`cd backend && uv run python -m evals run <suite> [--limit N]`, наборы `sense_selection`, `meaning_content`,
+`translate_meanings`, `text_translation` и `book_qa`. Проверяемую модель задаёт `OPENAI_MODEL` в команде запуска
+(например, `OPENAI_MODEL=gpt-6-luna OPENAI_REASONING_EFFORT=none uv run python -m evals run sense_selection`).
+Отчёт пишется в `docs/evals/<набор>-<версия промпта>-<вариант>-<модель>-<дата>.md` (усилие рассуждения из `OPENAI_REASONING_EFFORT` попадает в вариант, например `reasoning-low`): прогоны разных моделей не
+перезаписывают друг друга, повторный прогон той же версии, варианта и модели в тот же день перезаписывает файл
+(отчёты до 25.12.2026 без модели в имени); для сравнения «до/после» версию промпта повышают, а у `book_qa` ещё и
+меняют параметры поиска.
+Необязательные переменные в `backend/.env`: `EVAL_JUDGE_MODEL` (модель judge, по умолчанию `OPENAI_MODEL`;
+принято `gpt-6.2-sol`: судья сильнее проверяемых моделей и не совпадает с ними, ADR-029),
+`EVAL_JUDGE_REASONING_EFFORT` (усилие рассуждения судьи; не задана: поле не отправляется; `gpt-6.2-sol` не
+принимает `none`, поэтому судья не берёт `OPENAI_REASONING_EFFORT`), `EVAL_INPUT_PRICE_PER_MILLION` и
+`EVAL_OUTPUT_PRICE_PER_MILLION` (цены за миллион
 токенов; без обеих цен стоимость в отчёте не считается). Прогон на полном наборе — десятки тысяч токенов.
 
 Набор `book_qa` ходит в реальный API (ответы, эмбеддинги, judge) **и в вашу локальную БД**: ему нужны

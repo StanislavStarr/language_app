@@ -9,7 +9,7 @@ from app.modules.lexicon.content_service import (
     MeaningContentService,
     build_meaning_content_service,
 )
-from app.modules.usage.ai_choice import provider_for_plan
+from app.modules.usage.ai_choice import enrichment_provider
 from app.modules.users.models import User
 from app.modules.users.service import UserService, build_user_service
 from app.modules.vocabulary.enrichment_status import (
@@ -48,7 +48,7 @@ class EnrichmentService:
         user = await self._users.find_user(target.user_id)
         if user is None:
             return
-        provider = provider_for_plan(self._providers, user.plan)
+        provider = enrichment_provider(self._providers)
         has_translation = await self._translation(target, user, provider, final_attempt)
         content_id = await self._content_id(target, user.cefr_level, provider, final_attempt)
         await self._vocabulary.finish(
