@@ -7,8 +7,8 @@ from app.modules.book_series.repository import SeriesRepository
 from app.modules.books.models import Book
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import user_id_of
 from tests.modules.book_qa.chunk_setup import new_book
-from tests.modules.book_qa.question_setup import user_id_of
 from tests.modules.book_series.series_setup import SERIES_URL, write_series
 from tests.modules.books.book_samples import new_headers
 

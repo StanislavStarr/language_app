@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.integrations.ai.provider import AIProvider
+from app.integrations.ai.tiers import AIProviders
 from app.integrations.email.provider import EmailSender
 from app.integrations.embeddings.provider import EmbeddingProvider
 from app.integrations.nlp.provider import TextAnalyzer
@@ -14,7 +14,7 @@ from app.integrations.nlp.provider import TextAnalyzer
 @dataclass(frozen=True, slots=True)
 class JobRuntime:
     session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]]
-    ai: AIProvider | None
+    ai: AIProviders
     analyzer: TextAnalyzer
     email: EmailSender
     embeddings: EmbeddingProvider | None = None

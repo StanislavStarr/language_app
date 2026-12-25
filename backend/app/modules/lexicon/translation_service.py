@@ -4,6 +4,7 @@ from app.modules.books.selection_service import BookSelecting
 from app.modules.lexicon.exceptions import AiTemporarilyUnavailableError
 from app.modules.lexicon.schemas import MAX_CONTEXT_LENGTH, TranslationRequest, TranslationResponse
 from app.modules.lexicon.service import LexiconProviders
+from app.modules.usage.ai_choice import provider_for_plan
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
 from app.modules.users.models import User
@@ -19,7 +20,7 @@ class TranslationService:
 
     async def translate(self, user: User, request: TranslationRequest) -> TranslationResponse:
         selection = await self._books.select(user.id, request, MAX_CONTEXT_LENGTH, None)
-        provider = self._providers.ai
+        provider = provider_for_plan(self._providers.ai, user.plan)
         if provider is None:
             raise AiTemporarilyUnavailableError
         await self._usage.consume(user.id, user.plan, UsageKind.TEXT_TRANSLATION)

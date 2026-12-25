@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 import openai
 import structlog
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, omit
 from pydantic import BaseModel, ValidationError
 
-from app.core.config import Settings
+from app.core.config import ReasoningEffort, Settings
 from app.integrations.ai.prompts import (
     answer_book_question,
     fallback_meanings,
@@ -60,13 +60,17 @@ class Prompt:
 
 
 class OpenAIProvider:
-    def __init__(self, client: AsyncOpenAI, model: str) -> None:
+    def __init__(
+        self, client: AsyncOpenAI, model: str, reasoning_effort: ReasoningEffort | None = None
+    ) -> None:
         self._client = client
         self._model = model
+        self._reasoning_effort = reasoning_effort
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "OpenAIProvider":
-        if settings.openai_api_key is None or not settings.openai_model:
+    def from_settings(cls, settings: Settings, model: str | None = None) -> "OpenAIProvider":
+        chosen_model = model or settings.openai_model
+        if settings.openai_api_key is None or not chosen_model:
             message = "OPENAI_API_KEY and OPENAI_MODEL must be set"
             raise AIProviderError(message)
         client = AsyncOpenAI(
@@ -74,7 +78,7 @@ class OpenAIProvider:
             timeout=REQUEST_TIMEOUT_SECONDS,
             max_retries=MAX_RETRIES,
         )
-        return cls(client, settings.openai_model)
+        return cls(client, chosen_model, settings.openai_reasoning_effort)
 
     async def select_sense(self, request: SelectSenseRequest) -> AIResult[SenseSelectionOutput]:
         prompt = Prompt(
@@ -169,6 +173,7 @@ class OpenAIProvider:
                 input=prompt.user,
                 text_format=schema,
                 max_output_tokens=prompt.max_output_tokens,
+                reasoning={"effort": self._reasoning_effort} if self._reasoning_effort else omit,
                 store=False,
             )
             if response.usage is not None:

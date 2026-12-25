@@ -4,10 +4,12 @@ from app.integrations.ai.provider import (
     AnswerBookQuestionRequest,
 )
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput
+from app.integrations.ai.tiers import AIProviders
 from app.modules.book_qa.models import BookQuestion
 from app.modules.users.enums import AnswerLanguage
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import user_id_of
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.book_qa.chunk_setup import new_book, read_up_to
 from tests.modules.book_qa.conftest import Reader
@@ -20,7 +22,6 @@ from tests.modules.book_qa.question_setup import (
     chunk_ids,
     new_premium_headers,
     questions_url,
-    user_id_of,
 )
 from tests.modules.books.book_samples import new_headers
 
@@ -236,3 +237,16 @@ async def test_a_question_stored_before_series_existed_has_citations_without_a_b
 
     assert item["citations"][0]["book_id"] is None
     assert item["citations"][0]["book_title"] is None
+
+
+async def test_a_subscriber_is_answered_by_the_advanced_model(
+    client: AsyncClient, reader: Reader, install_providers: InstallProviders
+) -> None:
+    basic = FakeAIProvider(book_answer=answering(False))
+    advanced = FakeAIProvider(book_answer=answering(False))
+    install_providers(ai=AIProviders(basic, advanced))
+
+    response = await ask(client, reader.headers, reader.book_id)
+
+    assert response.status_code == 201
+    assert (len(basic.calls), len(advanced.calls)) == (0, 1)

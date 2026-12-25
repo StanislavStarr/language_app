@@ -83,7 +83,7 @@ docker compose -f infra/docker-compose.yml exec -T -e NEON_URL postgres sh -c 'p
    | `DATABASE_URL` | `NEON_URL` (можно с `postgresql://`, приложение само подставит драйвер) |
    | `JWT_SECRET` | случайная строка: `openssl rand -hex 32` в терминале |
    | `OPENAI_API_KEY` | продовый ключ из шага 0 |
-   | `OPENAI_MODEL` | `gpt-4o-mini` |
+   | `OPENAI_MODEL` | `gpt-4o-mini` (модель `premium`; `gpt-4o-mini` отключается 14.01.2027). При переходе на `gpt-6.1-terra` и `gpt-6-luna` задайте вместе: `OPENAI_MODEL=gpt-6.1-terra`, `OPENAI_MODEL_FREE=gpt-6-luna`, `OPENAI_REASONING_EFFORT=none`; без `none` токены рассуждений съедают лимит ответа и вызовы заканчиваются ошибкой, а `gpt-4o-mini` поле `reasoning` отвергает (ADR-029) |
    | `RESEND_API_KEY` | ключ из resend.com → API Keys; в production без него сервис не стартует |
    | `LOG_EMAILS_INSTEAD_OF_SENDING` | необязательно: `true` — письма не отправляются, а пишутся в журнал Render вместе с адресом и кодом (для теста без своего домена; `RESEND_API_KEY` тогда не нужен). Коды читает и передаёт тестировщику владелец: Render → Logs, событие `email_logged_instead_of_sent`; код живёт 15 минут. Перед публичным релизом выключить: адреса и коды в журнале недопустимы |
    | `EMAIL_FROM` | `onboarding@resend.dev`: письма уходят только на адрес владельца аккаунта Resend; для других адресов нужен свой домен с SPF и DKIM (ADR-028) |

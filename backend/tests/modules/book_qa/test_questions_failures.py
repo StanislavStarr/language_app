@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import user_id_of
 from tests.fakes.embeddings import FakeEmbeddingProvider
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.book_qa.chunk_setup import new_book, read_up_to
@@ -27,7 +28,6 @@ from tests.modules.book_qa.question_setup import (
     ask,
     new_premium_headers,
     questions_url,
-    user_id_of,
 )
 from tests.modules.books.book_samples import create_demo_book, new_headers
 

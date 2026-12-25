@@ -1,12 +1,20 @@
 from collections.abc import Callable
 
 from app.integrations.ai.provider import AIUnavailableError
+from app.integrations.ai.tiers import AIProviders
 from app.modules.lexicon.enums import LexiconSource, TranslationSource
 from app.modules.lexicon.models import Meaning, Translation
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, create_lexeme, create_meaning, sign_in_new_user
+from tests.factories import (
+    bearer,
+    create_lexeme,
+    create_meaning,
+    make_premium,
+    sign_in_new_user,
+    user_id_of,
+)
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.lexicon.conftest import InstallProviders
 from tests.modules.lexicon.lookup_helpers import ai_units_spent, fallback_output, translations_for
@@ -136,3 +144,26 @@ async def test_repeating_the_call_does_not_duplicate_meanings(
     assert len(first.json()["meanings"]) == 1
     assert second.json()["meanings"] == []
     assert len(list(await db_session.scalars(select(Meaning)))) == 2
+
+
+async def test_the_extra_meanings_come_from_the_advanced_model(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    lexeme_id = await bank(db_session)
+    basic = FakeAIProvider(
+        fallback=fallback_output("A heap of earth."), translations=translations_for
+    )
+    advanced = FakeAIProvider(
+        fallback=fallback_output("A heap of earth."), translations=translations_for
+    )
+    install_providers(ai=AIProviders(basic, advanced))
+    headers = bearer(await sign_in_new_user(client))
+    await make_premium(db_session, await user_id_of(client, headers))
+
+    response = await client.post(
+        url(lexeme_id), json={"context_sentence": "A bank."}, headers=headers
+    )
+
+    assert response.status_code == 200
+    assert basic.calls == []
+    assert "generate_fallback_meanings" in [name for name, _ in advanced.calls]

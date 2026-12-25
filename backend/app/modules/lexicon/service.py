@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.integrations.ai.provider import AIProvider
+from app.integrations.ai.tiers import AIProviders
 from app.integrations.dictionary.provider import DictionaryProvider
 from app.integrations.nlp.provider import TextAnalyzer
 from app.modules.books.constants import MAX_PHRASAL_VERB_WORDS
@@ -33,6 +33,7 @@ from app.modules.lexicon.schemas import (
 )
 from app.modules.lexicon.sense_choice import SenseChooser
 from app.modules.lexicon.vocabulary_text_rule import TextRule
+from app.modules.usage.ai_choice import provider_for_plan
 from app.modules.usage.service import UsageService
 from app.modules.users.models import User
 
@@ -61,7 +62,7 @@ class LookupCollaborators:
 class LexiconProviders:
     analyzer: TextAnalyzer
     dictionary: DictionaryProvider
-    ai: AIProvider | None
+    ai: AIProviders
 
 
 class LookupService:
@@ -86,7 +87,9 @@ class LookupService:
         english = await self._languages.get_language_by_code("en")
         russian = await self._languages.get_language_by_code("ru")
         target = await self._build_target(user_id, request)
-        ai = AiAccess(self._providers.ai, self._usage, user_id, user.plan)
+        ai = AiAccess(
+            provider_for_plan(self._providers.ai, user.plan), self._usage, user_id, user.plan
+        )
         sources = LexemeSources(self._repository, self._providers.dictionary, english.id)
         lexeme = await LexemeFinder(self._repository).find(
             english.id, target

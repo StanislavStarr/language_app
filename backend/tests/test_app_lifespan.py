@@ -58,5 +58,5 @@ async def test_a_configured_ai_provider_is_budgeted_at_startup(
         get_settings.cache_clear()
         application = create_app()
         async with application.router.lifespan_context(application):
-            assert isinstance(application.state.lexicon_providers.ai, BudgetedAIProvider)
+            assert isinstance(application.state.lexicon_providers.ai.advanced, BudgetedAIProvider)
     get_settings.cache_clear()

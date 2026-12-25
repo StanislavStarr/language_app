@@ -7,9 +7,10 @@ from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.modules.books.enums import BookStatus
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import user_id_of
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.book_qa.chunk_setup import new_book, read_up_to
-from tests.modules.book_qa.question_setup import ask, chunk_ids, new_premium_headers, user_id_of
+from tests.modules.book_qa.question_setup import ask, chunk_ids, new_premium_headers
 from tests.modules.book_series.series_setup import write_series
 
 type InstallProviders = Callable[..., None]

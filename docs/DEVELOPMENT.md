@@ -62,7 +62,7 @@ API на телефоне доступен по LAN-IP компьютера, н�
 `cd backend && uv run python -m evals run <suite> [--limit N]`, наборы `sense_selection`, `meaning_content` и `book_qa`.
 Отчёт пишется в `docs/evals/<набор>-<версия промпта>-<дата>.md` (повторный прогон той же версии и того же варианта параметров в тот же день перезаписывает файл; для сравнения «до/после» версию промпта повышают, а у `book_qa` ещё и меняют параметры поиска).
 Необязательные переменные в `backend/.env`: `EVAL_JUDGE_MODEL` (модель judge, по умолчанию
-`OPENAI_MODEL`), `EVAL_INPUT_PRICE_PER_MILLION` и `EVAL_OUTPUT_PRICE_PER_MILLION` (цены за миллион
+`OPENAI_MODEL`; принято `gpt-6.2-sol`: судья сильнее проверяемых моделей и не совпадает с ними, ADR-029; проверяемую модель задаёт `OPENAI_MODEL` в команде запуска), `EVAL_INPUT_PRICE_PER_MILLION` и `EVAL_OUTPUT_PRICE_PER_MILLION` (цены за миллион
 токенов; без обеих цен стоимость в отчёте не считается). Прогон на полном наборе — десятки тысяч токенов.
 
 Набор `book_qa` ходит в реальный API (ответы, эмбеддинги, judge) **и в вашу локальную БД**: ему нужны
@@ -114,7 +114,7 @@ API на телефоне доступен по LAN-IP компьютера, н�
 
 ## AI
 
-- В `backend/.env`: `OPENAI_API_KEY` и `OPENAI_MODEL` (например, `gpt-4o-mini`).
+- В `backend/.env`: `OPENAI_API_KEY`, `OPENAI_MODEL` (модель плана `premium`, например `gpt-6.1-terra`), необязательно `OPENAI_MODEL_FREE` (модель плана `free`, например `gpt-6-luna`) и `OPENAI_REASONING_EFFORT=none` для моделей GPT-6. Ключ один на все модели.
 - Ручная проверка всех AI-функций на реальном API: `cd backend && uv run python -m scripts.ai_smoke`.
   Скрипт делает около 7 платных запросов (порядка нескольких центов) и в CI не запускается.
 

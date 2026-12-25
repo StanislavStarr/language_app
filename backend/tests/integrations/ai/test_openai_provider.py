@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import httpx2
 import pytest
-from app.core.config import Settings
+from app.core.config import ReasoningEffort, Settings
 from app.integrations.ai.openai_provider import (
     MAX_RETRIES,
     REQUEST_TIMEOUT_SECONDS,
@@ -70,12 +70,14 @@ def responses_body(
     }
 
 
-def build_provider(handler: Handler, max_retries: int = 0) -> OpenAIProvider:
+def build_provider(
+    handler: Handler, max_retries: int = 0, reasoning_effort: ReasoningEffort | None = None
+) -> OpenAIProvider:
     http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     client = AsyncOpenAI(
         api_key="test-key", base_url=BASE_URL, max_retries=max_retries, http_client=http_client
     )
-    return OpenAIProvider(client, "test-model")
+    return OpenAIProvider(client, "test-model", reasoning_effort)
 
 
 def reply(output: object) -> Handler:
@@ -98,6 +100,27 @@ async def test_select_sense_returns_a_validated_result_with_usage() -> None:
     assert (result.usage.input_tokens, result.usage.output_tokens) == (120, 18)
     assert result.model == "test-model"
     assert result.prompt_version == select_sense.PROMPT_VERSION
+
+
+async def sent_body(reasoning_effort: ReasoningEffort | None) -> dict[str, object]:
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        output = {"selected_meaning_id": None, "contextual_translation": None, "confidence": 0.1}
+        return httpx2.Response(200, json=responses_body(output))
+
+    await build_provider(handler, reasoning_effort=reasoning_effort).select_sense(SELECT_REQUEST)
+    body: dict[str, object] = json.loads(seen[0].content)
+    return body
+
+
+async def test_the_configured_reasoning_effort_is_sent() -> None:
+    assert (await sent_body("none"))["reasoning"] == {"effort": "none"}
+
+
+async def test_without_a_configured_reasoning_effort_the_field_is_left_out() -> None:
+    assert "reasoning" not in await sent_body(None)
 
 
 async def test_request_carries_model_prompt_and_disables_storage() -> None:
@@ -328,6 +351,15 @@ class TestFromSettings:
         client = provider._client
         assert client.timeout == REQUEST_TIMEOUT_SECONDS
         assert client.max_retries == MAX_RETRIES
+
+    def test_the_configured_reasoning_effort_reaches_the_provider(self) -> None:
+        settings = Settings(
+            openai_api_key=SecretStr("secret-key"),
+            openai_model="some-model",
+            openai_reasoning_effort="none",
+        )
+
+        assert OpenAIProvider.from_settings(settings)._reasoning_effort == "none"
 
     @pytest.mark.parametrize(
         ("key", "model"), [(None, None), ("secret-key", None), (None, "some-model")]

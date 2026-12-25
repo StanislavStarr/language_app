@@ -13,6 +13,7 @@ PSYCOPG_URL_PREFIX = "postgresql+psycopg://"
 
 type AppEnv = Literal["local", "test", "production"]
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+type ReasoningEffort = Literal["none", "minimal", "low", "medium", "high"]
 
 
 class Settings(BaseSettings):
@@ -42,6 +43,8 @@ class Settings(BaseSettings):
     email_from: str = "onboarding@resend.dev"
     log_emails_instead_of_sending: bool = False
     openai_model: str | None = None
+    openai_model_free: str | None = None
+    openai_reasoning_effort: ReasoningEffort | None = None
     openai_embedding_model: str = "text-embedding-3-small"
     rag_vector_candidates: int = Field(default=20, ge=1)
     rag_fts_candidates: int = Field(default=20, ge=1)

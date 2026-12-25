@@ -5,10 +5,8 @@ from uuid import UUID
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.integrations.ai.provider import (
-    AIProvider,
-    PastQuestion,
-)
+from app.integrations.ai.provider import PastQuestion
+from app.integrations.ai.tiers import AIProviders
 from app.integrations.embeddings.provider import EmbeddingError, EmbeddingProvider
 from app.modules.book_qa.answering import (
     Answer,
@@ -28,6 +26,7 @@ from app.modules.book_qa.search import ChunkSearch
 from app.modules.book_qa.search_types import ChunkHit, SearchScope
 from app.modules.events.enums import EventName
 from app.modules.events.recorder import EventRecorder
+from app.modules.usage.ai_choice import provider_for_plan
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
 from app.modules.users.enums import AnswerLanguage
@@ -43,7 +42,7 @@ class QuestionCollaborators:
     usage: UsageService
     search: ChunkSearch
     embeddings: EmbeddingProvider | None
-    ai: AIProvider | None
+    ai: AIProviders
     events: EventRecorder
 
 
@@ -140,7 +139,7 @@ class BookQuestionService:
     ) -> Answer:
         if not hits:
             return no_passages_answer(asked.language)
-        ai = self._ai
+        ai = provider_for_plan(self._ai, user.plan)
         if ai is None:
             raise BookQaUnavailableError
         context = AnswerContext(

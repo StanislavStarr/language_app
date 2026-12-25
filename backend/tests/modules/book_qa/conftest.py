@@ -8,6 +8,7 @@ from app.modules.usage.service import UsageService
 from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.factories import user_id_of
 from tests.fakes.embeddings import FakeEmbeddingProvider
 from tests.modules.book_qa.chunk_setup import new_book, read_up_to
 from tests.modules.book_qa.question_setup import (
@@ -15,7 +16,6 @@ from tests.modules.book_qa.question_setup import (
     LATE,
     MIDDLE,
     new_premium_headers,
-    user_id_of,
 )
 from tests.modules.lexicon.conftest import install_providers  # noqa: F401
 

@@ -1,6 +1,7 @@
 from app.core.config import Settings
 from app.integrations.ai.provider import AIUnavailableError, TranslateTextRequest
 from app.integrations.ai.schemas.text_translation import TextTranslationOutput
+from app.integrations.ai.tiers import AIProviders
 from app.modules.books.enums import BookStatus
 from app.modules.usage.dependencies import get_usage_service
 from app.modules.usage.enums import UsageKind
@@ -11,7 +12,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_user
+from tests.factories import bearer, make_premium, sign_in_new_user, user_id_of
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.books.test_book_lookup import BookFixture, make_book, user_with_book
 from tests.modules.lexicon.conftest import InstallProviders
@@ -115,3 +116,20 @@ async def test_translation_has_its_own_daily_counter_for_the_plan(
     assert len(ai.calls) == 1
     spent = await db_session.scalars(select(DailyUsage.kind))
     assert set(spent) == {UsageKind.TEXT_TRANSLATION}
+
+
+async def test_each_plan_translates_with_its_own_model(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    free_headers, free_book = await user_with_book(client, db_session)
+    premium_headers, premium_book = await user_with_book(client, db_session)
+    await make_premium(db_session, await user_id_of(client, premium_headers))
+    basic = FakeAIProvider(text_translation=TextTranslationOutput(translation="дешёвый"))
+    advanced = FakeAIProvider(text_translation=TextTranslationOutput(translation="сильный"))
+    install_providers(ai=AIProviders(basic, advanced))
+
+    free = await client.post(TRANSLATE_URL, json=body_for(free_book), headers=free_headers)
+    premium = await client.post(TRANSLATE_URL, json=body_for(premium_book), headers=premium_headers)
+
+    assert (free.json()["translation"], premium.json()["translation"]) == ("дешёвый", "сильный")
+    assert (len(basic.calls), len(advanced.calls)) == (1, 1)

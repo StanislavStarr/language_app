@@ -6,15 +6,24 @@ from app.integrations.ai.provider import (
     SelectSenseRequest,
 )
 from app.integrations.ai.schemas.sense_selection import SenseSelectionOutput
+from app.integrations.ai.tiers import AIProviders
 from app.modules.lexicon.enums import TranslationSource
 from app.modules.lexicon.models import SenseSelection, Translation
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import create_lexeme, create_meaning
+from tests.factories import (
+    bearer,
+    create_lexeme,
+    create_meaning,
+    make_premium,
+    sign_in_new_user,
+    user_id_of,
+)
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.lexicon.conftest import InstallProviders
 from tests.modules.lexicon.lookup_helpers import (
+    LOOKUP_URL,
     ai_units_spent,
     choose_gloss_containing,
     fallback_output,
@@ -222,3 +231,27 @@ async def test_exhausted_limit_blocks_the_ai_fallback_for_unknown_words(
     assert body["lexeme"] is None
     assert body["ai_limited"] is True
     assert ai.calls == []
+
+
+async def test_each_plan_chooses_the_meaning_with_its_own_model(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    await bank_with_two_meanings(db_session)
+    basic = FakeAIProvider(sense=choose_gloss_containing("river"))
+    advanced = FakeAIProvider(sense=choose_gloss_containing("river"))
+    install_providers(ai=AIProviders(basic, advanced))
+    premium = bearer(await sign_in_new_user(client))
+    await make_premium(db_session, await user_id_of(client, premium))
+
+    free_response = await lookup(client, "bank", SENTENCE)
+    premium_response = await client.post(
+        LOOKUP_URL,
+        json={"source": "manual", "text": "bank", "context_sentence": f"Later, {SENTENCE}"},
+        headers=premium,
+    )
+
+    assert (free_response.status_code, premium_response.status_code) == (200, 200)
+    assert ([name for name, _ in basic.calls], [name for name, _ in advanced.calls]) == (
+        ["select_sense"],
+        ["select_sense"],
+    )

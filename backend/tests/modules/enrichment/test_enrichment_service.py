@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import bearer, sign_in_new_user
+from tests.fakes.ai_providers import same_ai_for_every_plan
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.enrichment.enrichment_setup import (
     CONTENT,
@@ -31,7 +32,9 @@ async def test_card_becomes_ready_with_translation_and_content(
     headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
     ai = fake_ai()
 
-    await build_enrichment_service(db_session, ai).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(ai)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     body = await card(client, headers, item_id)
     assert body["enrichment_status"] == "ready"
@@ -46,7 +49,9 @@ async def test_existing_translation_is_not_requested_again(
     headers, item_id = await saved_item(client, await new_meaning_id(db_session, "bank"))
     ai = fake_ai()
 
-    await build_enrichment_service(db_session, ai).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(ai)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     assert names(ai) == ["generate_meaning_content"]
     assert (await card(client, headers, item_id))["enrichment_status"] == "ready"
@@ -61,7 +66,9 @@ async def test_content_uses_the_learners_level_and_the_word_forms(
     _, item_id = await saved_item(client, await meaning_without_translation(db_session), headers)
     ai = fake_ai()
 
-    await build_enrichment_service(db_session, ai).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(ai)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     request = next(r for name, r in ai.calls if name == "generate_meaning_content")
     assert isinstance(request, GenerateMeaningContentRequest)
@@ -77,7 +84,9 @@ async def test_failed_definition_leaves_a_partial_card_and_a_rerun_completes_it(
     headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
     broken = fake_ai(content=invalid_content)
 
-    await build_enrichment_service(db_session, broken).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(broken)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     partial = await card(client, headers, item_id)
     assert partial["enrichment_status"] == "partial"
@@ -86,7 +95,9 @@ async def test_failed_definition_leaves_a_partial_card_and_a_rerun_completes_it(
     assert await db_session.scalar(select(func.count()).select_from(MeaningContent)) == 0
 
     healthy = fake_ai()
-    await build_enrichment_service(db_session, healthy).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(healthy)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     assert (await card(client, headers, item_id))["enrichment_status"] == "ready"
     assert names(healthy) == ["generate_meaning_content"]
@@ -97,7 +108,7 @@ async def test_running_a_finished_item_again_does_nothing(
 ) -> None:
     _, item_id = await saved_item(client, await meaning_without_translation(db_session))
     ai = fake_ai()
-    service = build_enrichment_service(db_session, ai)
+    service = build_enrichment_service(db_session, same_ai_for_every_plan(ai))
 
     await service.enrich_item(item_id, final_attempt=False)
     await service.enrich_item(item_id, final_attempt=False)
@@ -113,7 +124,7 @@ async def test_two_learners_of_one_meaning_cause_one_generation(
     first_headers, first_item = await saved_item(client, meaning_id)
     second_headers, second_item = await saved_item(client, meaning_id)
     ai = fake_ai()
-    service = build_enrichment_service(db_session, ai)
+    service = build_enrichment_service(db_session, same_ai_for_every_plan(ai))
 
     await service.enrich_item(first_item, final_attempt=False)
     await service.enrich_item(second_item, final_attempt=False)
@@ -131,7 +142,9 @@ async def test_without_ai_the_card_fails_when_nothing_is_prepared(
 ) -> None:
     headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
 
-    await build_enrichment_service(db_session, None).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(None)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     assert (await card(client, headers, item_id))["enrichment_status"] == "failed"
 
@@ -141,7 +154,9 @@ async def test_without_ai_prepared_parts_still_count(
 ) -> None:
     headers, item_id = await saved_item(client, await new_meaning_id(db_session, "bank"))
 
-    await build_enrichment_service(db_session, None).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(None)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     assert (await card(client, headers, item_id))["enrichment_status"] == "partial"
 
@@ -151,7 +166,7 @@ async def test_transient_outage_asks_for_a_retry_until_the_last_attempt(
 ) -> None:
     headers, item_id = await saved_item(client, await meaning_without_translation(db_session))
     down = FakeAIProvider(error=AIUnavailableError("down"))
-    service = build_enrichment_service(db_session, down)
+    service = build_enrichment_service(db_session, same_ai_for_every_plan(down))
 
     with pytest.raises(AIUnavailableError):
         await service.enrich_item(item_id, final_attempt=False)
@@ -169,7 +184,9 @@ async def test_item_removed_before_the_job_runs_is_ignored(
     await client.delete(f"/api/v1/vocabulary/{item_id}", headers=headers)
     ai = fake_ai()
 
-    await build_enrichment_service(db_session, ai).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(ai)).enrich_item(
+        item_id, final_attempt=False
+    )
 
     assert ai.calls == []
 
@@ -191,7 +208,9 @@ async def test_an_unfinished_content_row_is_completed_instead_of_duplicated(
     )
     await db_session.flush()
 
-    await build_enrichment_service(db_session, fake_ai()).enrich_item(item_id, final_attempt=False)
+    await build_enrichment_service(db_session, same_ai_for_every_plan(fake_ai())).enrich_item(
+        item_id, final_attempt=False
+    )
 
     stored = (await db_session.scalars(select(MeaningContent))).one()
     assert stored.status == MeaningContentStatus.READY

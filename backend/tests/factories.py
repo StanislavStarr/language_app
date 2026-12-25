@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from app.modules.events.recorder import EventRecorder
 from app.modules.languages.repository import LanguageRepository
@@ -11,10 +11,12 @@ from app.modules.lexicon.enums import (
     TranslationSource,
 )
 from app.modules.lexicon.models import Lexeme, LexemeForm, Meaning, PhrasalVerb, Translation
+from app.modules.users.enums import UserPlan
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 from app.modules.users.service import UserService
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.fakes.email import OUTBOX
@@ -149,3 +151,12 @@ async def create_meaning(
         )
     await session.flush()
     return meaning
+
+
+async def make_premium(session: AsyncSession, user_id: UUID) -> None:
+    await session.execute(update(User).where(User.id == user_id).values(plan=UserPlan.PREMIUM))
+    await session.flush()
+
+
+async def user_id_of(client: AsyncClient, headers: dict[str, str]) -> UUID:
+    return UUID((await client.get("/api/v1/users/me", headers=headers)).json()["id"])
