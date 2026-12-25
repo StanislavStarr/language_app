@@ -6,6 +6,7 @@ from app.modules.book_series.router import router as book_series_router
 from app.modules.books.router import cover_router as book_cover_router
 from app.modules.books.router import router as books_router
 from app.modules.collections.router import router as collections_router
+from app.modules.enrichment.router import router as enrichment_router
 from app.modules.events.router import router as events_router
 from app.modules.irregular_verbs.router import router as irregular_verbs_router
 from app.modules.languages.router import router as languages_router
@@ -21,6 +22,7 @@ api_router.include_router(users_router)
 api_router.include_router(languages_router)
 api_router.include_router(lexicon_router)
 api_router.include_router(vocabulary_router)
+api_router.include_router(enrichment_router)
 api_router.include_router(collections_router)
 api_router.include_router(books_router)
 api_router.include_router(book_cover_router)

@@ -5,8 +5,14 @@ class RecordingScheduler:
     def __init__(self) -> None:
         self.scheduled: list[UUID] = []
 
-    async def schedule(self, item_id: UUID) -> None:
+    async def schedule(self, item_id: UUID) -> bool:
         self.scheduled.append(item_id)
+        return True
+
+
+class FailingScheduler:
+    async def schedule(self, _item_id: UUID) -> bool:
+        return False
 
 
 class RecordingBookScheduler:

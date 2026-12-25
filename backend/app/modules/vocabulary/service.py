@@ -1,7 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,15 +40,10 @@ from app.modules.vocabulary.schemas import (
 from app.modules.vocabulary.study_candidate import StudyCandidate
 
 
-class EnrichmentScheduling(Protocol):
-    async def schedule(self, item_id: UUID) -> None: ...
-
-
 @dataclass(frozen=True, slots=True)
 class VocabularyCollaborators:
     collections: CollectionService
     catalog: MeaningCatalog
-    scheduler: EnrichmentScheduling
     books: BookSelecting
     events: EventRecorder
     text_rule: TextRule
@@ -66,7 +60,6 @@ class VocabularyService:
         self._repository = repository
         self._collections = collaborators.collections
         self._catalog = collaborators.catalog
-        self._scheduler = collaborators.scheduler
         self._books = collaborators.books
         self._events = collaborators.events
         self._text_rule = collaborators.text_rule
@@ -81,7 +74,6 @@ class VocabularyService:
             raise AlreadyInVocabularyError(item.id)
         await self._collections.join_collections(item.id, collection_ids)
         await self._session.commit()
-        await self._scheduler.schedule(item.id)
         await self._events.record(user.id, EventName.WORD_ADDED, {"source": item.source_type.value})
         return (await self._responses(user, [item]))[0]
 

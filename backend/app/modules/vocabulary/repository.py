@@ -73,6 +73,20 @@ class VocabularyRepository:
             )
         )
 
+    async def get_owned_for_update(self, item_id: UUID, user_id: UUID) -> UserVocabularyItem | None:
+        return await self._session.scalar(
+            select(UserVocabularyItem)
+            .where(UserVocabularyItem.id == item_id, UserVocabularyItem.user_id == user_id)
+            .with_for_update()
+        )
+
+    async def set_enrichment_status(self, item_id: UUID, status: EnrichmentStatus) -> None:
+        await self._session.execute(
+            update(UserVocabularyItem)
+            .where(UserVocabularyItem.id == item_id)
+            .values(enrichment_status=status, updated_at=func.now())
+        )
+
     async def page(
         self,
         user_id: UUID,

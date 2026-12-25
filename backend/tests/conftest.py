@@ -12,7 +12,7 @@ from app.modules.books.dependencies import get_book_scheduler
 from app.modules.email_codes.delivery import EmailCodeDelivery
 from app.modules.email_codes.dependencies import get_email_code_scheduler
 from app.modules.email_codes.repository import EmailCodeRepository
-from app.modules.vocabulary.dependencies import get_enrichment_scheduler
+from app.modules.enrichment.dependencies import get_enrichment_scheduler
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from procrastinate import App

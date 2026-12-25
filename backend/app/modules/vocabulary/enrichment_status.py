@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,10 +15,33 @@ class EnrichmentTarget:
     meaning_id: int
 
 
+@dataclass(frozen=True, slots=True)
+class RequestedItem:
+    item_id: UUID
+    meaning_id: int
+    status: EnrichmentStatus
+    updated_at: datetime
+
+
 class VocabularyEnrichment:
     def __init__(self, session: AsyncSession, repository: VocabularyRepository) -> None:
         self._session = session
         self._repository = repository
+
+    async def lock_owned(self, item_id: UUID, user_id: UUID) -> RequestedItem | None:
+        item = await self._repository.get_owned_for_update(item_id, user_id)
+        if item is None:
+            return None
+        return RequestedItem(item.id, item.meaning_id, item.enrichment_status, item.updated_at)
+
+    async def stage_ready(self, item_id: UUID, meaning_content_id: int) -> None:
+        item = await self._repository.get(item_id)
+        if item is not None:
+            item.enrichment_status = EnrichmentStatus.READY
+            item.meaning_content_id = meaning_content_id
+
+    async def stage_status(self, item_id: UUID, status: EnrichmentStatus) -> None:
+        await self._repository.set_enrichment_status(item_id, status)
 
     async def begin(self, item_id: UUID) -> EnrichmentTarget | None:
         item = await self._repository.get(item_id)
@@ -34,7 +58,8 @@ class VocabularyEnrichment:
         if item is None:
             return
         item.enrichment_status = status
-        item.meaning_content_id = meaning_content_id
+        if meaning_content_id is not None:
+            item.meaning_content_id = meaning_content_id
         await self._session.commit()
 
 
