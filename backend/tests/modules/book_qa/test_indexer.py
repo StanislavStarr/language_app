@@ -19,7 +19,7 @@ from tests.fakes.embeddings import FakeEmbeddingProvider, UnavailableEmbeddings
 from tests.fakes.nlp import FakeTextAnalyzer
 from tests.fakes.scheduler import RecordingBookScheduler
 from tests.modules.books.parsers.book_builders import build_epub, english_paragraphs
-from tests.modules.books.processing_setup import stored_book
+from tests.modules.books.processing_setup import FixedSubscription, stored_book
 
 CHAPTERS = [
     ("The Arrival", english_paragraphs(12)),
@@ -37,7 +37,9 @@ def processing(session: AsyncSession, embeddings: EmbeddingProvider | None) -> B
         session,
         BookProcessingRepository(session),
         FakeTextAnalyzer(),
-        ProcessingCollaborators(RecordingBookScheduler(), EventRecorder(session), indexer),
+        ProcessingCollaborators(
+            RecordingBookScheduler(), EventRecorder(session), indexer, FixedSubscription(True)
+        ),
     )
 
 

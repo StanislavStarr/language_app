@@ -31,8 +31,9 @@ class InlineIndexing:
     def __init__(self) -> None:
         self.book_ids: list[UUID] = []
 
-    async def schedule_index(self, book_id: UUID) -> None:
+    async def schedule_index(self, book_id: UUID) -> bool:
         self.book_ids.append(book_id)
+        return True
 
 
 class DemoBookSeeder:

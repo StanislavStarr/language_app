@@ -23,5 +23,12 @@ class RecordingBookScheduler:
     async def schedule_parse(self, book_id: UUID) -> None:
         self.parsed.append(book_id)
 
-    async def schedule_index(self, book_id: UUID) -> None:
+    async def schedule_index(self, book_id: UUID) -> bool:
         self.indexed.append(book_id)
+        return True
+
+
+class FailingIndexScheduler(RecordingBookScheduler):
+    async def schedule_index(self, book_id: UUID) -> bool:
+        self.indexed.append(book_id)
+        return False

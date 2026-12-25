@@ -8,10 +8,12 @@ from app.core.deferral import defer_logged
 from app.core.job_runtime import JobRuntime, current_runtime
 from app.core.jobs import is_final_attempt, jobs_app
 from app.modules.book_qa.indexer import build_book_indexer
+from app.modules.books.owner_subscriptions import OwnerSubscriptions
 from app.modules.books.processing import BookProcessing, ProcessingCollaborators
 from app.modules.books.processing_repository import BookProcessingRepository
 from app.modules.books.text_source import BookParagraphSource
 from app.modules.events.recorder import EventRecorder
+from app.modules.users.service import build_user_service
 
 BOOK_MAX_RETRIES = 3
 BOOK_RETRY = RetryStrategy(max_attempts=BOOK_MAX_RETRIES, exponential_wait=5)
@@ -20,8 +22,8 @@ logger = structlog.get_logger()
 
 
 class IndexDeferral:
-    async def schedule_index(self, book_id: UUID) -> None:
-        await defer_logged(
+    async def schedule_index(self, book_id: UUID) -> bool:
+        return await defer_logged(
             "book_index_not_scheduled",
             book_id,
             lambda: index_book_task.defer_async(book_id=str(book_id)),
@@ -37,6 +39,7 @@ def build_processing(runtime: JobRuntime, session: AsyncSession) -> BookProcessi
             IndexDeferral(),
             EventRecorder(session),
             build_book_indexer(session, BookParagraphSource(session), runtime.embeddings),
+            OwnerSubscriptions(build_user_service(session)),
         ),
     )
 

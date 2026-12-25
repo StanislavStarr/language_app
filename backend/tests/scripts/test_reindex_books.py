@@ -4,14 +4,16 @@ from scripts.reindex_books import reindex_books
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.factories import create_user
+from tests.factories import create_user, make_premium
 from tests.fakes.embeddings import FakeEmbeddingProvider, UnavailableEmbeddings
 from tests.modules.books.parsers.book_builders import build_epub, english_paragraphs
 from tests.modules.books.processing_setup import processing_for, stored_book
 
 
-async def ready_book(session: AsyncSession) -> None:
+async def ready_book(session: AsyncSession, *, subscribed: bool = True) -> None:
     owner = (await create_user(session)).id
+    if subscribed:
+        await make_premium(session, owner)
     book_id = await stored_book(
         session, build_epub([("One", english_paragraphs(6))]), BookFormat.EPUB, owner
     )
@@ -47,3 +49,12 @@ async def test_a_failing_provider_is_reported_without_losing_other_data(
     result = await reindex_books(db_session, UnavailableEmbeddings())
 
     assert (result.indexed, len(result.failed)) == ([], 1)
+
+
+async def test_books_of_free_readers_are_not_indexed(db_session: AsyncSession) -> None:
+    await ready_book(db_session, subscribed=False)
+
+    result = await reindex_books(db_session, FakeEmbeddingProvider())
+
+    assert (result.indexed, result.failed) == ([], [])
+    assert await chunk_count(db_session) == 0

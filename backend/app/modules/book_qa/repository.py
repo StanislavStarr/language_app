@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import TypedDict
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select
+from sqlalchemy import ColumnElement, and_, delete, exists, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.book_qa.constants import INSERT_BATCH_SIZE
@@ -36,6 +36,11 @@ class ChunkRepository:
                 select(func.count()).select_from(BookChunk).where(BookChunk.book_id == book_id)
             )
             or 0
+        )
+
+    async def exists(self, book_id: UUID) -> bool:
+        return bool(
+            await self._session.scalar(select(exists().where(BookChunk.book_id == book_id)))
         )
 
     async def vector_ids(

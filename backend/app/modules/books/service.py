@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.books.book_file import BookFile, inspect_book_file, title_from_filename
 from app.modules.books.constants import MAX_BOOKS_PER_USER
+from app.modules.books.enums import BookStatus
 from app.modules.books.exceptions import (
     BookCoverNotFoundError,
     BookLimitReachedError,
@@ -21,6 +22,7 @@ from app.modules.books.repository import BookRepository
 from app.modules.books.schemas import BookResponse
 from app.modules.events.enums import EventName
 from app.modules.events.recorder import EventRecorder
+from app.modules.usage.ai_choice import is_premium
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.exceptions import UsageLimitExceededError
 from app.modules.usage.service import UsageService
@@ -30,8 +32,22 @@ DEMO_BOOKS_ALLOWANCE = 10
 LIST_LIMIT = MAX_BOOKS_PER_USER + DEMO_BOOKS_ALLOWANCE
 
 
-class ParseScheduling(Protocol):
+class BookScheduling(Protocol):
     async def schedule_parse(self, book_id: UUID) -> None: ...
+
+    async def schedule_index(self, book_id: UUID) -> bool: ...
+
+
+class ChunkPresence(Protocol):
+    async def has_chunks(self, book_id: UUID) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class BookCollaborators:
+    usage: UsageService
+    scheduler: BookScheduling
+    events: EventRecorder
+    chunks: ChunkPresence
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,15 +87,14 @@ class BookService:
         self,
         session: AsyncSession,
         repository: BookRepository,
-        usage: UsageService,
-        scheduler: ParseScheduling,
-        events: EventRecorder,
+        collaborators: BookCollaborators,
     ) -> None:
         self._session = session
         self._repository = repository
-        self._usage = usage
-        self._scheduler = scheduler
-        self._events = events
+        self._usage = collaborators.usage
+        self._scheduler = collaborators.scheduler
+        self._events = collaborators.events
+        self._chunks = collaborators.chunks
 
     async def upload_book(self, user: User, file: BookFile) -> UploadResult:
         user_id = user.id
@@ -122,9 +137,36 @@ class BookService:
         states = await self._repository.reading_states(user_id, [book.id for book in books])
         return [to_response(book, *_reading_state(states, book)) for book in books]
 
-    async def get_book(self, user_id: UUID, book_id: UUID) -> BookResponse:
-        book = await self._require_visible(user_id, book_id)
-        return await self._with_progress(user_id, book)
+    async def get_book(self, user: User, book_id: UUID) -> BookResponse:
+        book = await self._require_visible(user.id, book_id)
+        await self._index_for_subscriber(user, book)
+        return await self._with_progress(user.id, book)
+
+    async def _index_for_subscriber(self, user: User, book: Book) -> None:
+        if not is_premium(user.plan) or book.status != BookStatus.READY:
+            return
+        if book.owner_user_id != user.id or book.paragraph_count == 0:
+            return
+        if await self._chunks.has_chunks(book.id):
+            return
+        locked = await self._repository.get_owned_for_update(book.id, user.id)
+        if (
+            locked is None
+            or locked.status != BookStatus.READY
+            or await self._chunks.has_chunks(book.id)
+        ):
+            await self._session.rollback()
+            return
+        locked.status = BookStatus.INDEXING
+        await self._session.commit()
+        if not await self._scheduler.schedule_index(book.id):
+            await self._back_to_ready(book.id, user.id)
+
+    async def _back_to_ready(self, book_id: UUID, user_id: UUID) -> None:
+        locked = await self._repository.get_owned_for_update(book_id, user_id)
+        if locked is not None and locked.status == BookStatus.INDEXING:
+            locked.status = BookStatus.READY
+        await self._session.commit()
 
     async def get_cover(self, user_id: UUID, book_id: UUID) -> bytes:
         book = await self._require_visible(user_id, book_id)

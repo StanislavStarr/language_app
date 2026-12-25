@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 
 import pytest
+from app.modules.book_qa.models import BookChunk
 from app.modules.books.enums import BookErrorCode, BookFormat, BookStatus
 from app.modules.books.models import Book, BookChapter, BookParagraph, BookUpload
 from app.modules.books.parsers.model import ParsedBook
@@ -286,3 +287,52 @@ async def test_a_book_without_chapters_stores_nothing(db_session: AsyncSession) 
     await BookProcessingRepository(db_session).replace_content(book_id, ParsedBook(None, None, ()))
 
     assert await count(db_session, BookChapter) == 0
+
+
+async def test_a_book_of_a_free_reader_becomes_ready_without_indexing(
+    db_session: AsyncSession,
+) -> None:
+    book_id = await stored_book(
+        db_session, build_epub(CHAPTERS), BookFormat.EPUB, await owner_id(db_session)
+    )
+    service, scheduler = processing_for(db_session, owner_subscribed=False)
+
+    await service.parse(book_id)
+
+    book = await db_session.get_one(Book, book_id, populate_existing=True)
+    assert book.status == BookStatus.READY
+    assert scheduler.indexed == []
+
+
+async def test_a_book_of_a_subscriber_is_handed_over_to_indexing(
+    db_session: AsyncSession,
+) -> None:
+    book_id = await stored_book(
+        db_session, build_epub(CHAPTERS), BookFormat.EPUB, await owner_id(db_session)
+    )
+    service, scheduler = processing_for(db_session, owner_subscribed=True)
+
+    await service.parse(book_id)
+
+    book = await db_session.get_one(Book, book_id, populate_existing=True)
+    assert book.status == BookStatus.INDEXING
+    assert scheduler.indexed == [book_id]
+
+
+async def test_a_free_book_left_in_indexing_by_a_crash_is_finished_without_indexing(
+    db_session: AsyncSession,
+) -> None:
+    book_id = await stored_book(
+        db_session, build_epub(CHAPTERS), BookFormat.EPUB, await owner_id(db_session)
+    )
+    service, scheduler = processing_for(db_session, owner_subscribed=True)
+    await service.parse(book_id)
+    scheduler.indexed.clear()
+    free_service, free_scheduler = processing_for(db_session, owner_subscribed=False)
+
+    await free_service.parse(book_id)
+
+    book = await db_session.get_one(Book, book_id, populate_existing=True)
+    assert book.status == BookStatus.READY
+    assert free_scheduler.indexed == []
+    assert await count(db_session, BookChunk) == 0

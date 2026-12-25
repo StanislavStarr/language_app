@@ -26,14 +26,26 @@ async def stored_book(
     return book.id
 
 
+class FixedSubscription:
+    def __init__(self, subscribed: bool) -> None:
+        self._subscribed = subscribed
+
+    async def has_subscription(self, _user_id: UUID) -> bool:
+        return self._subscribed
+
+
 def processing_for(
-    session: AsyncSession, scheduler: IndexScheduling | None = None
+    session: AsyncSession,
+    scheduler: IndexScheduling | None = None,
+    *,
+    owner_subscribed: bool = True,
 ) -> tuple[BookProcessing, RecordingBookScheduler]:
     recorder = RecordingBookScheduler()
+    owners = FixedSubscription(owner_subscribed)
     service = BookProcessing(
         session,
         BookProcessingRepository(session),
         FakeTextAnalyzer(),
-        ProcessingCollaborators(scheduler or recorder, EventRecorder(session)),
+        ProcessingCollaborators(scheduler or recorder, EventRecorder(session), owners=owners),
     )
     return service, recorder

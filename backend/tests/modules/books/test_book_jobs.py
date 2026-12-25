@@ -11,7 +11,7 @@ from httpx import AsyncClient
 from procrastinate import App
 from procrastinate.testing import InMemoryConnector
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import create_user
+from tests.factories import create_user, make_premium
 from tests.fakes.embeddings import UnavailableEmbeddings
 from tests.fakes.job_runtime import runtime_over
 from tests.fakes.scheduler import RecordingBookScheduler
@@ -47,6 +47,7 @@ async def test_the_worker_parses_the_book_and_then_marks_it_ready(
     db_session: AsyncSession, in_memory_jobs: App
 ) -> None:
     owner = (await create_user(db_session)).id
+    await make_premium(db_session, owner)
     book_id = await stored_book(db_session, build_epub(CHAPTERS), BookFormat.EPUB, owner)
 
     with installed_runtime(runtime_over(db_session)):
@@ -118,6 +119,7 @@ async def test_a_failing_embedding_provider_fails_the_book_after_the_last_attemp
     db_session: AsyncSession, in_memory_jobs: App
 ) -> None:
     owner = (await create_user(db_session)).id
+    await make_premium(db_session, owner)
     book_id = await stored_book(db_session, build_epub(CHAPTERS), BookFormat.EPUB, owner)
     connector = in_memory_jobs.connector
     assert isinstance(connector, InMemoryConnector)
@@ -138,3 +140,22 @@ async def test_a_failing_embedding_provider_fails_the_book_after_the_last_attemp
     book = await db_session.get_one(Book, book_id, populate_existing=True)
     assert status_between_attempts == BookStatus.INDEXING
     assert (book.status, book.error_code) == (BookStatus.FAILED, BookErrorCode.PROCESSING_FAILED)
+
+
+async def test_the_worker_does_not_index_the_book_of_a_free_reader(
+    db_session: AsyncSession, in_memory_jobs: App
+) -> None:
+    owner = (await create_user(db_session)).id
+    book_id = await stored_book(db_session, build_epub(CHAPTERS), BookFormat.EPUB, owner)
+    runtime = runtime_over(db_session, embeddings=UnavailableEmbeddings())
+
+    with installed_runtime(runtime):
+        async with in_memory_jobs.open_async():
+            await BookScheduler().schedule_parse(book_id)
+            await in_memory_jobs.run_worker_async(wait=False)
+
+    connector = in_memory_jobs.connector
+    assert isinstance(connector, InMemoryConnector)
+    assert [job["task_name"] for job in connector.jobs.values()] == ["parse_book"]
+    book = await db_session.get_one(Book, book_id, populate_existing=True)
+    assert book.status == BookStatus.READY

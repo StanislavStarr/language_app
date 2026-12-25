@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import create_user
 from tests.fakes.scheduler import RecordingBookScheduler
 from tests.modules.books.parsers.book_builders import build_epub, english_paragraphs
-from tests.modules.books.processing_setup import stored_book
+from tests.modules.books.processing_setup import FixedSubscription, stored_book
 
 CHAPTERS = 40
 PARAGRAPHS_PER_CHAPTER = 100
@@ -35,7 +35,9 @@ async def test_a_book_of_about_one_hundred_thousand_words_is_processed_in_under_
         db_session,
         BookProcessingRepository(db_session),
         analyzer,
-        ProcessingCollaborators(RecordingBookScheduler(), EventRecorder(db_session)),
+        ProcessingCollaborators(
+            RecordingBookScheduler(), EventRecorder(db_session), owners=FixedSubscription(True)
+        ),
     )
 
     started = time.monotonic()

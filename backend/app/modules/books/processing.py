@@ -24,7 +24,11 @@ logger = structlog.get_logger()
 
 
 class IndexScheduling(Protocol):
-    async def schedule_index(self, book_id: UUID) -> None: ...
+    async def schedule_index(self, book_id: UUID) -> bool: ...
+
+
+class OwnerSubscriptions(Protocol):
+    async def has_subscription(self, user_id: UUID) -> bool: ...
 
 
 class BookIndexing(Protocol):
@@ -46,6 +50,7 @@ class ProcessingCollaborators:
     scheduler: IndexScheduling
     events: EventRecorder
     indexer: BookIndexing | None = None
+    owners: OwnerSubscriptions | None = None
 
 
 class BookProcessing:
@@ -61,6 +66,7 @@ class BookProcessing:
         self._analyzer = analyzer
         self._scheduler = collaborators.scheduler
         self._indexer = collaborators.indexer
+        self._owners = collaborators.owners
         self._events = collaborators.events
 
     async def parse(self, book_id: UUID) -> None:
@@ -74,17 +80,34 @@ class BookProcessing:
             await self._fail(book_id, error.code)
             return
         if await self._store(book_id, parsed):
-            await self._scheduler.schedule_index(book_id)
+            await self._after_parse(book_id)
 
     async def index(self, book_id: UUID) -> None:
         rows = await self._prepare_chunks(book_id)
         if rows is None:
             return
+        await self._finish(book_id, rows)
+
+    async def _after_parse(self, book_id: UUID) -> None:
+        if await self._is_indexed_for_owner(book_id):
+            await self._scheduler.schedule_index(book_id)
+        else:
+            await self._finish(book_id, None)
+
+    async def _is_indexed_for_owner(self, book_id: UUID) -> bool:
+        book = await self._repository.get(book_id)
+        if book is None or book.owner_user_id is None:
+            return True
+        if self._owners is None:
+            return False
+        return await self._owners.has_subscription(book.owner_user_id)
+
+    async def _finish(self, book_id: UUID, rows: Sequence[ChunkRow] | None) -> None:
         book = await self._repository.get_locked(book_id)
         if book is None or book.status != BookStatus.INDEXING:
             await self._session.rollback()
             return
-        if self._indexer is not None:
+        if rows is not None and self._indexer is not None:
             await self._indexer.store(book_id, rows)
         book.status = BookStatus.READY
         await self._session.commit()
@@ -126,7 +149,7 @@ class BookProcessing:
             return None
         if book.status == BookStatus.INDEXING:
             await self._session.rollback()
-            await self._scheduler.schedule_index(book_id)
+            await self._after_parse(book_id)
             return None
         book.status = BookStatus.PARSING
         book.error_code = None

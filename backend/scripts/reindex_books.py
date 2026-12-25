@@ -11,7 +11,9 @@ from app.modules.book_qa.indexer import build_book_indexer
 from app.modules.books.enums import BookStatus
 from app.modules.books.models import Book
 from app.modules.books.text_source import BookParagraphSource
-from sqlalchemy import select
+from app.modules.users.enums import UserPlan
+from app.modules.users.models import User
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,7 +30,13 @@ async def reindex_books(session: AsyncSession, embeddings: EmbeddingProvider) ->
     if indexer is None:
         return result
     books = await session.execute(
-        select(Book.id, Book.title).where(Book.status == BookStatus.READY).order_by(Book.created_at)
+        select(Book.id, Book.title)
+        .outerjoin(User, User.id == Book.owner_user_id)
+        .where(
+            Book.status == BookStatus.READY,
+            or_(Book.owner_user_id.is_(None), User.plan == UserPlan.PREMIUM),
+        )
+        .order_by(Book.created_at)
     )
     for book_id, title in books.all():
         try:

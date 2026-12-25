@@ -53,7 +53,7 @@ async def upload_book(
 
 @router.get("/{book_id}", responses={404: {"model": ErrorResponse}})
 async def get_book(book_id: UUID, user: RateLimitedUser, service: BookServiceDep) -> BookResponse:
-    return await service.get_book(user.id, book_id)
+    return await service.get_book(user, book_id)
 
 
 @router.delete(

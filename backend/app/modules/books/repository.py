@@ -47,6 +47,14 @@ class BookRepository:
             )
         )
 
+    async def get_owned_for_update(self, book_id: UUID, owner_user_id: UUID) -> Book | None:
+        return await self._session.scalar(
+            select(Book)
+            .where(Book.id == book_id, Book.owner_user_id == owner_user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
     async def list_visible_by_ids(self, user_id: UUID, book_ids: Sequence[UUID]) -> list[Book]:
         if not book_ids:
             return []
