@@ -310,12 +310,13 @@ kaikki.org raw Wiktextract JSONL (.gz) ──► scripts/import_lexicon.py
 AI-шаги 7–9 одного запроса учитываются одной единицей суточного лимита `ai_lookup`, которая
 списывается при первом AI-шаге (списание коммитится отдельно, ADR-013). При исчерпании лимита lookup
 работает без AI: только словарные значения, без рекомендации, в ответе `ai_limited: true`.
+План `free` (ADR-029) использует из этих шагов только выбор значения (шаг 8, 15 единиц в день на базовой модели): значения от AI для слова вне словаря (шаг 7) и перевод значений без перевода (шаг 9) выполняются только для `premium`, у `free` они молча пропускаются, `ai_limited` остаётся `false`, единица не списывается.
 Ошибки AI не ломают lookup (деградация без AI; невалидный ответ повторяется один раз). Слово,
 не найденное нигде, возвращается как `lexeme: null` с пустым списком значений (HTTP 200).
 `user_meaning_ids` пуст до T2.8.
 
 Дополнительные эндпоинты: `GET /lexemes/{id}/meanings?offset=&limit=` (страница значений, `has_more`)
-и `POST /lexemes/{id}/ai-meanings {context_sentence?}` — ещё значения от AI (одна единица `ai_lookup`;
+и `POST /lexemes/{id}/ai-meanings {context_sentence?}` — ещё значения от AI (только `premium`, у `free` 403 `plan_required`; одна единица `ai_lookup`;
 429 при исчерпании лимита, 503 `ai_temporarily_unavailable`, 404 `lexeme_not_found`). Конкурентные
 вызовы сериализуются `pg_advisory_xact_lock(lexeme_id)`.
 
@@ -511,7 +512,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   (прочие HTTP-ошибки фреймворка), `internal_error` (500), `database_unavailable` (503).
   Auth: `invalid_credentials`, `invalid_refresh_token`, `token_missing`, `token_invalid`, `token_expired` (все 401), `email_not_verified` (403), `invalid_code` (400), `email_taken` (409), `weak_password` (422, `details.unmet`: список невыполненных условий `min_length`, `max_length`, `allowed_characters`, `uppercase`, `lowercase`, `digit`, `special`, `different_from_email`), `too_many_attempts` (429, `details.retry_after_seconds`, заголовок `Retry-After`).
   Справочники: `language_not_found` (404). Лексикон: `lexeme_not_found`, `meaning_not_found` (404),
-  `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
+  `plan_required` (403, `POST /lexemes/{id}/ai-meanings` у `free`), `ai_temporarily_unavailable` (503). Словарь: `vocabulary_item_not_found` (404),
   `already_in_vocabulary` (409, `details.vocabulary_item_id`), `invalid_cursor` (422).
   Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409).
   Занятия: `study_session_not_found` (404), `study_session_not_active` (409), `not_enough_words`,

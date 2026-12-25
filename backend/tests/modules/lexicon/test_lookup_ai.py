@@ -174,7 +174,7 @@ async def test_ai_outage_still_returns_the_dictionary_meanings(
     await bank_with_two_meanings(db_session, translated=False)
     install_providers(ai=FakeAIProvider(error=AIUnavailableError("down")))
 
-    body = (await lookup(client, "bank", SENTENCE)).json()
+    body = (await lookup(client, "bank", SENTENCE, premium_in=db_session)).json()
 
     assert [m["translations"] for m in body["meanings"]] == [[], []]
     assert body["recommended"] is None
@@ -187,8 +187,8 @@ async def test_missing_translations_are_filled_in_and_stored_once(
     ai = FakeAIProvider(translations=translations_for)
     install_providers(ai=ai)
 
-    first = (await lookup(client, "bank")).json()
-    second = (await lookup(client, "bank")).json()
+    first = (await lookup(client, "bank", premium_in=db_session)).json()
+    second = (await lookup(client, "bank", premium_in=db_session)).json()
 
     assert [m["translations"] for m in first["meanings"]] == [["ссуда"], ["ссуда"]]
     assert [m["translations"] for m in second["meanings"]] == [["ссуда"], ["ссуда"]]
@@ -219,6 +219,7 @@ async def test_exhausted_limit_returns_dictionary_data_and_flags_it(
 
 async def test_exhausted_limit_blocks_the_ai_fallback_for_unknown_words(
     client: AsyncClient,
+    db_session: AsyncSession,
     install_providers: InstallProviders,
     exhaust_ai_lookups: Callable[[], None],
 ) -> None:
@@ -226,7 +227,7 @@ async def test_exhausted_limit_blocks_the_ai_fallback_for_unknown_words(
     install_providers(ai=ai)
     exhaust_ai_lookups()
 
-    body = (await lookup(client, "blorp")).json()
+    body = (await lookup(client, "blorp", premium_in=db_session)).json()
 
     assert body["lexeme"] is None
     assert body["ai_limited"] is True
@@ -255,3 +256,32 @@ async def test_each_plan_chooses_the_meaning_with_its_own_model(
         ["select_sense"],
         ["select_sense"],
     )
+
+
+async def test_a_free_user_gets_no_ai_meanings_for_a_word_outside_the_dictionary(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    ai = FakeAIProvider(fallback=fallback_output("Some thing."))
+    install_providers(ai=ai)
+
+    body = (await lookup(client, "blorp")).json()
+
+    assert body["lexeme"] is None
+    assert body["ai_limited"] is False
+    assert ai.calls == []
+    assert await ai_units_spent(db_session) == 0
+
+
+async def test_a_free_user_keeps_the_recommendation_but_gets_no_ai_translations(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    await bank_with_two_meanings(db_session, translated=False)
+    ai = FakeAIProvider(sense=choose_gloss_containing("river"), translations=translations_for)
+    install_providers(ai=ai)
+
+    body = (await lookup(client, "bank", SENTENCE)).json()
+
+    assert [name for name, _ in ai.calls] == ["select_sense"]
+    assert body["recommended"] is not None
+    assert [m["translations"] for m in body["meanings"]] == [[], []]
+    assert await ai_units_spent(db_session) == 1

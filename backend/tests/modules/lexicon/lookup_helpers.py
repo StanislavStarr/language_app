@@ -8,13 +8,22 @@ from app.modules.usage.models import DailyUsage
 from httpx import AsyncClient, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.factories import bearer, sign_in_new_user
+from tests.factories import bearer, sign_in_new_premium_user, sign_in_new_user
 
 LOOKUP_URL = "/api/v1/lexemes/lookup"
 
 
-async def lookup(client: AsyncClient, text: str, context: str | None = None) -> Response:
-    token = await sign_in_new_user(client)
+async def lookup(
+    client: AsyncClient,
+    text: str,
+    context: str | None = None,
+    premium_in: AsyncSession | None = None,
+) -> Response:
+    token = (
+        await sign_in_new_premium_user(client, premium_in)
+        if premium_in is not None
+        else await sign_in_new_user(client)
+    )
     body: dict[str, object] = {"source": "manual", "text": text}
     if context is not None:
         body["context_sentence"] = context

@@ -12,7 +12,7 @@ from app.modules.lexicon.part_of_speech import to_part_of_speech
 from app.modules.lexicon.repository import LexemeRepository, NewMeaning
 from app.modules.lexicon.schemas import AiMeaningsRequest, MeaningResponse, MeaningsPage
 from app.modules.lexicon.service import MAX_LEXEME_MEANINGS, LexiconProviders
-from app.modules.usage.ai_choice import provider_for_plan
+from app.modules.usage.ai_choice import provider_for_plan, require_premium
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
 from app.modules.users.models import User
@@ -36,6 +36,7 @@ class AiMeaningsService:
     async def generate_ai_meanings(
         self, user: User, lexeme_id: int, request: AiMeaningsRequest
     ) -> MeaningsPage:
+        require_premium(user.plan, UsageKind.AI_LOOKUP)
         lexeme = await require_lexeme(self._repository, lexeme_id)
         provider = provider_for_plan(self._providers.ai, user.plan)
         if provider is None:

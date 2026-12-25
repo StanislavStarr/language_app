@@ -11,9 +11,8 @@ from tests.factories import (
     bearer,
     create_lexeme,
     create_meaning,
-    make_premium,
+    sign_in_new_premium_user,
     sign_in_new_user,
-    user_id_of,
 )
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.lexicon.conftest import InstallProviders
@@ -39,7 +38,7 @@ async def test_extra_meanings_are_added_translated_and_returned(
         translations=translations_for,
     )
     install_providers(ai=ai)
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     response = await client.post(
         url(lexeme_id), json={"context_sentence": "A bank of snow."}, headers=bearer(token)
@@ -64,7 +63,7 @@ async def test_ai_that_finds_nothing_new_returns_an_empty_page(
 ) -> None:
     lexeme_id = await bank(db_session)
     install_providers(ai=FakeAIProvider(fallback=fallback_output(found=False)))
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     response = await client.post(url(lexeme_id), json={}, headers=bearer(token))
 
@@ -72,10 +71,10 @@ async def test_ai_that_finds_nothing_new_returns_an_empty_page(
 
 
 async def test_unknown_lexeme_is_not_found(
-    client: AsyncClient, install_providers: InstallProviders
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
     install_providers(ai=FakeAIProvider())
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     response = await client.post(url(999_999), json={}, headers=bearer(token))
 
@@ -93,7 +92,7 @@ async def test_exhausted_limit_is_reported_explicitly(
     ai = FakeAIProvider()
     install_providers(ai=ai)
     exhaust_ai_lookups()
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     response = await client.post(url(lexeme_id), json={}, headers=bearer(token))
 
@@ -107,7 +106,7 @@ async def test_ai_outage_is_reported_as_temporarily_unavailable(
 ) -> None:
     lexeme_id = await bank(db_session)
     install_providers(ai=FakeAIProvider(error=AIUnavailableError("down")))
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     response = await client.post(url(lexeme_id), json={}, headers=bearer(token))
 
@@ -119,7 +118,7 @@ async def test_missing_ai_configuration_is_reported_without_spending_the_limit(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     lexeme_id = await bank(db_session)
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     response = await client.post(url(lexeme_id), json={}, headers=bearer(token))
 
@@ -136,7 +135,7 @@ async def test_repeating_the_call_does_not_duplicate_meanings(
             fallback=fallback_output("A heap of earth."), translations=translations_for
         )
     )
-    token = await sign_in_new_user(client)
+    token = await sign_in_new_premium_user(client, db_session)
 
     first = await client.post(url(lexeme_id), json={}, headers=bearer(token))
     second = await client.post(url(lexeme_id), json={}, headers=bearer(token))
@@ -157,8 +156,7 @@ async def test_the_extra_meanings_come_from_the_advanced_model(
         fallback=fallback_output("A heap of earth."), translations=translations_for
     )
     install_providers(ai=AIProviders(basic, advanced))
-    headers = bearer(await sign_in_new_user(client))
-    await make_premium(db_session, await user_id_of(client, headers))
+    headers = bearer(await sign_in_new_premium_user(client, db_session))
 
     response = await client.post(
         url(lexeme_id), json={"context_sentence": "A bank."}, headers=headers
@@ -167,3 +165,31 @@ async def test_the_extra_meanings_come_from_the_advanced_model(
     assert response.status_code == 200
     assert basic.calls == []
     assert "generate_fallback_meanings" in [name for name, _ in advanced.calls]
+
+
+async def test_a_free_user_is_asked_for_a_subscription_and_nothing_is_spent(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    lexeme_id = await bank(db_session)
+    ai = FakeAIProvider(fallback=fallback_output("A heap of earth."))
+    install_providers(ai=ai)
+    token = await sign_in_new_user(client)
+
+    response = await client.post(url(lexeme_id), json={}, headers=bearer(token))
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "plan_required"
+    assert ai.calls == []
+    assert await ai_units_spent(db_session) == 0
+
+
+async def test_the_subscription_is_checked_before_the_word_is_looked_up(
+    client: AsyncClient, install_providers: InstallProviders
+) -> None:
+    install_providers(ai=FakeAIProvider())
+    token = await sign_in_new_user(client)
+
+    response = await client.post(url(999_999), json={}, headers=bearer(token))
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "plan_required"

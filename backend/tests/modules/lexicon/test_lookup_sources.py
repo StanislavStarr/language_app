@@ -94,7 +94,7 @@ async def test_unknown_word_is_created_from_ai_fallback_and_translated(
     )
     install_providers(ai=ai)
 
-    body = (await lookup(client, "Blorp")).json()
+    body = (await lookup(client, "Blorp", premium_in=db_session)).json()
 
     lexeme = (await db_session.scalars(select(Lexeme))).one()
     assert lexeme.source == LexiconSource.AI
@@ -116,7 +116,7 @@ async def test_unknown_phrase_goes_to_ai_instead_of_suggesting_one_of_its_words(
     )
     install_providers(ai=ai)
 
-    body = (await lookup(client, "look closely")).json()
+    body = (await lookup(client, "look closely", premium_in=db_session)).json()
 
     assert body["lexeme"]["lemma"] == "look closely"
     assert body["typo_suggestion"] is None
@@ -124,11 +124,11 @@ async def test_unknown_phrase_goes_to_ai_instead_of_suggesting_one_of_its_words(
 
 
 async def test_ai_that_does_not_know_the_word_returns_an_empty_answer(
-    client: AsyncClient, install_providers: InstallProviders
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
     install_providers(ai=FakeAIProvider(fallback=fallback_output(found=False)))
 
-    body = (await lookup(client, "qzxwvbnm")).json()
+    body = (await lookup(client, "qzxwvbnm", premium_in=db_session)).json()
 
     assert body["lexeme"] is None
     assert body["meanings"] == []
@@ -143,7 +143,7 @@ async def test_typo_gets_a_suggestion_when_ai_does_not_know_the_word(
     ai = FakeAIProvider(fallback=fallback_output(found=False))
     install_providers(ai=ai)
 
-    body = (await lookup(client, "beautifull")).json()
+    body = (await lookup(client, "beautifull", premium_in=db_session)).json()
 
     assert body["lexeme"] is None
     assert body["typo_suggestion"] == "beautiful"
@@ -160,8 +160,8 @@ async def test_word_missing_from_dictionaries_is_explained_by_ai_and_keeps_the_t
     )
     install_providers(ai=ai)
 
-    first = (await lookup(client, "bedclothes")).json()
-    second = (await lookup(client, "bedclothes")).json()
+    first = (await lookup(client, "bedclothes", premium_in=db_session)).json()
+    second = (await lookup(client, "bedclothes", premium_in=db_session)).json()
 
     assert first["lexeme"]["lemma"] == second["lexeme"]["lemma"] == "bedclothes"
     assert first["typo_suggestion"] == second["typo_suggestion"] == "clothes"
@@ -182,11 +182,11 @@ async def test_exact_word_wins_over_a_similar_one(
 
 
 async def test_ai_failure_degrades_to_an_empty_answer(
-    client: AsyncClient, install_providers: InstallProviders
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
     install_providers(ai=FakeAIProvider(error=AIUnavailableError("down")))
 
-    response = await lookup(client, "blorp")
+    response = await lookup(client, "blorp", premium_in=db_session)
 
     assert response.status_code == 200
     assert response.json()["lexeme"] is None
@@ -194,11 +194,11 @@ async def test_ai_failure_degrades_to_an_empty_answer(
 
 
 async def test_ai_provider_error_degrades_too(
-    client: AsyncClient, install_providers: InstallProviders
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
     install_providers(ai=FakeAIProvider(error=AIProviderError("bad key")))
 
-    assert (await lookup(client, "blorp")).json()["lexeme"] is None
+    assert (await lookup(client, "blorp", premium_in=db_session)).json()["lexeme"] is None
 
 
 MISSPELLINGS = [
@@ -212,14 +212,12 @@ MISSPELLINGS = [
 async def test_a_misspelt_word_gets_the_common_word_that_sounds_alike(
     client: AsyncClient,
     db_session: AsyncSession,
-    install_providers: InstallProviders,
     scenario: tuple[str, str, list[tuple[str, int]]],
 ) -> None:
     typo, expected, known = scenario
     for text, rank in known:
         lexeme = await create_lexeme(db_session, text, frequency_rank=rank)
         await create_meaning(db_session, lexeme, f"About {text}.", 1)
-    install_providers(ai=FakeAIProvider(fallback=fallback_output(found=False)))
 
     body = (await lookup(client, typo)).json()
 
@@ -228,12 +226,11 @@ async def test_a_misspelt_word_gets_the_common_word_that_sounds_alike(
 
 
 async def test_a_short_word_may_differ_by_one_letter_only(
-    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+    client: AsyncClient, db_session: AsyncSession
 ) -> None:
     for text in ("bark", "bake"):
         lexeme = await create_lexeme(db_session, text)
         await create_meaning(db_session, lexeme, f"About {text}.", 1)
-    install_providers(ai=FakeAIProvider(fallback=fallback_output(found=False)))
 
     near = (await lookup(client, "bart")).json()
     far = (await lookup(client, "bxqt")).json()

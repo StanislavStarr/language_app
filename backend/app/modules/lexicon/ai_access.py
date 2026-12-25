@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from app.integrations.ai.provider import AIProvider
+from app.modules.usage.ai_choice import is_premium
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.exceptions import PlanRequiredError, UsageLimitExceededError
 from app.modules.usage.service import UsageService
@@ -29,3 +30,8 @@ class AiAccess:
                 self._granted = False
                 self.limit_exceeded = True
         return self._provider if self._granted else None
+
+    async def premium_provider(self) -> AIProvider | None:
+        if not is_premium(self._plan):
+            return None
+        return await self.provider()

@@ -160,3 +160,9 @@ async def make_premium(session: AsyncSession, user_id: UUID) -> None:
 
 async def user_id_of(client: AsyncClient, headers: dict[str, str]) -> UUID:
     return UUID((await client.get("/api/v1/users/me", headers=headers)).json()["id"])
+
+
+async def sign_in_new_premium_user(client: AsyncClient, session: AsyncSession) -> str:
+    token = await sign_in_new_user(client)
+    await make_premium(session, await user_id_of(client, bearer(token)))
+    return token
