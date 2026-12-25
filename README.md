@@ -1,4 +1,6 @@
-# English Reader & Vocabulary
+# Riletta
+
+> Прежнее рабочее название — English Reader & Vocabulary ([ADR-034](docs/DECISIONS.md)).
 
 Мобильное приложение (Expo / React Native + FastAPI) для изучения английской лексики по своим книгам:
 читаешь EPUB/FB2/TXT, нажимаешь на слово или выделяешь фразу — видишь значение **в контексте

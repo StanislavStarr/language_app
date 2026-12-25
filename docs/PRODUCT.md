@@ -1,4 +1,6 @@
-# English Reader & Vocabulary — продуктовое описание
+# Riletta — продуктовое описание
+
+> Прежнее рабочее название — English Reader & Vocabulary; имя Riletta рабочее, свободность проверяется до фазы 13 (ADR-034).
 
 > Источник продуктовых решений. Архитектура — в [ARCHITECTURE.md](ARCHITECTURE.md), принятые
 > технические решения — в [DECISIONS.md](DECISIONS.md), план разработки — в [plan/README.md](plan/README.md).
