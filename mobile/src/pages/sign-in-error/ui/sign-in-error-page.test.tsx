@@ -23,6 +23,7 @@ describe('SignInErrorPage', () => {
   it('says the server is waking up when there is no connection yet', async () => {
     await renderError(new ApiError(NETWORK_ERROR_CODE, 'offline', null, null));
 
+    expect(screen.getByRole('image', { name: 'Riletta' })).toBeTruthy();
     expect(screen.getByText('Сервер просыпается')).toBeTruthy();
     expect(screen.getByText(/Первый запуск может занять немного времени/)).toBeTruthy();
   });

@@ -36,6 +36,7 @@ describe('SignInPage', () => {
   it('shows the welcome text and both fields with autofill hints', async () => {
     await renderPage();
 
+    expect(screen.getByRole('image', { name: 'Riletta' })).toBeTruthy();
     expect(screen.getByText('С возвращением!')).toBeTruthy();
     expect(screen.getByLabelText('Почта').props.textContentType).toBe('emailAddress');
     expect(screen.getByLabelText('Пароль').props.textContentType).toBe('password');

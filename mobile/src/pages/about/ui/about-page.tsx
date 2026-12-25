@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { Linking } from 'react-native';
 
-import { AppText, Button, Card, Screen } from '@/shared/ui';
+import { AppText, BrandLockup, Button, Card, Screen } from '@/shared/ui';
 
 const WIKTIONARY_URL = 'https://en.wiktionary.org';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
@@ -16,7 +16,7 @@ export function AboutPage() {
 
   return (
     <Screen belowHeader scrollable>
-      <AppText variant="heading">Language Reader</AppText>
+      <BrandLockup />
       {version ? <AppText variant="caption" tone="muted">{`Версия ${version}`}</AppText> : null}
       <AppText tone="muted">
         Читай книги на английском, сохраняй слова и повторяй их на занятиях.

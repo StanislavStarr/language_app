@@ -4,6 +4,7 @@ export { AppText } from './app-text';
 export { AuthIntro } from './auth-intro';
 export { BottomNotice, NOTICE_ENTER_MS, NOTICE_EXIT_MS } from './bottom-notice';
 export { BottomSheet } from './bottom-sheet';
+export { BrandLockup } from './brand-lockup';
 export type { ButtonVariant } from './button';
 export { Button } from './button';
 export type { CardTone } from './card';

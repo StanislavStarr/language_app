@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from './app-text';
+import { BrandLockup } from './brand-lockup';
 import { SPACING } from './theme';
 
 type Props = {
@@ -11,13 +12,16 @@ type Props = {
 export function AuthIntro({ heading, text }: Props) {
   return (
     <View style={styles.intro}>
-      <AppText variant="label" tone="primary">
-        LANGUAGE READER
-      </AppText>
+      <View style={styles.lockup}>
+        <BrandLockup />
+      </View>
       <AppText variant="heading">{heading}</AppText>
       <AppText tone="muted">{text}</AppText>
     </View>
   );
 }
 
-const styles = StyleSheet.create({ intro: { gap: SPACING.sm } });
+const styles = StyleSheet.create({
+  intro: { gap: SPACING.sm },
+  lockup: { paddingBottom: SPACING.s12 },
+});

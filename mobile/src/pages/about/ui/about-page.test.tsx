@@ -21,7 +21,7 @@ describe('AboutPage', () => {
       </SafeAreaProvider>,
     );
 
-    expect(screen.getByText('Language Reader')).toBeTruthy();
+    expect(screen.getByRole('image', { name: 'Riletta' })).toBeTruthy();
     expect(screen.getByText(/Основаны на Wiktionary. Лицензия CC BY-SA 4.0/)).toBeTruthy();
     expect(screen.getByText(/общественном достоянии/)).toBeTruthy();
     expect(screen.getByText(/видны только вам/)).toBeTruthy();

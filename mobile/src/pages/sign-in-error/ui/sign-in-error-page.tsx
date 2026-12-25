@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { getErrorMessage, NETWORK_ERROR_CODE, toApiError } from '@/shared/api';
-import { AppText, Button, Card, Screen, SPACING } from '@/shared/ui';
+import { AppText, AuthIntro, Button, Card, Screen, SPACING } from '@/shared/ui';
 
 type Props = {
   error: Error;
@@ -14,11 +14,7 @@ export function SignInErrorPage({ error, onRetry }: Props) {
 
   return (
     <Screen>
-      <AppText variant="label" tone="primary">
-        LANGUAGE READER
-      </AppText>
-      <AppText variant="heading">С возвращением!</AppText>
-      <AppText tone="muted">Войди, чтобы продолжить чтение и практику слов.</AppText>
+      <AuthIntro heading="С возвращением!" text="Войди, чтобы продолжить чтение и практику слов." />
       <Card>
         <View style={styles.card}>
           <AppText variant="title">{waking ? 'Сервер просыпается' : 'Не удалось войти'}</AppText>
