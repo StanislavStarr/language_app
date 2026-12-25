@@ -11,6 +11,7 @@ from app.modules.lexicon.service import LexiconProviders
 from app.modules.usage.dependencies import get_usage_service
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.exceptions import UsageLimitExceededError
+from app.modules.users.enums import UserPlan
 from fastapi import FastAPI
 from tests.fakes.dictionary import FakeDictionaryProvider
 from tests.fakes.nlp import FakeTextAnalyzer
@@ -40,7 +41,9 @@ def install_providers(app: FastAPI) -> InstallProviders:
 
 
 class ExhaustedUsage:
-    async def consume(self, _user_id: UUID, kind: UsageKind, _amount: int = 1) -> None:
+    async def consume(
+        self, _user_id: UUID, _plan: UserPlan, kind: UsageKind, _amount: int = 1
+    ) -> None:
         raise UsageLimitExceededError(kind, 1, datetime(2026, 1, 2, tzinfo=UTC))
 
 

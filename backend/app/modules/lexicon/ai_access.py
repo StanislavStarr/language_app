@@ -2,15 +2,19 @@ from uuid import UUID
 
 from app.integrations.ai.provider import AIProvider
 from app.modules.usage.enums import UsageKind
-from app.modules.usage.exceptions import UsageLimitExceededError
+from app.modules.usage.exceptions import PlanRequiredError, UsageLimitExceededError
 from app.modules.usage.service import UsageService
+from app.modules.users.enums import UserPlan
 
 
 class AiAccess:
-    def __init__(self, provider: AIProvider | None, usage: UsageService, user_id: UUID) -> None:
+    def __init__(
+        self, provider: AIProvider | None, usage: UsageService, user_id: UUID, plan: UserPlan
+    ) -> None:
         self._provider = provider
         self._usage = usage
         self._user_id = user_id
+        self._plan = plan
         self._granted: bool | None = None
         self.limit_exceeded = False
 
@@ -19,9 +23,9 @@ class AiAccess:
             return None
         if self._granted is None:
             try:
-                await self._usage.consume(self._user_id, UsageKind.AI_LOOKUP)
+                await self._usage.consume(self._user_id, self._plan, UsageKind.AI_LOOKUP)
                 self._granted = True
-            except UsageLimitExceededError:
+            except (UsageLimitExceededError, PlanRequiredError):
                 self._granted = False
                 self.limit_exceeded = True
         return self._provider if self._granted else None

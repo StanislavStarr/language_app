@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from app.modules.languages.enums import CefrLevel
-from app.modules.users.enums import AnswerLanguage
+from app.modules.users.enums import AnswerLanguage, UserPlan
 
 
 class UserUpdate(BaseModel):
@@ -23,4 +23,5 @@ class UserResponse(BaseModel):
     learning_language_id: int
     cefr_level: CefrLevel
     answer_language: AnswerLanguage
+    plan: UserPlan
     onboarding_completed_at: datetime | None

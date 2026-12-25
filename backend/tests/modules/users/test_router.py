@@ -80,3 +80,13 @@ async def test_patch_requires_token(client: AsyncClient) -> None:
     response = await client.patch("/api/v1/users/me", json={"cefr_level": "B1"})
 
     assert response.status_code == 401
+
+
+async def test_the_profile_tells_the_plan_and_a_new_user_is_on_the_free_one(
+    client: AsyncClient,
+) -> None:
+    token = await sign_in_new_user(client)
+
+    response = await client.get("/api/v1/users/me", headers=bearer(token))
+
+    assert response.json()["plan"] == "free"

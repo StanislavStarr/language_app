@@ -29,9 +29,21 @@ services:
         value: onboarding@resend.dev
       - key: OPENAI_MODEL
         value: gpt-4o-mini
-      - key: DAILY_LIMIT_AI_LOOKUP
+      - key: DAILY_LIMIT_AI_LOOKUP_FREE
+        value: "15"
+      - key: DAILY_LIMIT_AI_LOOKUP_PREMIUM
         value: "100"
-      - key: DAILY_LIMIT_BOOK_QUESTION
+      - key: DAILY_LIMIT_ENRICHMENT_FREE
+        value: "15"
+      - key: DAILY_LIMIT_ENRICHMENT_PREMIUM
+        value: "100"
+      - key: DAILY_LIMIT_TEXT_TRANSLATION_FREE
+        value: "3"
+      - key: DAILY_LIMIT_TEXT_TRANSLATION_PREMIUM
+        value: "50"
+      - key: DAILY_LIMIT_BOOK_QUESTION_FREE
+        value: "0"
+      - key: DAILY_LIMIT_BOOK_QUESTION_PREMIUM
         value: "30"
       - key: DAILY_LIMIT_BOOK_UPLOAD
         value: "5"

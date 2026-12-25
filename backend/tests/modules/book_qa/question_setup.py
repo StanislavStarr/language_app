@@ -2,9 +2,12 @@ from uuid import UUID
 
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.modules.book_qa.models import BookChunk
+from app.modules.users.enums import UserPlan
+from app.modules.users.models import User
 from httpx import AsyncClient, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.modules.books.book_samples import new_headers
 
 EARLY = "Alice followed the White Rabbit down the hole."
 MIDDLE = "The Queen of Hearts ordered the gardeners about."
@@ -44,3 +47,11 @@ async def chunk_ids(session: AsyncSession, book_id: UUID) -> dict[str, int]:
         select(BookChunk.text, BookChunk.id).where(BookChunk.book_id == book_id)
     )
     return dict(rows.all())
+
+
+async def new_premium_headers(client: AsyncClient, session: AsyncSession) -> dict[str, str]:
+    headers = await new_headers(client)
+    user_id = await user_id_of(client, headers)
+    await session.execute(update(User).where(User.id == user_id).values(plan=UserPlan.PREMIUM))
+    await session.flush()
+    return headers

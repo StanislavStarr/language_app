@@ -238,3 +238,36 @@ def test_email_code_migration_creates_and_drops_the_table(scratch_database_url: 
 
     assert before == dropped == [(None,)]
     assert created == recreated == [("email_code",)]
+
+
+def test_user_plan_migration_defaults_to_free_and_accepts_the_new_usage_kinds(
+    scratch_database_url: str,
+) -> None:
+    config = build_alembic_config(scratch_database_url)
+    command.upgrade(config, "0022")
+    execute(
+        scratch_database_url,
+        'INSERT INTO "user" (id, native_language_id, learning_language_id, cefr_level, '
+        "answer_language) SELECT gen_random_uuid(), ru.id, en.id, 'A1', 'ru' "
+        "FROM language ru, language en WHERE ru.code = 'ru' AND en.code = 'en'",
+    )
+
+    command.upgrade(config, "0023")
+    plans = fetch_all(scratch_database_url, 'SELECT plan FROM "user"')
+    execute(
+        scratch_database_url,
+        "INSERT INTO daily_usage (user_id, day, kind, count) "
+        "SELECT id, current_date, 'text_translation', 1 FROM \"user\"",
+    )
+    command.downgrade(config, "0022")
+    plan_columns = fetch_all(
+        scratch_database_url,
+        "SELECT count(*) FROM information_schema.columns "
+        "WHERE table_name = 'user' AND column_name = 'plan'",
+    )
+    usage_after_downgrade = fetch_all(scratch_database_url, "SELECT count(*) FROM daily_usage")
+    command.upgrade(config, "0023")
+
+    assert plans == [("free",)]
+    assert plan_columns == [(0,)]
+    assert usage_after_downgrade == [(0,)]

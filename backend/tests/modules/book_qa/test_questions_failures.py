@@ -12,8 +12,10 @@ from app.integrations.ai.provider import (
 from app.integrations.ai.schemas.book_answer import BookAnswerOutput
 from app.modules.book_qa.constants import QUESTION_MAX_LENGTH
 from app.modules.books.enums import BookStatus
+from app.modules.usage.models import DailyUsage
 from fastapi import FastAPI
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.embeddings import FakeEmbeddingProvider
 from tests.fakes.fake_ai_provider import FakeAIProvider
@@ -23,6 +25,7 @@ from tests.modules.book_qa.question_setup import (
     EARLY,
     answering,
     ask,
+    new_premium_headers,
     questions_url,
     user_id_of,
 )
@@ -50,7 +53,7 @@ async def test_the_daily_limit_stops_the_next_question(
 async def test_a_book_that_is_still_being_processed_cannot_be_asked(
     client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
-    headers = await new_headers(client)
+    headers = await new_premium_headers(client, db_session)
     user_id = await user_id_of(client, headers)
     book_id = await new_book(db_session, [(10, EARLY)], owner=user_id, status=BookStatus.INDEXING)
     install_providers(ai=FakeAIProvider(book_answer=answering(False)))
@@ -63,7 +66,7 @@ async def test_a_book_that_is_still_being_processed_cannot_be_asked(
 async def test_a_ready_book_without_chunks_cannot_be_asked(
     client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
-    headers = await new_headers(client)
+    headers = await new_premium_headers(client, db_session)
     book = await create_demo_book(db_session, "Empty")
     install_providers(ai=FakeAIProvider(book_answer=answering(False)))
 
@@ -75,7 +78,7 @@ async def test_a_ready_book_without_chunks_cannot_be_asked(
 async def test_a_demo_book_can_be_asked_by_anyone(
     client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
-    headers = await new_headers(client)
+    headers = await new_premium_headers(client, db_session)
     book_id = await new_book(db_session, [(10, EARLY)])
     user_id = await user_id_of(client, headers)
     await read_up_to(db_session, user_id, book_id, 50)
@@ -192,3 +195,22 @@ async def test_the_question_is_embedded_for_the_search(
 
 def test_the_prompt_question_limit_matches_the_api_limit() -> None:
     assert MAX_QUESTION_CHARS == QUESTION_MAX_LENGTH
+
+
+async def test_a_free_reader_gets_the_subscription_error_and_spends_nothing(
+    client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
+) -> None:
+    headers = await new_headers(client)
+    user_id = await user_id_of(client, headers)
+    book_id = await new_book(db_session, [(10, EARLY)], owner=user_id)
+    await read_up_to(db_session, user_id, book_id, 50)
+    ai = FakeAIProvider(book_answer=answering(False))
+    install_providers(ai=ai)
+
+    response = await ask(client, headers, book_id)
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "plan_required"
+    assert response.json()["error"]["details"] == {"kind": "book_question"}
+    assert ai.calls == []
+    assert (await db_session.scalars(select(DailyUsage))).all() == []

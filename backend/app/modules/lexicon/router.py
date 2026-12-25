@@ -42,12 +42,13 @@ router = APIRouter(
 async def lookup(
     payload: LookupRequest, user: RateLimitedUser, service: LookupServiceDep
 ) -> LookupResponse:
-    return await service.lookup(user.id, payload)
+    return await service.lookup(user, payload)
 
 
 @router.post(
     "/translate",
     responses={
+        403: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
         409: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
@@ -57,7 +58,7 @@ async def lookup(
 async def translate(
     payload: TranslationRequest, user: RateLimitedUser, service: TranslationServiceDep
 ) -> TranslationResponse:
-    return await service.translate(user.id, payload)
+    return await service.translate(user, payload)
 
 
 @router.post(
@@ -86,9 +87,13 @@ async def list_meanings(
 
 @router.post(
     "/{lexeme_id}/ai-meanings",
-    responses={404: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+    responses={
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
 )
 async def generate_ai_meanings(
     lexeme_id: int, payload: AiMeaningsRequest, user: RateLimitedUser, service: AiMeaningsServiceDep
 ) -> MeaningsPage:
-    return await service.generate_ai_meanings(user.id, lexeme_id, payload)
+    return await service.generate_ai_meanings(user, lexeme_id, payload)

@@ -21,6 +21,7 @@ const ERROR_MESSAGES = {
   token_expired: 'Сессия истекла. Входим заново…',
   language_not_found: 'Язык не найден.',
   usage_limit_exceeded: 'Достигнут дневной лимит. Попробуйте завтра.',
+  plan_required: 'Эта функция доступна с подпиской.',
   rate_limited: 'Слишком много запросов. Подождите немного.',
   lexeme_not_found: 'Слово не найдено.',
   meaning_not_found: 'Значение не найдено.',

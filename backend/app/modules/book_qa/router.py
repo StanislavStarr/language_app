@@ -21,6 +21,7 @@ router = APIRouter(
     "/{book_id}/questions",
     status_code=status.HTTP_201_CREATED,
     responses={
+        403: {"model": ErrorResponse},
         409: {"model": ErrorResponse},
         429: {"model": ErrorResponse},
         503: {"model": ErrorResponse},

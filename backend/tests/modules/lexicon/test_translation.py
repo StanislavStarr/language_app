@@ -1,9 +1,15 @@
-from collections.abc import Callable
-
+from app.core.config import Settings
 from app.integrations.ai.provider import AIUnavailableError, TranslateTextRequest
 from app.integrations.ai.schemas.text_translation import TextTranslationOutput
 from app.modules.books.enums import BookStatus
+from app.modules.usage.dependencies import get_usage_service
+from app.modules.usage.enums import UsageKind
+from app.modules.usage.models import DailyUsage
+from app.modules.usage.repository import DailyUsageRepository
+from app.modules.usage.service import UsageService
+from fastapi import FastAPI
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import bearer, sign_in_new_user
 from tests.fakes.fake_ai_provider import FakeAIProvider
@@ -87,19 +93,25 @@ async def test_translation_reports_an_unavailable_ai_instead_of_failing(
     assert broken_ai.json()["error"]["code"] == "ai_temporarily_unavailable"
 
 
-async def test_translation_counts_against_the_daily_ai_limit(
+async def test_translation_has_its_own_daily_counter_for_the_plan(
     client: AsyncClient,
+    app: FastAPI,
     db_session: AsyncSession,
     install_providers: InstallProviders,
-    exhaust_ai_lookups: Callable[[], None],
 ) -> None:
     headers, book = await user_with_book(client, db_session)
     ai = FakeAIProvider(text_translation=TextTranslationOutput(translation="текст"))
     install_providers(ai=ai)
-    exhaust_ai_lookups()
+    settings = Settings(daily_limit_text_translation_free=1)
+    app.dependency_overrides[get_usage_service] = lambda: UsageService(
+        db_session, DailyUsageRepository(db_session), settings
+    )
 
-    response = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
+    first = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
+    second = await client.post(TRANSLATE_URL, json=body_for(book), headers=headers)
 
-    assert response.status_code == 429
-    assert response.json()["error"]["code"] == "usage_limit_exceeded"
-    assert ai.calls == []
+    assert (first.status_code, second.status_code) == (200, 429)
+    assert second.json()["error"]["details"]["kind"] == "text_translation"
+    assert len(ai.calls) == 1
+    spent = await db_session.scalars(select(DailyUsage.kind))
+    assert set(spent) == {UsageKind.TEXT_TRANSLATION}

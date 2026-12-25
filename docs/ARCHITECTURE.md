@@ -160,12 +160,12 @@ jobs (Procrastinate) → service
 
 | Таблица | Поля | Ограничения |
 | --- | --- | --- |
-| `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `onboarding_completed_at?` | |
+| `user` | `id uuid`, `native_language_id`, `learning_language_id`, `cefr_level`, `answer_language` (`en_simple`\|`ru`), `plan` (`free`\|`premium`, по умолчанию `free`, ADR-029), `onboarding_completed_at?` | |
 | `auth_identity` | `id`, `user_id`, `provider` (`email`), `external_id` (адрес в нижнем регистре), `secret_hash?` (argon2id), `verified_at?` | unique (`provider`, `external_id`) |
 | `auth_session` | `id`, `user_id` (CASCADE), `family_id`, `token_hash` (sha256 refresh-токена), `created_at`, `last_used_at`, `expires_at`, `rotated_at?`, `revoked_at?` | unique (`token_hash`), индексы `user_id`, `family_id`; одна строка на выданный refresh-токен, цепочка ротации — общий `family_id` |
 | `email_code` | `id`, `user_id` (CASCADE), `email`, `purpose` (`verify_email`\|`reset_password`), `salt`, `expires_at`, `attempts`, `consumed_at?`, `sent_at?` | индекс `user_id`; код в таблице не хранится: он вычисляется как `HMAC(JWT_SECRET, salt)` по модулю 10⁶, поэтому ни в строке, ни в аргументах задачи его нет |
 | `auth_attempt` | `id`, `key_hash` (HMAC от «адрес + IP»), `attempted_at` | индексы `key_hash`, `attempted_at`; неудачные входы за последние 15 минут, старые строки удаляются при новой неудаче |
-| `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
+| `daily_usage` | `user_id`, `day date`, `kind` (`ai_lookup`, `enrichment`, `text_translation`, `book_question`, `book_upload`), `count` | PK (`user_id`, `day`, `kind`) |
 | `ai_daily_tokens` | `day date`, `tokens bigint` | PK (`day`); глобальный счётчик токенов OpenAI за сутки UTC |
 | `product_event` | `id`, `user_id?`, `name`, `payload jsonb` | индекс (`name`, `created_at`), `user_id` (CASCADE при удалении пользователя) |
 
@@ -322,7 +322,7 @@ AI-шаги 7–9 одного запроса учитываются одной 
 `POST /lexemes/translate {book_id, paragraph_id, char_start, char_end}` — перевод выделенного фрагмента книги
 без сохранения: до 100 символов, любое число слов (выбор текста тот же, что у lookup, без ограничения слов).
 ИИ (`translate_text`) возвращает один русский перевод; в таблицы лексикона ничего не пишется. Списывается одна
-единица `ai_lookup` (429 `usage_limit_exceeded`), нет ИИ или он не ответил — 503 `ai_temporarily_unavailable`.
+единица `text_translation` (3 в день у `free`, 50 у `premium`; 429 `usage_limit_exceeded`), нет ИИ или он не ответил — 503 `ai_temporarily_unavailable`.
 Сохранение слова (`POST /vocabulary`: из книги — по выделенному тексту, вручную — по тексту лексемы значения) принимает не больше 2 слов, три — только для фразового глагола из списка (422 `phrase_not_allowed`); то же правило у `POST /lexemes/lookup`.
 
 `POST /lexemes/quick-translation {book_id, paragraph_id, char_start, char_end}` — короткий перевод одного слова
@@ -516,7 +516,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   Темы: `collection_not_found` (404), `collection_name_taken`, `collection_limit_reached` (409).
   Занятия: `study_session_not_found` (404), `study_session_not_active` (409), `not_enough_words`,
   `invalid_study_items`, `invalid_study_progress` (422).
-  Вопросы к книге: `book_not_indexed` (409), `book_not_found` (404), `usage_limit_exceeded` (429),
+  Вопросы к книге: `book_not_indexed` (409), `book_not_found` (404), `plan_required` (403, у `free`), `usage_limit_exceeded` (429),
   `ai_temporarily_unavailable` (503). Серии: `series_not_found`, `book_not_found` (404),
   `book_already_in_series`, `series_limit_reached` (409).
   Книги: `file_too_large` (413), `unsupported_book_format` (415), `book_limit_reached` (409),
@@ -525,7 +525,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   `phrase_crosses_sentence` (422), `phrase_not_allowed` (422, три слова не из списка фразовых глаголов). `POST /books`: 201 для новой книги, 200 для
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
   файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
-  `limit`, `resets_at`), `rate_limited` (429, заголовок `Retry-After`).
+  `limit`, `resets_at`), `plan_required` (403, `details.kind`: функция закрыта для плана), `rate_limited` (429, заголовок `Retry-After`).
 - Пагинация списков — курсором (`cursor`, `next_cursor`).
 - Схема OpenAPI — источник типов для клиента (`mobile/src/shared/api/schema.d.ts` генерируется).
 
@@ -657,8 +657,7 @@ backend/evals/
 ## 11. Лимиты, безопасность, приватность
 
 - Лимиты длины на все входы (Pydantic). Файл книги ≤ 10 МБ, распакованный EPUB ≤ 50 МБ.
-- Суточные лимиты на пользователя: `ai_lookup` 100, `book_question` 30, `book_upload` 5;
-  не больше 20 книг на пользователя.
+- Суточные лимиты на пользователя по плану (ADR-029), счётчики раздельные по виду: `ai_lookup` 15 / 100 (free / premium), `enrichment` 15 / 100, `text_translation` 3 / 50, `book_question` 0 / 30, `book_upload` 5 для обоих; 0 значит «закрыто для плана» и даёт 403 `plan_required`, исчерпанный лимит — 429 `usage_limit_exceeded`; не больше 20 книг на пользователя. Значения premium временные до замера в T9.7. Настройки `DAILY_LIMIT_<ВИД>_FREE` и `DAILY_LIMIT_<ВИД>_PREMIUM`; план меняется командой `uv run python -m scripts.set_user_plan <адрес> <free|premium>` (до подключения оплаты, T13.3).
 - Глобальный суточный предохранитель по токенам OpenAI (`AI_DAILY_TOKEN_BUDGET`, по умолчанию 500 000; сутки по UTC, счётчик в таблице `ai_daily_tokens`): `BudgetedAIProvider` оборачивает `AIProvider`, поэтому бюджет действует на все AI-функции и задачи. Проверка идёт перед вызовом, расход (вход + выход) записывается после; при превышении вызов даёт `AIUnavailableError`, то есть тот же путь, что при сбое OpenAI: подсказки значений пропадают, добавление слов продолжает работать, вопросы к книге получают `ai_temporarily_unavailable` (503). Параллельные вызовы могут немного превысить бюджет; при ошибке БД бюджет не блокирует AI. Эмбеддинги в бюджет не входят.
 - Список кодов ошибок для клиента генерируется `make api-types` в `mobile/src/shared/api/error-codes.json`; тест backend ловит устаревший файл, тест mobile требует текст для каждого кода.
 - Сторож лимитов: тест `tests/core/test_input_limits.py` обходит OpenAPI и требует `maxLength`/`maxItems` у всех текстовых входов. Параметры SQL скрыты в ошибках (`hide_parameters=True`), чтобы тексты вопросов и контекст не попадали в логи.

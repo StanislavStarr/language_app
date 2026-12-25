@@ -2104,6 +2104,14 @@
         "title": "TranslationResponse",
         "type": "object"
       },
+      "UserPlan": {
+        "enum": [
+          "free",
+          "premium"
+        ],
+        "title": "UserPlan",
+        "type": "string"
+      },
       "UserResponse": {
         "properties": {
           "answer_language": {
@@ -2136,6 +2144,9 @@
               }
             ],
             "title": "Onboarding Completed At"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/UserPlan"
           }
         },
         "required": [
@@ -2144,6 +2155,7 @@
           "learning_language_id",
           "cefr_level",
           "answer_language",
+          "plan",
           "onboarding_completed_at"
         ],
         "title": "UserResponse",
@@ -4316,6 +4328,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -5384,6 +5406,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -5490,6 +5522,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {

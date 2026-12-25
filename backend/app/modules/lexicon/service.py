@@ -34,6 +34,7 @@ from app.modules.lexicon.schemas import (
 from app.modules.lexicon.sense_choice import SenseChooser
 from app.modules.lexicon.vocabulary_text_rule import TextRule
 from app.modules.usage.service import UsageService
+from app.modules.users.models import User
 
 TYPO_SIMILARITY_THRESHOLD = 0.2
 TYPO_CONFIDENT_SIMILARITY = 0.35
@@ -80,11 +81,12 @@ class LookupService:
         self._books = collaborators.books
         self._text_rule = collaborators.text_rule
 
-    async def lookup(self, user_id: UUID, request: ManualLookup | BookLookup) -> LookupResponse:
+    async def lookup(self, user: User, request: ManualLookup | BookLookup) -> LookupResponse:
+        user_id = user.id
         english = await self._languages.get_language_by_code("en")
         russian = await self._languages.get_language_by_code("ru")
         target = await self._build_target(user_id, request)
-        ai = AiAccess(self._providers.ai, self._usage, user_id)
+        ai = AiAccess(self._providers.ai, self._usage, user_id, user.plan)
         sources = LexemeSources(self._repository, self._providers.dictionary, english.id)
         lexeme = await LexemeFinder(self._repository).find(
             english.id, target

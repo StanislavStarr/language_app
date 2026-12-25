@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, string_enum
 from app.modules.languages.enums import CefrLevel
-from app.modules.users.enums import AnswerLanguage
+from app.modules.users.enums import AnswerLanguage, UserPlan
 
 
 class User(Base):
@@ -18,6 +18,9 @@ class User(Base):
     cefr_level: Mapped[CefrLevel] = mapped_column(string_enum(CefrLevel, "cefr_level", 2))
     answer_language: Mapped[AnswerLanguage] = mapped_column(
         string_enum(AnswerLanguage, "answer_language", 16)
+    )
+    plan: Mapped[UserPlan] = mapped_column(
+        string_enum(UserPlan, "user_plan", 16), default=UserPlan.FREE, server_default="free"
     )
     onboarding_completed_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

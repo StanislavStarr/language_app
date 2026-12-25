@@ -45,7 +45,7 @@ async def list_books(user: RateLimitedUser, service: BookServiceDep) -> list[Boo
 async def upload_book(
     file: UploadFile, user: RateLimitedUser, service: BookServiceDep, response: Response
 ) -> BookResponse:
-    result = await service.upload_book(user.id, await read_book_file(file))
+    result = await service.upload_book(user, await read_book_file(file))
     if not result.created:
         response.status_code = status.HTTP_200_OK
     return result.book

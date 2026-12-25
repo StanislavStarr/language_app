@@ -10,8 +10,13 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.embeddings import FakeEmbeddingProvider
 from tests.modules.book_qa.chunk_setup import new_book, read_up_to
-from tests.modules.book_qa.question_setup import EARLY, LATE, MIDDLE, user_id_of
-from tests.modules.books.book_samples import new_headers
+from tests.modules.book_qa.question_setup import (
+    EARLY,
+    LATE,
+    MIDDLE,
+    new_premium_headers,
+    user_id_of,
+)
 from tests.modules.lexicon.conftest import install_providers  # noqa: F401
 
 
@@ -24,7 +29,7 @@ def embeddings(app: FastAPI) -> FakeEmbeddingProvider:
 
 @pytest.fixture
 def one_question_a_day(app: FastAPI, db_session: AsyncSession) -> None:
-    settings = Settings(daily_limit_book_question=1)
+    settings = Settings(daily_limit_book_question_premium=1)
     app.dependency_overrides[get_usage_service] = lambda: UsageService(
         db_session, DailyUsageRepository(db_session), settings
     )
@@ -39,7 +44,7 @@ class Reader:
 
 @pytest.fixture
 async def reader(client: AsyncClient, db_session: AsyncSession) -> Reader:
-    headers = await new_headers(client)
+    headers = await new_premium_headers(client, db_session)
     user_id = await user_id_of(client, headers)
     book_id = await new_book(
         db_session, [(10, EARLY), (20, MIDDLE), (30, LATE)], owner=user_id, chapter_title="Down"

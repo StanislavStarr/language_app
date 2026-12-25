@@ -1548,6 +1548,11 @@ export interface components {
       /** Translation */
       translation: string;
     };
+    /**
+     * UserPlan
+     * @enum {string}
+     */
+    UserPlan: 'free' | 'premium';
     /** UserResponse */
     UserResponse: {
       answer_language: components['schemas']['AnswerLanguage'];
@@ -1563,6 +1568,7 @@ export interface components {
       native_language_id: number;
       /** Onboarding Completed At */
       onboarding_completed_at: string | null;
+      plan: components['schemas']['UserPlan'];
     };
     /** UserUpdate */
     UserUpdate: {
@@ -3064,6 +3070,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not Found */
       404: {
         headers: {
@@ -3882,6 +3897,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not Found */
       404: {
         headers: {
@@ -3955,6 +3979,15 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown;
         };

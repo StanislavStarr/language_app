@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from app.integrations.ai.calls import call_with_one_retry
 from app.integrations.ai.provider import TranslateTextRequest
 from app.modules.books.selection_service import BookSelecting
@@ -8,6 +6,7 @@ from app.modules.lexicon.schemas import MAX_CONTEXT_LENGTH, TranslationRequest, 
 from app.modules.lexicon.service import LexiconProviders
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
+from app.modules.users.models import User
 
 
 class TranslationService:
@@ -18,12 +17,12 @@ class TranslationService:
         self._usage = usage
         self._books = books
 
-    async def translate(self, user_id: UUID, request: TranslationRequest) -> TranslationResponse:
-        selection = await self._books.select(user_id, request, MAX_CONTEXT_LENGTH, None)
+    async def translate(self, user: User, request: TranslationRequest) -> TranslationResponse:
+        selection = await self._books.select(user.id, request, MAX_CONTEXT_LENGTH, None)
         provider = self._providers.ai
         if provider is None:
             raise AiTemporarilyUnavailableError
-        await self._usage.consume(user_id, UsageKind.AI_LOOKUP)
+        await self._usage.consume(user.id, user.plan, UsageKind.TEXT_TRANSLATION)
         result = await call_with_one_retry(
             "translate_text",
             lambda: provider.translate_text(

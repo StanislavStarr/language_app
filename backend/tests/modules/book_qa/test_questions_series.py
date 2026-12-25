@@ -9,9 +9,8 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes.fake_ai_provider import FakeAIProvider
 from tests.modules.book_qa.chunk_setup import new_book, read_up_to
-from tests.modules.book_qa.question_setup import ask, chunk_ids, user_id_of
+from tests.modules.book_qa.question_setup import ask, chunk_ids, new_premium_headers, user_id_of
 from tests.modules.book_series.series_setup import write_series
-from tests.modules.books.book_samples import new_headers
 
 type InstallProviders = Callable[..., None]
 
@@ -34,7 +33,7 @@ class Shelf:
 @pytest.fixture
 async def shelf(client: AsyncClient, db_session: AsyncSession) -> Shelf:
     shelf = Shelf()
-    shelf.headers = await new_headers(client)
+    shelf.headers = await new_premium_headers(client, db_session)
     shelf.user_id = await user_id_of(client, shelf.headers)
     owner = shelf.user_id
     shelf.first = await new_book(
@@ -130,7 +129,7 @@ async def test_the_series_of_another_reader_does_not_widen_the_search(
 ) -> None:
     demo_first = await new_book(db_session, [(10, FIRST_EARLY)], title="Demo One")
     demo_second = await new_book(db_session, [(10, SECOND_EARLY)], title="Demo Two")
-    stranger = await new_headers(client)
+    stranger = await new_premium_headers(client, db_session)
     await write_series(client, stranger, "Theirs", [demo_first, demo_second])
     await read_up_to(db_session, shelf.user_id, demo_second, 50)
     recorder = Recorder()

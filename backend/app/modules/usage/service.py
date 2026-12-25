@@ -6,8 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.modules.usage.enums import UsageKind
-from app.modules.usage.exceptions import UsageLimitExceededError
+from app.modules.usage.exceptions import PlanRequiredError, UsageLimitExceededError
+from app.modules.usage.limits import daily_limits
 from app.modules.usage.repository import DailyUsageRepository
+from app.modules.users.enums import UserPlan
 
 
 def utc_now() -> datetime:
@@ -24,15 +26,19 @@ class UsageService:
     ) -> None:
         self._session = session
         self._repository = repository
-        self._settings = settings
+        self._limits = daily_limits(settings)
         self._now = now
 
-    async def consume(self, user_id: UUID, kind: UsageKind, amount: int = 1) -> None:
+    async def consume(
+        self, user_id: UUID, plan: UserPlan, kind: UsageKind, amount: int = 1
+    ) -> None:
         if amount < 1:
             message = "amount must be positive"
             raise ValueError(message)
         moment = self._now().astimezone(UTC)
-        limit = self._daily_limit(kind)
+        limit = self._daily_limit(plan, kind)
+        if limit == 0:
+            raise PlanRequiredError(kind)
         total = None
         if amount <= limit:
             total = await self._repository.add_within_limit(
@@ -43,10 +49,5 @@ class UsageService:
             raise UsageLimitExceededError(kind, limit, next_midnight)
         await self._session.commit()
 
-    def _daily_limit(self, kind: UsageKind) -> int:
-        limits = {
-            UsageKind.AI_LOOKUP: self._settings.daily_limit_ai_lookup,
-            UsageKind.BOOK_QUESTION: self._settings.daily_limit_book_question,
-            UsageKind.BOOK_UPLOAD: self._settings.daily_limit_book_upload,
-        }
-        return limits[kind]
+    def _daily_limit(self, plan: UserPlan, kind: UsageKind) -> int:
+        return self._limits[(kind, plan)]

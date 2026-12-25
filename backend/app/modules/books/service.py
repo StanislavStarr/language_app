@@ -24,6 +24,7 @@ from app.modules.events.recorder import EventRecorder
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.exceptions import UsageLimitExceededError
 from app.modules.usage.service import UsageService
+from app.modules.users.models import User
 
 DEMO_BOOKS_ALLOWANCE = 10
 LIST_LIMIT = MAX_BOOKS_PER_USER + DEMO_BOOKS_ALLOWANCE
@@ -80,7 +81,8 @@ class BookService:
         self._scheduler = scheduler
         self._events = events
 
-    async def upload_book(self, user_id: UUID, file: BookFile) -> UploadResult:
+    async def upload_book(self, user: User, file: BookFile) -> UploadResult:
+        user_id = user.id
         inspected = await asyncio.to_thread(inspect_book_file, file)
         await self._repository.lock_user_uploads(user_id)
         existing = await self._repository.find_by_hash(user_id, inspected.sha256)
@@ -98,7 +100,7 @@ class BookService:
         self._repository.add(book, BookUpload(book_id=book.id, content=file.content))
         try:
             await self._session.flush()
-            await self._usage.consume(user_id, UsageKind.BOOK_UPLOAD)
+            await self._usage.consume(user_id, user.plan, UsageKind.BOOK_UPLOAD)
         except UsageLimitExceededError:
             await self._session.rollback()
             raise

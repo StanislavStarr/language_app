@@ -18,6 +18,7 @@ from tests.modules.book_qa.question_setup import (
     answering,
     ask,
     chunk_ids,
+    new_premium_headers,
     questions_url,
     user_id_of,
 )
@@ -144,7 +145,7 @@ async def test_the_reading_position_comes_from_the_server_not_from_the_request(
 async def test_nothing_read_yet_gives_a_fixed_answer_without_calling_the_model(
     client: AsyncClient, db_session: AsyncSession, install_providers: InstallProviders
 ) -> None:
-    headers = await new_headers(client)
+    headers = await new_premium_headers(client, db_session)
     user_id = await user_id_of(client, headers)
     book_id = await new_book(db_session, [(10, EARLY)], owner=user_id)
     await read_up_to(db_session, user_id, book_id, 5)

@@ -7,6 +7,7 @@ const USER: UserProfile = {
   learning_language_id: 2,
   cefr_level: 'A1',
   answer_language: 'en_simple',
+  plan: 'free',
   onboarding_completed_at: null,
 };
 

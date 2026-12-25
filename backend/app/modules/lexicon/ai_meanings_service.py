@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.ai.calls import call_with_one_retry
@@ -16,6 +14,7 @@ from app.modules.lexicon.schemas import AiMeaningsRequest, MeaningResponse, Mean
 from app.modules.lexicon.service import MAX_LEXEME_MEANINGS, LexiconProviders
 from app.modules.usage.enums import UsageKind
 from app.modules.usage.service import UsageService
+from app.modules.users.models import User
 
 
 class AiMeaningsService:
@@ -34,13 +33,13 @@ class AiMeaningsService:
         self._languages = languages
 
     async def generate_ai_meanings(
-        self, user_id: UUID, lexeme_id: int, request: AiMeaningsRequest
+        self, user: User, lexeme_id: int, request: AiMeaningsRequest
     ) -> MeaningsPage:
         lexeme = await require_lexeme(self._repository, lexeme_id)
         provider = self._providers.ai
         if provider is None:
             raise AiTemporarilyUnavailableError
-        await self._usage.consume(user_id, UsageKind.AI_LOOKUP)
+        await self._usage.consume(user.id, user.plan, UsageKind.AI_LOOKUP)
         result = await call_with_one_retry(
             "fallback_meanings",
             lambda: provider.generate_fallback_meanings(

@@ -15,3 +15,11 @@ class UsageLimitExceededError(AppError):
             "Daily usage limit exceeded",
             {"kind": kind.value, "limit": limit, "resets_at": resets_at.isoformat()},
         )
+
+
+class PlanRequiredError(AppError):
+    code = "plan_required"
+    status_code = status.HTTP_403_FORBIDDEN
+
+    def __init__(self, kind: UsageKind) -> None:
+        super().__init__("This function needs a subscription", {"kind": kind.value})

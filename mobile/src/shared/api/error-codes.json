@@ -39,6 +39,7 @@
   "paragraph_not_found",
   "phrase_crosses_sentence",
   "phrase_not_allowed",
+  "plan_required",
   "rate_limited",
   "series_limit_reached",
   "series_not_found",

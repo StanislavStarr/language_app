@@ -82,7 +82,7 @@ class BookQuestionService:
         context = await self._reading.reading_context(user.id, book_id)
         if not context.ready or await self._chunks.count(book_id) == 0:
             raise BookNotIndexedError(book_id)
-        await self._usage.consume(user.id, UsageKind.BOOK_QUESTION)
+        await self._usage.consume(user.id, user.plan, UsageKind.BOOK_QUESTION)
         volumes = await self._series.earlier_volumes(user.id, book_id)
         scopes = search_scopes(book_id, context.position, [v.book_id for v in volumes if v.ready])
         hits = await self._find_passages(scopes, payload.question)
