@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { closeOpenSwipeRow } from '@/shared/lib';
@@ -45,10 +45,7 @@ export function Screen({
         { backgroundColor: colors.background, paddingHorizontal: spacing.s20 },
       ]}
     >
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         {scrollable ? (
           <ScrollView
             ref={scroller?.ref}
