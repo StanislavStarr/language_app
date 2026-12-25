@@ -1,4 +1,8 @@
-import config, { buildUpdatesConfig } from '../../app.config';
+/// <reference types="node" />
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import config, { buildUpdatesConfig, splashScreenOptions } from '../../app.config';
 import eas from '../../eas.json';
 
 describe('app config', () => {
@@ -23,6 +27,34 @@ describe('app config', () => {
 
   it('ties update compatibility to the app version', () => {
     expect(config.runtimeVersion).toEqual({ policy: 'appVersion' });
+  });
+});
+
+describe('app identity', () => {
+  it('is named Riletta', () => {
+    expect(config.name).toBe('Riletta');
+  });
+
+  it('uses the brand color behind the adaptive icon and the splash screen', () => {
+    expect(config.android?.adaptiveIcon?.backgroundColor).toBe('#7552C8');
+    expect(splashScreenOptions.backgroundColor).toBe('#7552C8');
+  });
+
+  it('configures the splash screen plugin with the brand image', () => {
+    expect(splashScreenOptions.image).toBe('./assets/brand/icon/foreground.png');
+    expect(splashScreenOptions.imageWidth).toBe(288);
+    expect(config.plugins).toContainEqual(['expo-splash-screen', splashScreenOptions]);
+  });
+
+  it.each([
+    ['icon', config.icon],
+    ['adaptive icon foreground', config.android?.adaptiveIcon?.foregroundImage],
+    ['adaptive icon monochrome', config.android?.adaptiveIcon?.monochromeImage],
+    ['favicon', config.web?.favicon],
+    ['splash image', splashScreenOptions.image],
+  ])('points the %s at a file that exists', (_name, path) => {
+    expect(path).toBeDefined();
+    expect(existsSync(resolve(__dirname, '../..', path ?? ''))).toBe(true);
   });
 });
 

@@ -2,6 +2,14 @@ import type { ExpoConfig } from 'expo/config';
 
 const APP_ID = 'com.stanislavstarr.englishreader';
 const EAS_PROJECT_ID = 'fbb6f51c-2039-40c4-baf0-18771902fb14';
+const BRAND_COLOR = '#7552C8';
+const SPLASH_IMAGE_WIDTH = 288;
+
+export const splashScreenOptions = {
+  image: './assets/brand/icon/foreground.png',
+  backgroundColor: BRAND_COLOR,
+  imageWidth: SPLASH_IMAGE_WIDTH,
+} as const;
 
 export function buildUpdatesConfig(projectId: string): Partial<ExpoConfig> {
   return projectId
@@ -13,12 +21,12 @@ export function buildUpdatesConfig(projectId: string): Partial<ExpoConfig> {
 }
 
 const config: ExpoConfig = {
-  name: 'English Reader',
+  name: 'Riletta',
   slug: 'stan',
   owner: 'stanislavsinitsyns-team',
   version: '1.1.0',
   orientation: 'portrait',
-  icon: './assets/icon.png',
+  icon: './assets/brand/icon/icon.png',
   userInterfaceStyle: 'light',
   scheme: 'english-reader',
   runtimeVersion: { policy: 'appVersion' },
@@ -29,20 +37,19 @@ const config: ExpoConfig = {
   android: {
     package: APP_ID,
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
-      foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
-      monochromeImage: './assets/android-icon-monochrome.png',
+      backgroundColor: BRAND_COLOR,
+      foregroundImage: './assets/brand/icon/foreground.png',
+      monochromeImage: './assets/brand/icon/monochrome.png',
     },
     predictiveBackGestureEnabled: false,
   },
   web: {
-    favicon: './assets/favicon.png',
+    favicon: './assets/brand/icon/favicon.png',
   },
   plugins: [
     ['expo-router', { root: 'app' }],
     'expo-secure-store',
-    'expo-splash-screen',
+    ['expo-splash-screen', splashScreenOptions],
     'expo-font',
     'expo-updates',
   ],

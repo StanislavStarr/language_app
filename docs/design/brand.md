@@ -24,10 +24,11 @@
 | Файл | Назначение |
 | --- | --- |
 | `icon.png` | основная иконка 1024, без прозрачности |
-| `android-foreground.png`, `android-monochrome.png` | слои адаптивной иконки: знак занимает 50% ширины, целиком в безопасной круглой зоне |
-| `android-background.png` | сплошной `#7552C8` (в конфиге достаточно `backgroundColor`) |
-| `splash-icon.png` | знак на прозрачном фоне для фиолетовой заставки |
+| `foreground.png`, `monochrome.png` | слои адаптивной иконки Android: знак занимает 50% ширины, целиком в безопасной круглой зоне; фон слоя задаёт `backgroundColor: '#7552C8'` в `app.config.ts` |
+| `foreground.png` (второе применение) | изображение заставки на фиолетовом фоне; ширина холста 288 pt (`imageWidth`), знак 144 pt: Android 12+ обрезает значок заставки по кругу в 2/3 холста |
 | `favicon.png` | 48 px |
+
+Подключено в `mobile/app.config.ts` (T14.2).
 
 ## Персонаж (`mobile/assets/brand/poses/`)
 

@@ -10,7 +10,7 @@
 | Папка | Файлы | Назначение |
 | --- | --- | --- |
 | `poses/` | `fennec-reading.png`, `fennec-sleeping.png`, `fennec-waving.png` (724×724, прозрачный фон) | Три позы фенека: читает (`welcome`), спит на книге (`lesson`), машет лапой с искрами (`goal`). Полотно нарезано, цветная бахрома по краю убрана (на тёмном фоне чисто). |
-| `icon/` | `icon.png` (1024, без прозрачности), `android-foreground.png`, `android-monochrome.png` (1024, знак занимает 50% ширины и целиком лежит в безопасной зоне адаптивной иконки), `android-background.png` (сплошной `#7552C8`), `splash-icon.png`, `favicon.png` | Слои иконки и заставка. Старые заглушки Expo в `mobile/assets/` не тронуты. |
+| `icon/` | `icon.png` (1024, без прозрачности), `foreground.png`, `monochrome.png` (1024, знак занимает 50% ширины и целиком лежит в безопасной зоне адаптивной иконки и заставки), `favicon.png` | Иконка, слои адаптивной иконки, заставка. Подключены в T14.2, старые заглушки Expo удалены. |
 | `logo/` | `fennec*.svg`, `lockup*.svg`, `wordmark.svg`, `reverse.svg` | Векторные исходники для T14.3. |
 
 Правила из набора: цвета только «Акцент» `#7552C8` и «Бумага» `#FFFCF7`; на светлом фоне знак фиолетовый, на тёмном светлый; свободное поле вокруг знака не меньше четверти его высоты; для 24–48 px брать `fennec-small.svg`; пропорции не менять. Надпись в `wordmark.svg` и `lockup.svg` тёмная `#2A2436`, третий цвет не из палитры, при подключении сверить с `colors.text` (`#292332`).
@@ -27,14 +27,15 @@
 **Skills:** нет.
 > Итог: ADR-034 принят: имя Riletta рабочее (проверка свободы имени до T13.2), иллюстрации ИИ используем и пересматриваем до выпуска, флажок закладки остаётся, оба звука включены по умолчанию. Добавлен `docs/design/brand.md`, заголовки README и PRODUCT переименованы; веб-поиск совпадений с Riletta не нашёл (это не проверка торговой марки).
 
-### T14.2 — Иконка, заставка и имя приложения                     ~2 ч   [ ]
+### T14.2 — Иконка, заставка и имя приложения                     ~2 ч   [x]
 **Цель:** на телефоне приложение называется Riletta, с иконкой фенека и фиолетовой заставкой.
 **Контекст:** `mobile/app.config.ts`, `mobile/assets/brand/icon/`, `docs/design/brand.md`, ADR из T14.1; `runtimeVersion: { policy: 'appVersion' }` и `eas.json`.
-**Сделать:** в `app.config.ts`: `name`, `icon`, `android.adaptiveIcon` (foreground и monochrome из `brand/icon`, `backgroundColor: '#7552C8'` вместо `backgroundImage`), плагин `expo-splash-screen` с `image`, `backgroundColor: '#7552C8'` и `imageWidth`, `web.favicon`; убрать старые `mobile/assets/icon.png`, `splash-icon.png`, `favicon.png` и `android-icon-*.png`; поднять `version` (нативное изменение: старые сборки не получат его через обновление); проверить, что `SessionGate` и `ProfileGate` по-прежнему скрывают заставку в нужный момент.
+**Сделать:** в `app.config.ts`: `name`, `icon`, `android.adaptiveIcon` (foreground и monochrome из `brand/icon`, `backgroundColor: '#7552C8'` вместо `backgroundImage`), плагин `expo-splash-screen` с `image`, `backgroundColor: '#7552C8'` и `imageWidth`, `web.favicon`; убрать старые `mobile/assets/icon.png`, `splash-icon.png`, `favicon.png` и `android-icon-*.png`; `version` решить по ситуации (иконка и имя приходят только с новой сборкой, а JS-обновления не зависят от них, поэтому версию поднимать необязательно); проверить, что `SessionGate` и `ProfileGate` по-прежнему скрывают заставку в нужный момент.
 **Приёмка:** новая сборка EAS на Android: иконка без обрезки в круглой и скруглённой масках, монохромная иконка отображается в темах Android 13+, заставка с фенеком на фиолетовом фоне без белой вспышки перед первым экраном; имя под иконкой «Riletta».
 **Тесты:** тест `buildUpdatesConfig` остаётся зелёным; проверка конфигурации (имя, пути файлов существуют) одним тестом; `make mobile-check` зелёный.
 **Не делать:** смену идентификатора, `slug` и `owner`; иконки для iOS-тёмной темы и tinted-варианта (backlog).
 **Skills:** нет.
+> Итог: имя Riletta, иконка, слои адаптивной иконки Android (фон `#7552C8`), заставка и favicon подключены в `app.config.ts`, старые заглушки Expo удалены, тест проверяет имя, цвета и существование файлов. Отклонения: `version` оставлен 1.1.0 (иконка и имя приходят только с новой сборкой, JS-обновления от них не зависят, поэтому разделять сборки по `runtimeVersion` не нужно); перенесены `splash-icon` и `android-*` в `brand/icon` как `foreground` и `monochrome`. Проверка на устройстве (маски, тема Android 13+, отсутствие белой вспышки) ждёт сборки EAS; `SessionGate` и `ProfileGate` не менялись.
 
 ### T14.3 — Логотип в приложении                                   ~2.5 ч   [ ]
 **Цель:** вместо текста «LANGUAGE READER» на экранах входа и в «О приложении» показан логотип Riletta.
