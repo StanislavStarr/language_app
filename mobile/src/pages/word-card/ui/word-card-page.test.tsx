@@ -115,6 +115,28 @@ describe('WordCardPage', () => {
     expect(screen.getByText('Готова')).toBeOnTheScreen();
   });
 
+  it('does not poll or badge a word that has not been opened for study yet', async () => {
+    const backend = installFakeBackend({
+      'GET /api/v1/vocabulary/item-1': {
+        status: 200,
+        body: vocabularyItem({ enrichment_status: 'pending' }),
+      },
+      ...CARD_ROUTES,
+    });
+    jest.useFakeTimers();
+    await renderCard();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(7_000);
+    });
+
+    expect(
+      screen.getByText('Определение и пример появятся, когда начнёшь учить слово.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Подготавливаем карточку…')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Карточка:/)).not.toBeOnTheScreen();
+    expect(backend.callsTo('GET /api/v1/vocabulary/item-1')).toHaveLength(1);
+  });
+
   it('shows an error when the card cannot be loaded', async () => {
     installFakeBackend({
       'GET /api/v1/vocabulary/item-1': {

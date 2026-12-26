@@ -13,7 +13,12 @@ import {
   useAskBook,
   useBookQuestions,
 } from '@/features/ask-book';
-import { getErrorMessage } from '@/shared/api';
+import {
+  getErrorMessage,
+  isPlanRequiredError,
+  isUsageLimitError,
+  notifyUsageLimit,
+} from '@/shared/api';
 import {
   AppText,
   Button,
@@ -32,6 +37,28 @@ import { useKeyboardOffset } from '../model/use-keyboard-offset';
 type Props = {
   bookId: string;
 };
+
+function AskError({ error }: { error: Error | null }) {
+  const router = useRouter();
+  if (error === null || isUsageLimitError(error)) {
+    return null;
+  }
+  if (isPlanRequiredError(error)) {
+    return (
+      <Card tone="accent">
+        <AppText variant="title">{getErrorMessage(error)}</AppText>
+        <Button
+          label="Что даёт подписка"
+          variant="secondary"
+          onPress={() => {
+            router.push('/subscription');
+          }}
+        />
+      </Card>
+    );
+  }
+  return <FormError message={getErrorMessage(error)} />;
+}
 
 export function BookQaPage({ bookId }: Props) {
   const router = useRouter();
@@ -114,9 +141,11 @@ export function BookQaPage({ bookId }: Props) {
     try {
       await ask.mutateAsync({ question, signal: abort.signal });
       setText('');
-    } catch {
+    } catch (error) {
       if (abort.signal.aborted) {
         ask.reset();
+      } else {
+        notifyUsageLimit(error);
       }
     } finally {
       controller.current = null;
@@ -169,7 +198,7 @@ export function BookQaPage({ bookId }: Props) {
         </Card>
         <AppText variant="heading">Что хочется прояснить?</AppText>
         <QuestionForm value={text} onChange={setText} />
-        {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
+        <AskError error={ask.error} />
       </Screen>
     );
   }
@@ -202,7 +231,7 @@ export function BookQaPage({ bookId }: Props) {
             }
             style={styles.list}
           />
-          {ask.error ? <FormError message={getErrorMessage(ask.error)} /> : null}
+          <AskError error={ask.error} />
           <QuestionBar
             value={text}
             busy={pendingQuestion !== null}

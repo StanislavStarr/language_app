@@ -11,6 +11,9 @@ type Props = {
 
 export function EnrichmentStatusBadge({ status }: Props) {
   const { colors, radii, spacing } = useTheme();
+  if (status === 'pending') {
+    return null;
+  }
   const borderColor =
     status === 'ready' ? colors.primary : status === 'failed' ? colors.danger : colors.border;
 

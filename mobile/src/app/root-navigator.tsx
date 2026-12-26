@@ -79,6 +79,10 @@ export function RootNavigator() {
           options={{ headerShown: true, title: 'Настройки профиля', headerBackTitle: 'Профиль' }}
         />
         <Stack.Screen
+          name="subscription"
+          options={{ headerShown: true, title: 'Подписка', headerBackTitle: 'Назад' }}
+        />
+        <Stack.Screen
           name="about"
           options={{ headerShown: true, title: 'О приложении', headerBackTitle: 'Профиль' }}
         />

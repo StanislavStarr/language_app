@@ -15,6 +15,11 @@ from app.modules.vocabulary.models import UserVocabularyItem
 from app.modules.vocabulary.study_candidate import StudyCandidate
 
 STUDYABLE_STATUSES = (EnrichmentStatus.READY, EnrichmentStatus.PARTIAL)
+STUDY_ORDER = (
+    UserVocabularyItem.study_count,
+    UserVocabularyItem.last_studied_at.asc().nulls_first(),
+    UserVocabularyItem.id,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,14 +146,29 @@ class VocabularyRepository:
             )
         if item_ids is not None:
             statement = statement.where(UserVocabularyItem.id.in_(item_ids))
-        rows = await self._session.execute(
-            statement.order_by(
-                UserVocabularyItem.study_count,
-                UserVocabularyItem.last_studied_at.asc().nulls_first(),
-                UserVocabularyItem.id,
-            ).limit(limit)
-        )
+        rows = await self._session.execute(statement.order_by(*STUDY_ORDER).limit(limit))
         return [StudyCandidate(item_id, count) for item_id, count in rows]
+
+    async def statuses_of(
+        self, user_id: UUID, item_ids: Sequence[UUID]
+    ) -> list[tuple[UUID, EnrichmentStatus]]:
+        rows = await self._session.execute(
+            select(UserVocabularyItem.id, UserVocabularyItem.enrichment_status).where(
+                UserVocabularyItem.user_id == user_id, UserVocabularyItem.id.in_(item_ids)
+            )
+        )
+        return [(item_id, status) for item_id, status in rows]
+
+    async def study_order_ids(
+        self, user_id: UUID, collection_id: UUID | None, limit: int
+    ) -> list[UUID]:
+        statement = select(UserVocabularyItem.id).where(UserVocabularyItem.user_id == user_id)
+        if collection_id is not None:
+            statement = statement.where(
+                UserVocabularyItem.id.in_(item_ids_in_collection(collection_id))
+            )
+        rows = await self._session.scalars(statement.order_by(*STUDY_ORDER).limit(limit))
+        return list(rows)
 
     async def count_owned(self, user_id: UUID) -> int:
         total = await self._session.scalar(

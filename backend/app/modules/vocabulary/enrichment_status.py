@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -33,6 +34,16 @@ class VocabularyEnrichment:
         if item is None:
             return None
         return RequestedItem(item.id, item.meaning_id, item.enrichment_status, item.updated_at)
+
+    async def study_order(
+        self, user_id: UUID, collection_id: UUID | None, count: int
+    ) -> list[UUID]:
+        return await self._repository.study_order_ids(user_id, collection_id, count)
+
+    async def statuses(
+        self, user_id: UUID, item_ids: Sequence[UUID]
+    ) -> list[tuple[UUID, EnrichmentStatus]]:
+        return await self._repository.statuses_of(user_id, item_ids)
 
     async def stage_ready(self, item_id: UUID, meaning_content_id: int) -> None:
         item = await self._repository.get(item_id)

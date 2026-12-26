@@ -12,7 +12,7 @@ function itemWith(status: EnrichmentStatus) {
 
 describe('isEnrichmentInProgress', () => {
   it.each([
-    ['pending', true],
+    ['pending', false],
     ['enriching', true],
     ['ready', false],
     ['partial', false],

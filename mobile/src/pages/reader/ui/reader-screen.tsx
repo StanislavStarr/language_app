@@ -5,6 +5,7 @@ import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities
 import { type Bookmark, codePointSlice } from '@/entities/bookmark';
 import { vocabularyVerdict } from '@/entities/lexeme';
 import { useListedPhrasalVerbTexts } from '@/entities/phrasal-verb';
+import { useIsFreePlan } from '@/entities/user';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
 import { useReaderSettingsHydrated } from '@/features/reader-settings';
 import { useReadingProgress } from '@/features/save-reading-progress';
@@ -100,9 +101,10 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const openSettings = useCallback(() => {
     router.push('/reader-settings');
   }, [router]);
+  const freePlan = useIsFreePlan();
   const askBook = useCallback(() => {
-    router.push(`/books/${book.id}/questions`);
-  }, [router, book.id]);
+    router.push(freePlan ? '/subscription' : `/books/${book.id}/questions`);
+  }, [router, book.id, freePlan]);
   const afterSheetClose = useAfterSheetClose();
   const [bookmarkDraft, setBookmarkDraft] = useState<BookmarkDraft | null>(null);
   const [editedBookmark, setEditedBookmark] = useState<Bookmark | null>(null);

@@ -1,5 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { USAGE_LIMIT_NOTICE } from '@/shared/api';
+import { useNoticeStore } from '@/shared/lib';
 import { installFakeBackend, renderScreen } from '@/shared/testing';
 
 import { BookQaPage } from './book-qa-page';
@@ -248,7 +250,6 @@ describe('BookQaPage', () => {
   });
 
   it.each([
-    ['usage_limit_exceeded', 429, 'Достигнут дневной лимит. Попробуйте завтра.'],
     ['ai_temporarily_unavailable', 503, 'Подсказки ИИ временно недоступны. Попробуйте позже.'],
     ['book_not_indexed', 409, 'Книга ещё не готова к вопросам. Попробуйте чуть позже.'],
   ])('explains the %s error', async (code, status, message) => {
@@ -258,6 +259,39 @@ describe('BookQaPage', () => {
 
     expect(await screen.findByText(message)).toBeOnTheScreen();
     expect(screen.getByLabelText('Вопрос по прочитанной части').props.value).toBe('Who?');
+  });
+
+  it('says that the daily limit is over with a toast and leaves the question in the field', async () => {
+    useNoticeStore.setState({ notice: null, queue: [] });
+    await open({
+      [ASK_URL]: {
+        status: 429,
+        body: { error: { code: 'usage_limit_exceeded', message: 'x' } },
+      },
+    });
+
+    await ask('Who?');
+
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe(USAGE_LIMIT_NOTICE);
+    });
+    expect(screen.queryByText('Достигнут дневной лимит. Попробуйте завтра.')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Вопрос по прочитанной части').props.value).toBe('Who?');
+  });
+
+  it('explains that the question needs a subscription and leads to the subscription screen', async () => {
+    await open({
+      [ASK_URL]: {
+        status: 403,
+        body: { error: { code: 'plan_required', message: 'x' } },
+      },
+    });
+
+    await ask('Who?');
+
+    expect(await screen.findByText('Эта функция доступна с подпиской.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Что даёт подписка' }));
+    expect(mockPush).toHaveBeenCalledWith('/subscription');
   });
 
   it('waits for a book that is still being indexed', async () => {

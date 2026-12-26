@@ -9,7 +9,3 @@ export function savedItemId(error: unknown): string | null {
   const id = error.details?.vocabulary_item_id;
   return typeof id === 'string' ? id : null;
 }
-
-export function isUsageLimit(error: unknown): boolean {
-  return error instanceof ApiError && error.code === 'usage_limit_exceeded';
-}

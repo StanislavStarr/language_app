@@ -1,0 +1,2 @@
+export const PREPARE_POLL_INTERVAL_MS = 3_000;
+export const PREPARE_MAX_WAIT_MS = 90_000;

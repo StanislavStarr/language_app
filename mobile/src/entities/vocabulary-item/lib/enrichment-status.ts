@@ -1,15 +1,19 @@
 import type { EnrichmentStatus } from '../model/types';
 
 export const ENRICHMENT_STATUS_LABEL: Record<EnrichmentStatus, string> = {
-  pending: 'В очереди',
+  pending: 'Не подготовлена',
   enriching: 'Готовится',
   ready: 'Готова',
   partial: 'Частично',
   failed: 'Не удалось',
 };
 
+export function isStudyReadyStatus(status: EnrichmentStatus): boolean {
+  return status === 'ready' || status === 'partial';
+}
+
 export function isEnrichmentInProgress(status: EnrichmentStatus): boolean {
-  return status === 'pending' || status === 'enriching';
+  return status === 'enriching';
 }
 
 export function hasEnrichmentInProgress(

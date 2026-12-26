@@ -1,7 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { userKeys, type UserProfile } from '@/entities/user';
+import { USAGE_LIMIT_NOTICE } from '@/shared/api';
 import { useNoticeStore } from '@/shared/lib';
-import { installFakeBackend, phrasalVerb, renderScreen, vocabularyItem } from '@/shared/testing';
+import {
+  installFakeBackend,
+  phrasalVerb,
+  renderScreen,
+  userProfile,
+  vocabularyItem,
+} from '@/shared/testing';
 
 import { AddWordPage } from './add-word-page';
 
@@ -54,9 +62,14 @@ const COLLECTIONS = {
 };
 const cleanups: (() => void)[] = [];
 
-async function renderPage(initialText?: string) {
+async function renderPage(initialText?: string, plan?: UserProfile['plan']) {
   const view = await renderScreen(<AddWordPage initialText={initialText} />);
   cleanups.push(view.cleanup);
+  if (plan !== undefined) {
+    await act(() => {
+      view.queryClient.setQueryData(userKeys.me(), userProfile({ plan }));
+    });
+  }
 }
 
 async function search(text: string, context?: string) {
@@ -120,7 +133,7 @@ describe('AddWordPage', () => {
 
     expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
     expect(screen.getByText('I look forward to our meeting.')).toBeOnTheScreen();
-    expect(screen.getByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
+    expect(screen.getByText('Подсказки значений на сегодня закончились')).toBeOnTheScreen();
   });
 
   it('looks the passed expression up right away', async () => {
@@ -357,10 +370,11 @@ describe('AddWordPage', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
 
-    expect(
-      await screen.findByText('Достигнут дневной лимит. Попробуйте завтра.'),
-    ).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe(USAGE_LIMIT_NOTICE);
+    });
     expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Подсказки значений на сегодня закончились')).toBeOnTheScreen();
   });
 
   it('offers a typo suggestion above the meanings and searches it on tap', async () => {
@@ -437,7 +451,7 @@ describe('AddWordPage', () => {
     await renderPage();
     await search('bank');
 
-    expect(await screen.findByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
+    expect(await screen.findByText('Подсказки значений на сегодня закончились')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
   });
 
@@ -455,9 +469,10 @@ describe('AddWordPage', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
 
-    expect(
-      await screen.findByText('Достигнут дневной лимит. Попробуйте завтра.'),
-    ).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(useNoticeStore.getState().notice?.message).toBe(USAGE_LIMIT_NOTICE);
+    });
+    expect(screen.queryByText('Достигнут дневной лимит. Попробуйте завтра.')).not.toBeOnTheScreen();
   });
 
   it('offers the suggested spelling and searches again', async () => {
@@ -565,5 +580,58 @@ describe('AddWordPage', () => {
 
     expect(await screen.findByText('Слишком много запросов. Подождите немного.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Слово или выражение')).toBeOnTheScreen();
+  });
+
+  describe('without a subscription', () => {
+    it('sends the missing-meaning button to the subscription screen without asking the AI', async () => {
+      const backend = installFakeBackend({
+        ...COLLECTIONS,
+        [LOOKUP]: { status: 200, body: lookupBody() },
+      });
+      await renderPage(undefined, 'free');
+      await search('bank');
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
+
+      expect(mockPush).toHaveBeenCalledWith('/subscription');
+      expect(backend.callsTo('POST /api/v1/lexemes/5/ai-meanings')).toEqual([]);
+    });
+
+    it('explains that AI meanings for a word outside the dictionary need a subscription', async () => {
+      installFakeBackend({
+        ...COLLECTIONS,
+        [LOOKUP]: { status: 200, body: lookupBody({ lexeme: null, meanings: [] }) },
+      });
+      await renderPage(undefined, 'free');
+      await search('blorp');
+
+      expect(await screen.findByText('Значения от ИИ доступны с подпиской')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Что даёт подписка' }));
+
+      expect(mockPush).toHaveBeenCalledWith('/subscription');
+    });
+
+    it('offers the subscription when the daily hints are over', async () => {
+      installFakeBackend({
+        ...COLLECTIONS,
+        [LOOKUP]: { status: 200, body: lookupBody({ ai_limited: true }) },
+      });
+      await renderPage(undefined, 'free');
+      await search('bank');
+
+      expect(await screen.findByRole('button', { name: 'Что даёт подписка' })).toBeOnTheScreen();
+    });
+
+    it('does not tell a subscriber about the subscription', async () => {
+      installFakeBackend({
+        ...COLLECTIONS,
+        [LOOKUP]: { status: 200, body: lookupBody({ lexeme: null, meanings: [] }) },
+      });
+      await renderPage(undefined, 'premium');
+      await search('blorp');
+
+      expect(await screen.findByText('Ничего не найдено')).toBeOnTheScreen();
+      expect(screen.queryByText('Значения от ИИ доступны с подпиской')).not.toBeOnTheScreen();
+    });
   });
 });

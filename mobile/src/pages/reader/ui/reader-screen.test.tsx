@@ -18,6 +18,11 @@ jest.mock('@/features/save-reading-progress', () => ({
 jest.mock('@/features/reader-settings', () => ({
   useReaderSettingsHydrated: () => true,
 }));
+let mockFreePlan = false;
+
+jest.mock('@/entities/user', () => ({
+  useIsFreePlan: () => mockFreePlan,
+}));
 jest.mock('@/entities/phrasal-verb', () => ({
   useListedPhrasalVerbTexts: () => ({ data: new Set<string>() }),
 }));
@@ -72,6 +77,7 @@ describe('ReaderScreen', () => {
     mockSchedule.mockReset();
     mockBack.mockReset();
     mockPush.mockReset();
+    mockFreePlan = false;
   });
 
   it('reports the first visible paragraph while reading', async () => {
@@ -90,6 +96,16 @@ describe('ReaderScreen', () => {
 
     await render(<ReaderScreen book={BOOK} toc={[]} peekPosition={2} />);
     expect(mockReaderViewProps.onAsk).toBeUndefined();
+  });
+
+  it('sends a reader without a subscription from the question button to the subscription screen', async () => {
+    mockFreePlan = true;
+    await render(<ReaderScreen book={BOOK} toc={[]} />);
+
+    mockReaderViewProps.onAsk?.();
+
+    expect(mockPush).toHaveBeenCalledWith('/subscription');
+    expect(mockPush).not.toHaveBeenCalledWith('/books/b1/questions');
   });
 
   it('opens the reading settings screen', async () => {

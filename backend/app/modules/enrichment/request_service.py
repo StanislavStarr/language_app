@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.ai.tiers import AIProviders
+from app.modules.enrichment.targets import ChosenWords, NextWords
 from app.modules.lexicon.content_service import MeaningContentService
 from app.modules.lexicon.exceptions import AiTemporarilyUnavailableError
 from app.modules.usage.ai_choice import enrichment_provider
@@ -23,6 +24,12 @@ ENRICHMENT_STALE_AFTER = timedelta(minutes=10)
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedBatch:
+    items: list[tuple[UUID, EnrichmentStatus]]
+    limit_reached: bool
 
 
 class EnrichmentScheduling(Protocol):
@@ -52,6 +59,26 @@ class EnrichmentRequestService:
         self._providers = collaborators.providers
         self._scheduler = collaborators.scheduler
         self._now = now
+
+    async def prepare_for_study(self, user: User, target: ChosenWords | NextWords) -> PreparedBatch:
+        if isinstance(target, ChosenWords):
+            return await self._prepare(user, target.item_ids)
+        item_ids = await self._vocabulary.study_order(user.id, target.collection_id, target.count)
+        return await self._prepare(user, item_ids)
+
+    async def statuses(
+        self, user: User, item_ids: Sequence[UUID]
+    ) -> list[tuple[UUID, EnrichmentStatus]]:
+        return await self._vocabulary.statuses(user.id, item_ids)
+
+    async def _prepare(self, user: User, item_ids: Sequence[UUID]) -> PreparedBatch:
+        prepared: list[tuple[UUID, EnrichmentStatus]] = []
+        for item_id in item_ids:
+            try:
+                prepared.append((item_id, await self.request(user, item_id)))
+            except UsageLimitExceededError:
+                return PreparedBatch(prepared, limit_reached=True)
+        return PreparedBatch(prepared, limit_reached=False)
 
     async def request(self, user: User, item_id: UUID) -> EnrichmentStatus:
         item = await self._vocabulary.lock_owned(item_id, user.id)

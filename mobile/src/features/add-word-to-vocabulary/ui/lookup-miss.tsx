@@ -1,4 +1,7 @@
+import { useIsFreePlan } from '@/entities/user';
 import { AppText, Button, Card, PinnedLayout } from '@/shared/ui';
+
+import { AiLimitCard, SubscriptionHint } from './subscription-hint';
 
 type Props = {
   typoSuggestion: string | null;
@@ -17,6 +20,7 @@ export function LookupMiss({
   onSuggestion,
   onEdit,
 }: Props) {
+  const free = useIsFreePlan();
   const content = (
     <>
       {contextSentence ? (
@@ -35,11 +39,12 @@ export function LookupMiss({
           <AppText tone="muted">Проверь написание или попробуй другое слово.</AppText>
         </Card>
       )}
-      {aiLimited ? (
-        <Card>
-          <AppText variant="title">Лимит AI на сегодня исчерпан</AppText>
-          <AppText tone="muted">Попробуй найти значение в словаре или вернись завтра.</AppText>
-        </Card>
+      {aiLimited ? <AiLimitCard /> : null}
+      {free && !aiLimited && !typoSuggestion ? (
+        <SubscriptionHint
+          title="Значения от ИИ доступны с подпиской"
+          text="Если слова нет в словаре, подписка найдёт его значения."
+        />
       ) : null}
     </>
   );

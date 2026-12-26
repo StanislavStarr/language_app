@@ -1,11 +1,13 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { type Meaning, MeaningOption } from '@/entities/lexeme';
-import { getErrorMessage } from '@/shared/api';
-import { AppText, Button, Card, FormError, SPACING } from '@/shared/ui';
+import { useIsFreePlan } from '@/entities/user';
+import { getErrorMessage, isPlanRequiredError, isUsageLimitError } from '@/shared/api';
+import { AppText, Button, FormError, SPACING } from '@/shared/ui';
 
-import { isUsageLimit } from '../lib/saved-item-id';
 import type { useMeaningChoice } from '../model/use-meaning-choice';
+import { AiLimitCard, SubscriptionHint } from './subscription-hint';
 
 type Choice = ReturnType<typeof useMeaningChoice>;
 
@@ -27,6 +29,8 @@ export function MeaningList({
   contextSentence,
 }: Props) {
   const { meanings, more, ai, canShowMore } = choice;
+  const router = useRouter();
+  const free = useIsFreePlan();
 
   return (
     <View style={styles.list}>
@@ -54,23 +58,30 @@ export function MeaningList({
       {ai.data?.meanings.length === 0 ? (
         <AppText tone="muted">ИИ не нашёл новых значений.</AppText>
       ) : null}
-      {ai.error ? <FormError message={getErrorMessage(ai.error)} /> : null}
-      {ai.data === undefined && !aiLimited && !isUsageLimit(ai.error) ? (
+      {ai.error && !isUsageLimitError(ai.error) && !isPlanRequiredError(ai.error) ? (
+        <FormError message={getErrorMessage(ai.error)} />
+      ) : null}
+      {isPlanRequiredError(ai.error) ? (
+        <SubscriptionHint
+          title="Значения от ИИ доступны с подпиской"
+          text="Если в словаре нет нужного значения, подписка поможет найти его."
+        />
+      ) : null}
+      {ai.data === undefined && !aiLimited && !isUsageLimitError(ai.error) ? (
         <Button
           label="Нет нужного значения"
           variant="link"
           loading={ai.isPending}
           onPress={() => {
+            if (free) {
+              router.push('/subscription');
+              return;
+            }
             ai.mutate({ lexemeId, context: contextSentence });
           }}
         />
       ) : null}
-      {aiLimited ? (
-        <Card>
-          <AppText variant="title">Лимит AI на сегодня исчерпан</AppText>
-          <AppText tone="muted">Попробуй найти значение в словаре или вернись завтра.</AppText>
-        </Card>
-      ) : null}
+      {aiLimited || isUsageLimitError(ai.error) ? <AiLimitCard /> : null}
     </View>
   );
 }

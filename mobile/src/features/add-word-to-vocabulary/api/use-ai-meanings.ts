@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 
-import { apiClient, unwrap } from '@/shared/api';
+import { apiClient, notifyUsageLimit, unwrap } from '@/shared/api';
 
 type Variables = { lexemeId: number; context: string | null };
 
 export function useAiMeanings() {
   return useMutation({
+    onError: notifyUsageLimit,
     mutationFn: ({ lexemeId, context }: Variables) =>
       unwrap(
         apiClient.POST('/api/v1/lexemes/{lexeme_id}/ai-meanings', {

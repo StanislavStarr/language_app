@@ -35,7 +35,7 @@ type ChoiceProps = {
 function WordChoice({ item, selected, blocked, onToggle }: ChoiceProps) {
   const { colors, radii, spacing } = useTheme();
   const ready = isReadyForStudy(item);
-  const disabled = !ready || (blocked && !selected);
+  const disabled = blocked && !selected;
 
   return (
     <Pressable
@@ -61,7 +61,7 @@ function WordChoice({ item, selected, blocked, onToggle }: ChoiceProps) {
         {selected ? `${item.lexeme.text} · выбрано` : item.lexeme.text}
       </AppText>
       <AppText variant="caption" tone="muted">
-        {ready ? item.meaning.translations.join(', ') : 'Карточка не готова'}
+        {ready ? item.meaning.translations.join(', ') : 'Подготовим перед занятием'}
       </AppText>
     </Pressable>
   );
@@ -86,7 +86,6 @@ export function ManualWordPicker({ collectionId, selectedIds, limitReached, onTo
     );
   }
   const items = data.pages.flatMap((page) => page.items);
-  const available = items.filter(isReadyForStudy).length;
   const shown = items.filter((item) => matchesQuery(item, query));
 
   return (
@@ -99,7 +98,7 @@ export function ManualWordPicker({ collectionId, selectedIds, limitReached, onTo
         plainInput
       />
       <AppText variant="caption" tone="primary">
-        {`Выбрано ${String(selectedIds.length)} · доступно ${String(available)}`}
+        {`Выбрано ${String(selectedIds.length)} · слов ${String(items.length)}`}
       </AppText>
       {shown.map((item) => (
         <WordChoice

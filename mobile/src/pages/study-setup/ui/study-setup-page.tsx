@@ -11,11 +11,12 @@ import {
   SIZE_PRESETS,
   useStartStudySession,
 } from '@/features/start-study-session';
-import { getErrorMessage } from '@/shared/api';
+import { getErrorMessage, showUsageLimitNotice } from '@/shared/api';
 import { wordsCount } from '@/shared/lib';
 import { AppText, Button, Card, FormError, Screen, Segmented, TextField } from '@/shared/ui';
 
 import { buildRequest, type SetupChoice } from '../lib/build-request';
+import { usePrepareWords } from '../model/use-prepare-words';
 import { ManualWordPicker } from './manual-word-picker';
 
 type Props = {
@@ -69,6 +70,8 @@ function CollectionCard({ collectionId }: { collectionId: string }) {
 export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }: Props) {
   const router = useRouter();
   const start = useStartStudySession();
+  const words = usePrepareWords();
+  const [startProblem, setStartProblem] = useState<string | null>(null);
   const [sizeChoice, setSizeChoice] = useState(String(DEFAULT_SESSION_SIZE));
   const [customSize, setCustomSize] = useState('');
   const [chosenMode, setMode] = useState<Mode>(itemId === undefined ? 'random' : 'manual');
@@ -89,6 +92,49 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
   const count = mode === 'manual' ? selectedIds.length : size;
   const startLabel = choice === null || count === null ? 'Начать' : `Начать · ${wordsCount(count)}`;
 
+  const openSession = (request: SetupChoice) => {
+    start.mutate(buildRequest(request), {
+      onSuccess: (session) => {
+        router.replace(`/study/${session.id}`);
+      },
+    });
+  };
+
+  const begin = async (picked: SetupChoice) => {
+    setStartProblem(null);
+    if (picked.mode === 'random' && picked.irregularVerbs) {
+      openSession(picked);
+      return;
+    }
+    const prepared = await words.prepare(
+      picked.mode === 'manual'
+        ? { itemIds: picked.itemIds }
+        : { count: picked.size, collectionId: picked.collectionId },
+    );
+    if (prepared.cancelled) {
+      return;
+    }
+    if (prepared.planClosed && picked.mode === 'manual') {
+      router.push('/subscription');
+      return;
+    }
+    if (prepared.limitReached) {
+      showUsageLimitNotice();
+    }
+    if (picked.mode === 'random') {
+      openSession(picked);
+      return;
+    }
+    const readyIds = picked.itemIds.filter((id) => prepared.readyIds.includes(id));
+    if (readyIds.length < MIN_SESSION_SIZE) {
+      setStartProblem(
+        `Для занятия нужно хотя бы ${String(MIN_SESSION_SIZE)} готовых слова. Попробуйте позже.`,
+      );
+      return;
+    }
+    openSession({ ...picked, itemIds: readyIds });
+  };
+
   const toggle = (id: string) => {
     setSelectedIds((ids) =>
       ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
@@ -101,16 +147,14 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
       scrollable
       footer={
         <Button
-          label={startLabel}
-          accessibilityLabel={startLabel}
+          label={words.preparing ? 'Готовим слова…' : startLabel}
+          accessibilityLabel={words.preparing ? 'Готовим слова' : startLabel}
           disabled={choice === null}
-          loading={start.isPending}
+          loading={start.isPending || words.preparing}
           onPress={() => {
             if (choice !== null) {
-              start.mutate(buildRequest(choice), {
-                onSuccess: (session) => {
-                  router.replace(`/study/${session.id}`);
-                },
+              void begin(choice).catch((error: unknown) => {
+                setStartProblem(getErrorMessage(error));
               });
             }
           }}
@@ -195,6 +239,12 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
           onToggle={toggle}
         />
       )}
+      {words.progress !== null && words.progress.total > 0 ? (
+        <AppText tone="muted">
+          {`Готово ${String(words.progress.finished)} из ${String(words.progress.total)}`}
+        </AppText>
+      ) : null}
+      {startProblem ? <FormError message={startProblem} /> : null}
       {start.error ? <FormError message={getErrorMessage(start.error)} /> : null}
     </Screen>
   );

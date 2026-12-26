@@ -6,3 +6,10 @@ export { reportUnexpectedError } from './report-unexpected-error';
 export { isRetryableError, RETRY_DELAYS_MS, retryDelayMs, shouldRetryQuery } from './retry-policy';
 export type { components } from './schema';
 export { unwrap } from './unwrap';
+export {
+  isPlanRequiredError,
+  isUsageLimitError,
+  notifyUsageLimit,
+  showUsageLimitNotice,
+  USAGE_LIMIT_NOTICE,
+} from './usage-limit';

@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { getErrorMessage } from '@/shared/api';
+import { getErrorMessage, isUsageLimitError, notifyUsageLimit } from '@/shared/api';
 import { AppText, BottomSheet, Button, ErrorState, LoadingState, SPACING } from '@/shared/ui';
 
 import { type PassageTarget, usePassageTranslation } from '../api/use-passage-translation';
@@ -30,12 +31,20 @@ type ContentProps = {
 
 function SheetContent({ target, onBookmark, onClose }: ContentProps) {
   const translation = usePassageTranslation(target);
+  const limitReached = isUsageLimitError(translation.error);
+
+  useEffect(() => {
+    if (limitReached) {
+      notifyUsageLimit(translation.error);
+      onClose();
+    }
+  }, [limitReached, translation.error, onClose]);
 
   return (
     <BottomSheet onClose={onClose}>
       <View style={styles.content}>
         <AppText variant="title">Перевод</AppText>
-        {translation.error ? (
+        {translation.error && !limitReached ? (
           <ErrorState
             compact
             message={getErrorMessage(translation.error)}
@@ -44,7 +53,7 @@ function SheetContent({ target, onBookmark, onClose }: ContentProps) {
             }}
           />
         ) : null}
-        {translation.data === undefined && !translation.error ? (
+        {translation.data === undefined && (!translation.error || limitReached) ? (
           <LoadingState label="Переводим…" compact />
         ) : null}
         {translation.data ? (

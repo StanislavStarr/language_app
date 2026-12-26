@@ -340,7 +340,7 @@ describe('WordLookupSheet', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Другие значения' }));
 
-    expect(await screen.findByText('Лимит AI на сегодня исчерпан')).toBeOnTheScreen();
+    expect(await screen.findByText('Подсказки значений на сегодня закончились')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Нет нужного значения' })).not.toBeOnTheScreen();
   });
 

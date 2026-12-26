@@ -47,6 +47,9 @@ export function WordCardContent({ item }: Props) {
       <AudioButton url={item.lexeme.audio_url} label={`Произношение: ${item.lexeme.text}`} />
       <EnrichmentStatusBadge status={item.enrichment_status} />
       {preparing ? <AppText tone="muted">Подготавливаем карточку…</AppText> : null}
+      {item.enrichment_status === 'pending' ? (
+        <AppText tone="muted">Определение и пример появятся, когда начнёшь учить слово.</AppText>
+      ) : null}
       <Card>
         <AppText variant="title">{translations || definition}</AppText>
         {translations ? <AppText tone="muted">{definition}</AppText> : null}

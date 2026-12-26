@@ -715,6 +715,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/vocabulary/enrichment-statuses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Enrichment Statuses */
+    post: operations['enrichment_statuses_api_v1_vocabulary_enrichment_statuses_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/vocabulary/prepare-for-study': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Prepare For Study */
+    post: operations['prepare_for_study_api_v1_vocabulary_prepare_for_study_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/vocabulary/{item_id}': {
     parameters: {
       query?: never;
@@ -1064,6 +1098,11 @@ export interface components {
      * @enum {string}
      */
     EnrichmentStatus: 'pending' | 'enriching' | 'ready' | 'partial' | 'failed';
+    /** EnrichmentStatuses */
+    EnrichmentStatuses: {
+      /** Item Ids */
+      item_ids: string[];
+    };
     /** ErrorBody */
     ErrorBody: {
       /** Code */
@@ -1137,6 +1176,11 @@ export interface components {
       past_simple_audio_url: string | null;
       /** Translation */
       translation: string;
+    };
+    /** ItemStatuses */
+    ItemStatuses: {
+      /** Items */
+      items: components['schemas']['PreparedItem'][];
     };
     /** LanguageResponse */
     LanguageResponse: {
@@ -1282,6 +1326,31 @@ export interface components {
       meanings: components['schemas']['MeaningResponse'][];
       /** Particle */
       particle: string;
+    };
+    /** PrepareForStudy */
+    PrepareForStudy: {
+      /** Collection Id */
+      collection_id?: string | null;
+      /** Count */
+      count?: number | null;
+      /** Item Ids */
+      item_ids?: string[] | null;
+    };
+    /** PreparedForStudy */
+    PreparedForStudy: {
+      /** Items */
+      items: components['schemas']['PreparedItem'][];
+      /** Limit Reached */
+      limit_reached: boolean;
+    };
+    /** PreparedItem */
+    PreparedItem: {
+      enrichment_status: components['schemas']['EnrichmentStatus'];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
     };
     /** ProgressResponse */
     ProgressResponse: {
@@ -4833,6 +4902,135 @@ export interface operations {
       };
       /** @description Too Many Requests */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  enrichment_statuses_api_v1_vocabulary_enrichment_statuses_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EnrichmentStatuses'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ItemStatuses'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  prepare_for_study_api_v1_vocabulary_prepare_for_study_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PrepareForStudy'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PreparedForStudy'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };
