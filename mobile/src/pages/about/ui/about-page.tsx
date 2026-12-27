@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { AppText, BrandLockup, Button, Card, Screen } from '@/shared/ui';
 
@@ -32,20 +32,22 @@ export function AboutPage() {
         <AppText variant="caption" tone="muted">
           Основаны на Wiktionary. Лицензия CC BY-SA 4.0. Данные могли быть изменены и дополнены.
         </AppText>
-        <Button
-          label="Wiktionary"
-          variant="secondary"
-          onPress={() => {
-            open(WIKTIONARY_URL);
-          }}
-        />
-        <Button
-          label="Лицензия CC BY-SA 4.0"
-          variant="secondary"
-          onPress={() => {
-            open(LICENSE_URL);
-          }}
-        />
+        <View style={{ gap: 8 }}>
+          <Button
+            label="Wiktionary"
+            variant="secondary"
+            onPress={() => {
+              open(WIKTIONARY_URL);
+            }}
+          />
+          <Button
+            label="Лицензия CC BY-SA 4.0"
+            variant="secondary"
+            onPress={() => {
+              open(LICENSE_URL);
+            }}
+          />
+        </View>
       </Card>
       {__DEV__ ? (
         <Card>
