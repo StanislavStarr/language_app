@@ -18,6 +18,7 @@ jest.mock('expo-router', () => ({
 const ADD = 'POST /api/v1/vocabulary';
 const TARGET: BookTarget = {
   kind: 'book',
+  text: 'bank',
   bookId: 'b1',
   paragraphId: 7,
   charStart: 4,

@@ -4,6 +4,7 @@ import { AppText, Button, Card, PinnedLayout } from '@/shared/ui';
 import { AiLimitCard, SubscriptionHint } from './subscription-hint';
 
 type Props = {
+  heading?: string;
   typoSuggestion: string | null;
   aiLimited: boolean;
   contextSentence?: string | null;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function LookupMiss({
+  heading,
   typoSuggestion,
   aiLimited,
   contextSentence = null,
@@ -25,6 +27,7 @@ export function LookupMiss({
   const free = useIsFreePlan();
   const content = (
     <>
+      {heading ? <AppText variant="heading">{heading}</AppText> : null}
       {contextSentence ? (
         <Card>
           <AppText variant="title">Контекст</AppText>

@@ -177,6 +177,17 @@ describe('ReaderScreen', () => {
       return reset;
     }
 
+    it('gives the word sheet the selected text together with its place in the book', async () => {
+      await openWith('very numerous');
+
+      expect(mockSheets.lookup?.target).toEqual({
+        kind: 'book',
+        bookId: 'b1',
+        text: 'very numerous',
+        ...SPAN,
+      });
+    });
+
     it('clears the selection when the word sheet is closed', async () => {
       const reset = await openWith('bank');
       expect(mockSheets.lookup?.target).not.toBeNull();

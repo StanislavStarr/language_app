@@ -487,7 +487,7 @@ describe('ReaderPage', () => {
     });
 
     expect(await screen.findByText('Привет, друг')).toBeOnTheScreen();
-    expect(screen.queryByText('Hello there, dear friend')).not.toBeOnTheScreen();
+    expect(screen.getByText('Hello there, dear friend')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /Добавить/ })).not.toBeOnTheScreen();
     expect(backend.callsTo('POST /api/v1/lexemes/translate')).toEqual([
       { book_id: 'b1', paragraph_id: 1, char_start: 0, char_end: 24 },

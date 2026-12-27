@@ -15,6 +15,7 @@ jest.mock('expo-router', () => ({
 
 const TARGET: BookTarget = {
   kind: 'book',
+  text: 'bank',
   bookId: 'b1',
   paragraphId: 7,
   charStart: 4,
@@ -372,6 +373,17 @@ describe('WordLookupSheet', () => {
       await screen.findByText('Сервер временно недоступен. Попробуйте через минуту.'),
     ).toBeOnTheScreen();
     expect(backend.callsTo(LOOKUP)).toHaveLength(1);
+  });
+
+  it('names the selected text above the explanation when the dictionary has nothing', async () => {
+    installFakeBackend({
+      ...COLLECTIONS,
+      [LOOKUP]: { status: 200, body: lookupBody({ lexeme: null, meanings: [] }) },
+    });
+    await renderSheet({ ...TARGET, text: 'very numerous' });
+
+    expect(await screen.findByText('very numerous')).toBeOnTheScreen();
+    expect(screen.getByText('Ничего не найдено')).toBeOnTheScreen();
   });
 
   describe('leaving for the subscription screen', () => {

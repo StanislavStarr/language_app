@@ -6,6 +6,7 @@ export type ManualTarget = {
 
 export type BookTarget = {
   kind: 'book';
+  text: string;
   bookId: string;
   paragraphId: number;
   charStart: number;

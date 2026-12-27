@@ -38,6 +38,8 @@ describe('PassageTranslationSheet', () => {
     await open();
 
     expect(await screen.findByText('банк')).toBeOnTheScreen();
+    expect(screen.getByText('ОРИГИНАЛ')).toBeOnTheScreen();
+    expect(screen.getByText('a bank')).toBeOnTheScreen();
   });
 
   it('closes with a toast instead of an error when the daily limit is over', async () => {

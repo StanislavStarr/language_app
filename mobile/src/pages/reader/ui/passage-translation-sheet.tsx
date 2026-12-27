@@ -60,6 +60,12 @@ function SheetContent({ target, onBookmark, onClose }: ContentProps) {
           <>
             <View style={styles.group}>
               <AppText variant="micro" tone="muted">
+                ОРИГИНАЛ
+              </AppText>
+              <AppText variant="title">{translation.data.text}</AppText>
+            </View>
+            <View style={styles.group}>
+              <AppText variant="micro" tone="muted">
                 ПЕРЕВОД
               </AppText>
               <AppText variant="title">{translation.data.translation}</AppText>

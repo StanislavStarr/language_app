@@ -35,6 +35,7 @@ export function LookupResult({
   if (lookup.lexeme === null) {
     return (
       <LookupMiss
+        heading={target.kind === 'book' ? target.text : undefined}
         typoSuggestion={lookup.typo_suggestion}
         aiLimited={lookup.ai_limited}
         contextSentence={lookup.context_sentence}

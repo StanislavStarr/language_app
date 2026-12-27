@@ -68,7 +68,7 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
         setPassageTarget({ bookId: book.id, ...span });
         return;
       }
-      setLookupTarget({ kind: 'book', bookId: book.id, ...span });
+      setLookupTarget({ kind: 'book', bookId: book.id, text, ...span });
       trackEvent('word_tapped', { book_id: book.id });
     },
     [book.id, listedPhrasalVerbs],
