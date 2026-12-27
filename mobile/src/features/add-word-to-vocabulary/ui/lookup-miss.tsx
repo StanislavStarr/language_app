@@ -10,6 +10,7 @@ type Props = {
   pinned?: boolean;
   onSuggestion: (text: string) => void;
   onEdit?: () => void;
+  onLeave?: () => void;
 };
 
 export function LookupMiss({
@@ -19,6 +20,7 @@ export function LookupMiss({
   pinned = false,
   onSuggestion,
   onEdit,
+  onLeave,
 }: Props) {
   const free = useIsFreePlan();
   const content = (
@@ -39,11 +41,12 @@ export function LookupMiss({
           <AppText tone="muted">Проверь написание или попробуй другое слово.</AppText>
         </Card>
       )}
-      {aiLimited ? <AiLimitCard /> : null}
+      {aiLimited ? <AiLimitCard onOpen={onLeave} /> : null}
       {free && !aiLimited && !typoSuggestion ? (
         <SubscriptionHint
           title="Значения от ИИ доступны с подпиской"
           text="Если слова нет в словаре, подписка найдёт его значения."
+          onOpen={onLeave}
         />
       ) : null}
     </>

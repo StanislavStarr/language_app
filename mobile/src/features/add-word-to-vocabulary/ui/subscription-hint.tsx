@@ -6,9 +6,10 @@ import { AppText, Button, Card } from '@/shared/ui';
 type Props = {
   title: string;
   text: string;
+  onOpen?: () => void;
 };
 
-export function SubscriptionHint({ title, text }: Props) {
+export function SubscriptionHint({ title, text, onOpen }: Props) {
   const router = useRouter();
 
   return (
@@ -20,19 +21,21 @@ export function SubscriptionHint({ title, text }: Props) {
         variant="secondary"
         onPress={() => {
           router.push('/subscription');
+          onOpen?.();
         }}
       />
     </Card>
   );
 }
 
-export function AiLimitCard() {
+export function AiLimitCard({ onOpen }: { onOpen?: () => void }) {
   const free = useIsFreePlan();
 
   return free ? (
     <SubscriptionHint
       title="Подсказки значений на сегодня закончились"
       text="Значения из словаря работают как обычно. С подпиской подсказок по контексту больше."
+      onOpen={onOpen}
     />
   ) : (
     <Card>

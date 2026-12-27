@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 
 import { ReaderScreen } from './reader-screen';
 
@@ -10,6 +10,15 @@ const mockReaderViewProps: {
   onAsk?: () => void;
   onBack?: () => void;
   onOpenSettings?: () => void;
+  onLookup?: (selection: {
+    span: { paragraphId: number; charStart: number; charEnd: number };
+    text: string;
+  }) => void;
+  registerSelectionReset?: (reset: (() => void) | null) => void;
+} = {};
+const mockSheets: {
+  lookup?: { target: unknown; onClose: () => void; onBookmark?: () => void };
+  passage?: { target: unknown; onClose: () => void; onBookmark?: () => void };
 } = {};
 
 jest.mock('@/features/save-reading-progress', () => ({
@@ -36,11 +45,18 @@ jest.mock('@/widgets/reader-view', () => ({
     onAsk?: () => void;
     onBack: () => void;
     onOpenSettings: () => void;
+    onLookup: (selection: {
+      span: { paragraphId: number; charStart: number; charEnd: number };
+      text: string;
+    }) => void;
+    registerSelectionReset?: (reset: (() => void) | null) => void;
   }) => {
     mockReaderViewProps.onFirstVisiblePosition = props.onFirstVisiblePosition;
     mockReaderViewProps.onAsk = props.onAsk;
     mockReaderViewProps.onBack = props.onBack;
     mockReaderViewProps.onOpenSettings = props.onOpenSettings;
+    mockReaderViewProps.onLookup = props.onLookup;
+    mockReaderViewProps.registerSelectionReset = props.registerSelectionReset;
     return null;
   },
 }));
@@ -50,7 +66,22 @@ jest.mock('expo-router', () => ({
 jest.mock('../api/use-peek-translation', () => ({
   usePeekTranslation: () => ({ data: undefined, error: null }),
 }));
-jest.mock('@/widgets/word-lookup-sheet', () => ({ WordLookupSheet: () => null }));
+jest.mock('@/widgets/word-lookup-sheet', () => ({
+  WordLookupSheet: (props: { target: unknown; onClose: () => void; onBookmark?: () => void }) => {
+    mockSheets.lookup = props;
+    return null;
+  },
+}));
+jest.mock('./passage-translation-sheet', () => ({
+  PassageTranslationSheet: (props: {
+    target: unknown;
+    onClose: () => void;
+    onBookmark?: () => void;
+  }) => {
+    mockSheets.passage = props;
+    return null;
+  },
+}));
 jest.mock('../api/use-delete-bookmark', () => ({ useDeleteBookmark: () => jest.fn() }));
 jest.mock('./create-bookmark-sheet', () => ({ CreateBookmarkSheet: () => null }));
 jest.mock('./edit-bookmark-sheet', () => ({ EditBookmarkSheet: () => null }));
@@ -131,5 +162,67 @@ describe('ReaderScreen', () => {
     mockReaderViewProps.onFirstVisiblePosition?.(3);
 
     expect(mockSchedule).not.toHaveBeenCalled();
+  });
+
+  describe('releasing the selected text', () => {
+    const SPAN = { paragraphId: 4, charStart: 0, charEnd: 4 };
+
+    async function openWith(text: string) {
+      const reset = jest.fn();
+      await render(<ReaderScreen book={BOOK} toc={[]} />);
+      mockReaderViewProps.registerSelectionReset?.(reset);
+      await act(() => {
+        mockReaderViewProps.onLookup?.({ span: SPAN, text });
+      });
+      return reset;
+    }
+
+    it('clears the selection when the word sheet is closed', async () => {
+      const reset = await openWith('bank');
+      expect(mockSheets.lookup?.target).not.toBeNull();
+      expect(reset).not.toHaveBeenCalled();
+
+      await act(() => {
+        mockSheets.lookup?.onClose();
+      });
+
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(mockSheets.lookup?.target).toBeNull();
+    });
+
+    it('clears the selection when the translation sheet is closed', async () => {
+      const reset = await openWith('There is much more');
+      expect(mockSheets.passage?.target).not.toBeNull();
+
+      await act(() => {
+        mockSheets.passage?.onClose();
+      });
+
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(mockSheets.passage?.target).toBeNull();
+    });
+
+    it('clears the selection when the sheet hands the text over to a bookmark', async () => {
+      const reset = await openWith('bank');
+
+      await act(() => {
+        mockSheets.lookup?.onBookmark?.();
+      });
+
+      expect(reset).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the sheet normally while the reader is not ready to reset anything', async () => {
+      await render(<ReaderScreen book={BOOK} toc={[]} />);
+      await act(() => {
+        mockReaderViewProps.onLookup?.({ span: SPAN, text: 'bank' });
+      });
+
+      await act(() => {
+        mockSheets.lookup?.onClose();
+      });
+
+      expect(mockSheets.lookup?.target).toBeNull();
+    });
   });
 });

@@ -103,6 +103,27 @@ describe('ProfilePage', () => {
     expect(backend.callsTo('POST /api/v1/auth/logout')).toEqual([{ refresh_token: 'r' }]);
   });
 
+  it('tells that there is no subscription and opens the subscription screen', async () => {
+    await renderPage(<ProfilePage />);
+
+    expect(await screen.findByText('Сейчас без подписки')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Что даёт подписка' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/subscription');
+  });
+
+  it('tells a subscriber that the subscription is active and still opens the screen', async () => {
+    await renderPage(<ProfilePage />, {
+      'GET /api/v1/users/me': { status: 200, body: { ...USER, plan: 'premium' } },
+    });
+
+    expect(await screen.findByText('Подписка активна')).toBeOnTheScreen();
+    expect(screen.queryByText('Сейчас без подписки')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Что даёт подписка' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/subscription');
+  });
+
   it('opens the settings', async () => {
     await renderPage(<ProfilePage />);
 

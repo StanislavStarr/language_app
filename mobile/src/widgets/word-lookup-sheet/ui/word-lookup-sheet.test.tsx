@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { userKeys } from '@/entities/user';
 import type { BookTarget } from '@/features/add-word-to-vocabulary';
 import { useNoticeStore } from '@/shared/lib';
-import { installFakeBackend, renderScreen } from '@/shared/testing';
+import { installFakeBackend, renderScreen, userProfile } from '@/shared/testing';
 
 import { WordLookupSheet } from './word-lookup-sheet';
 
@@ -371,5 +372,53 @@ describe('WordLookupSheet', () => {
       await screen.findByText('Сервер временно недоступен. Попробуйте через минуту.'),
     ).toBeOnTheScreen();
     expect(backend.callsTo(LOOKUP)).toHaveLength(1);
+  });
+
+  describe('leaving for the subscription screen', () => {
+    async function renderAsFree() {
+      const view = await renderSheet();
+      await act(() => {
+        view.queryClient.setQueryData(userKeys.me(), userProfile({ plan: 'free' }));
+      });
+      return view;
+    }
+
+    it('closes the sheet when the hint for a word outside the dictionary is opened', async () => {
+      installFakeBackend({
+        ...COLLECTIONS,
+        [LOOKUP]: { status: 200, body: lookupBody({ lexeme: null, meanings: [] }) },
+      });
+      const { onClose } = await renderAsFree();
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Что даёт подписка' }));
+
+      expect(mockPush).toHaveBeenCalledWith('/subscription');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the sheet when the missing-meaning button leads to the subscription', async () => {
+      installFakeBackend({ ...COLLECTIONS, [LOOKUP]: { status: 200, body: lookupBody() } });
+      const { onClose } = await renderAsFree();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Другие значения' }));
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Нет нужного значения' }));
+
+      expect(mockPush).toHaveBeenCalledWith('/subscription');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the sheet when the hint about the daily limit is opened', async () => {
+      installFakeBackend({
+        ...COLLECTIONS,
+        [LOOKUP]: { status: 200, body: lookupBody({ ai_limited: true, recommended: null }) },
+      });
+      const { onClose } = await renderAsFree();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Другие значения' }));
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Что даёт подписка' }));
+
+      expect(mockPush).toHaveBeenCalledWith('/subscription');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });

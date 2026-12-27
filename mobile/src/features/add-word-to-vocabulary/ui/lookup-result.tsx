@@ -41,6 +41,7 @@ export function LookupResult({
         pinned={pinned}
         onSuggestion={onSuggestion}
         onEdit={onEdit}
+        onLeave={onCardOpened}
       />
     );
   }

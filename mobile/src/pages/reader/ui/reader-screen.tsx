@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type Book, chapterIndexAt, type TocEntry, useChapter } from '@/entities/book';
 import { type Bookmark, codePointSlice } from '@/entities/bookmark';
@@ -84,11 +84,17 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const closePeek = useCallback(() => {
     setPeekTarget(null);
   }, []);
+  const selectionReset = useRef<(() => void) | null>(null);
+  const registerSelectionReset = useCallback((reset: (() => void) | null) => {
+    selectionReset.current = reset;
+  }, []);
   const closeLookup = useCallback(() => {
     setLookupTarget(null);
+    selectionReset.current?.();
   }, []);
   const closePassage = useCallback(() => {
     setPassageTarget(null);
+    selectionReset.current?.();
   }, []);
   useEffect(() => {
     if (peekPosition === undefined) {
@@ -126,12 +132,14 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
   const bookmarkFromLookup = useCallback(() => {
     if (lookupTarget !== null) {
       setLookupTarget(null);
+      selectionReset.current?.();
       startBookmark(lookupTarget);
     }
   }, [lookupTarget, startBookmark]);
   const bookmarkFromPassage = useCallback(() => {
     if (passageTarget !== null) {
       setPassageTarget(null);
+      selectionReset.current?.();
       startBookmark({
         paragraphId: passageTarget.paragraphId,
         charStart: passageTarget.charStart,
@@ -190,6 +198,7 @@ export function ReaderScreen({ book, toc, peekPosition }: Props) {
         onBack={goBack}
         onOpenSettings={openSettings}
         onAsk={peekPosition === undefined ? askBook : undefined}
+        registerSelectionReset={registerSelectionReset}
       />
       <WordLookupSheet
         target={lookupTarget}

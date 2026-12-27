@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Icon, type IconName, Screen, SPACING } from '@/shared/ui';
 
-type Feature = { icon: IconName; title: string; text: string };
+type Feature = { icon: IconName; title: string; text: string; soon?: boolean };
 
 const FEATURES: readonly Feature[] = [
   {
@@ -14,12 +14,12 @@ const FEATURES: readonly Feature[] = [
   {
     icon: 'sparkles-outline',
     title: 'Значения от ИИ',
-    text: 'Значения слов, которых нет в словаре, и «ещё значения» к любому слову.',
+    text: 'Значения слов, которых нет в словаре.',
   },
   {
     icon: 'language-outline',
     title: 'Больше переводов',
-    text: 'Больше переводов фрагментов книги в день на более сильной модели.',
+    text: 'Больше переводов в день на более сильной модели.',
   },
   {
     icon: 'albums-outline',
@@ -29,7 +29,8 @@ const FEATURES: readonly Feature[] = [
   {
     icon: 'volume-high-outline',
     title: 'Озвучка',
-    text: 'Естественный голос для слов. Появится позже.',
+    text: 'Естественный голос для слов.',
+    soon: true,
   },
 ];
 
@@ -51,21 +52,19 @@ export function SubscriptionPage() {
       }
     >
       <AppText variant="heading">Доступно с подпиской</AppText>
-      <AppText tone="muted">
-        Чтение, словарь, перевод слов двойным тапом и занятия работают без подписки. Подписка
-        открывает функции, которые тратят больше ИИ.
-      </AppText>
-      {FEATURES.map((feature) => (
-        <Card key={feature.title}>
-          <View style={styles.row}>
-            <Icon name={feature.icon} tone="primary" />
-            <View style={styles.text}>
-              <AppText variant="title">{feature.title}</AppText>
-              <AppText tone="muted">{feature.text}</AppText>
+      <View style={styles.block}>
+        {FEATURES.map((feature) => (
+          <Card key={feature.title} tone={feature.soon ? 'accent' : undefined}>
+            <View style={styles.row}>
+              <Icon name={feature.icon} tone="primary" />
+              <View style={styles.text}>
+                <AppText variant="title">{feature.title}</AppText>
+                <AppText tone="muted">{feature.text}</AppText>
+              </View>
             </View>
-          </View>
-        </Card>
-      ))}
+          </Card>
+        ))}
+      </View>
       <Card tone="accent">
         <AppText variant="title">Скоро</AppText>
         <AppText tone="muted">
@@ -77,6 +76,7 @@ export function SubscriptionPage() {
 }
 
 const styles = StyleSheet.create({
+  block: { gap: SPACING.sm },
   row: { flexDirection: 'row', gap: SPACING.md },
   text: { flex: 1, gap: SPACING.xs },
 });

@@ -18,6 +18,7 @@ type Props = {
   savedMeaningIds: readonly number[];
   aiLimited: boolean;
   contextSentence: string | null;
+  onLeave?: () => void;
 };
 
 export function MeaningList({
@@ -27,6 +28,7 @@ export function MeaningList({
   savedMeaningIds,
   aiLimited,
   contextSentence,
+  onLeave,
 }: Props) {
   const { meanings, more, ai, canShowMore } = choice;
   const router = useRouter();
@@ -65,6 +67,7 @@ export function MeaningList({
         <SubscriptionHint
           title="Значения от ИИ доступны с подпиской"
           text="Если в словаре нет нужного значения, подписка поможет найти его."
+          onOpen={onLeave}
         />
       ) : null}
       {ai.data === undefined && !aiLimited && !isUsageLimitError(ai.error) ? (
@@ -75,13 +78,14 @@ export function MeaningList({
           onPress={() => {
             if (free) {
               router.push('/subscription');
+              onLeave?.();
               return;
             }
             ai.mutate({ lexemeId, context: contextSentence });
           }}
         />
       ) : null}
-      {aiLimited || isUsageLimitError(ai.error) ? <AiLimitCard /> : null}
+      {aiLimited || isUsageLimitError(ai.error) ? <AiLimitCard onOpen={onLeave} /> : null}
     </View>
   );
 }

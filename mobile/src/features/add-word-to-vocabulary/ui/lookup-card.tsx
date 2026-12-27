@@ -135,6 +135,7 @@ export function LookupCard({
             savedMeaningIds={savedMeaningIds}
             aiLimited={aiLimited}
             contextSentence={contextSentence}
+            onLeave={onCardOpened}
           />
         </View>
       ) : null}

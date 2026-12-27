@@ -63,6 +63,21 @@ export function ProfileForm({ user }: Props) {
           </Card>
         </>
       )}
+      <AppText variant="title">Подписка</AppText>
+      <Card>
+        <AppText variant="title">
+          {user.plan === 'premium' ? 'Подписка активна' : 'Сейчас без подписки'}
+        </AppText>
+        <View style={styles.button}>
+          <Button
+            label="Что даёт подписка"
+            variant="secondary"
+            onPress={() => {
+              router.push('/subscription');
+            }}
+          />
+        </View>
+      </Card>
       <Button
         label="Настройки"
         variant="secondary"
@@ -86,4 +101,5 @@ const styles = StyleSheet.create({
   stat: { flex: 1 },
   languages: { gap: SPACING.s12 },
   divider: { height: StyleSheet.hairlineWidth },
+  button: { marginTop: SPACING.md },
 });

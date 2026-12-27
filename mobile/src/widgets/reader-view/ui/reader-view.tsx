@@ -1,6 +1,6 @@
 import { FlashList, type ViewToken } from '@shopify/flash-list';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type GestureResponderEvent,
   StyleSheet,
@@ -70,6 +70,7 @@ type Props = {
   onBack: () => void;
   onOpenSettings: () => void;
   onAsk?: () => void;
+  registerSelectionReset?: (reset: (() => void) | null) => void;
 };
 
 const HEADER_SPACE = MIN_TOUCH_TARGET + SPACING.md;
@@ -104,6 +105,7 @@ export function ReaderView({
   onBack,
   onOpenSettings,
   onAsk,
+  registerSelectionReset,
 }: Props) {
   const fontSize = useReaderSettingsStore((state) => state.fontSize);
   const keepAwake = useReaderSettingsStore((state) => state.keepAwake);
@@ -222,6 +224,12 @@ export function ReaderView({
     [onLookup, chapterIndex, snapSelection, isPeeked],
   );
   useSettledSelection(selection, lookUpSettledSelection);
+  useEffect(() => {
+    registerSelectionReset?.(clearSelection);
+    return () => {
+      registerSelectionReset?.(null);
+    };
+  }, [registerSelectionReset, clearSelection]);
   const renderParagraph = useCallback(
     ({ item }: { item: Paragraph }) => (
       <ParagraphText

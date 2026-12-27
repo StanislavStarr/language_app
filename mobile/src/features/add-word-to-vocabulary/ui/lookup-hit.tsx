@@ -125,6 +125,7 @@ export function LookupHit({
         savedMeaningIds={savedMeaningIds}
         aiLimited={aiLimited}
         contextSentence={contextSentence}
+        onLeave={onCardOpened}
       />
       {add.error && savedItemId(add.error) === null ? (
         <FormError message={getErrorMessage(add.error)} />
