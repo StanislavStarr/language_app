@@ -1,7 +1,11 @@
 from collections.abc import Sequence
 
 from app.integrations.ai.calls import call_unless_unavailable, call_with_one_retry
-from app.integrations.ai.provider import AIProvider, SenseCandidate, TranslateMeaningsRequest
+from app.integrations.ai.provider import (
+    MeaningTranslationProvider,
+    SenseCandidate,
+    TranslateMeaningsRequest,
+)
 from app.modules.lexicon.enums import TranslationSource
 from app.modules.lexicon.models import Lexeme, Meaning
 from app.modules.lexicon.repository import LexemeRepository, NewTranslation
@@ -16,7 +20,7 @@ class MeaningTranslator:
         self._call = call_unless_unavailable if raise_when_unavailable else call_with_one_retry
 
     async def translate(
-        self, provider: AIProvider, lexeme: Lexeme, meanings: Sequence[Meaning]
+        self, provider: MeaningTranslationProvider, lexeme: Lexeme, meanings: Sequence[Meaning]
     ) -> dict[int, list[str]]:
         if not meanings:
             return {}

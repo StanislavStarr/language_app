@@ -54,6 +54,16 @@ TARGET_DATABASE_URL="$NEON_URL" ./scripts/copy-shared-data.sh
 cd backend && DATABASE_URL="$NEON_URL" OPENAI_API_KEY="$OPENAI_KEY" uv run python -m scripts.seed_demo_books; cd ..
 ```
 
+Если пакетный перевод частых значений (T9.11, `docs/DEVELOPMENT.md`) уже выполнен в локальной базе до
+копирования, переводы приедут вместе с таблицей `translation`. Если Neon уже заполнена, а переводы
+добавились позже, запустите тот же скрипт на ней (платный, около 0,4 USD; повторный запуск берёт только
+значения без перевода; цены в команде проверьте по прайс-листу OpenAI):
+
+```bash
+cd backend && DATABASE_URL="$NEON_URL" OPENAI_API_KEY="$OPENAI_KEY" OPENAI_MODEL_FREE=gpt-6-luna \
+  uv run python -m scripts.translate_frequent_meanings --price-input 0.10 --price-output 0.50; cd ..
+```
+
 Проверка размера и данных (значения передаются через переменную окружения контейнера):
 
 ```bash

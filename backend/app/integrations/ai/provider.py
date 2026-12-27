@@ -110,16 +110,18 @@ class AnswerBookQuestionRequest:
     history: tuple[PastQuestion, ...]
 
 
-class AIProvider(Protocol):
+class MeaningTranslationProvider(Protocol):
+    async def translate_meanings(
+        self, request: TranslateMeaningsRequest
+    ) -> AIResult[TranslationsOutput]: ...
+
+
+class AIProvider(MeaningTranslationProvider, Protocol):
     async def select_sense(self, request: SelectSenseRequest) -> AIResult[SenseSelectionOutput]: ...
 
     async def generate_meaning_content(
         self, request: GenerateMeaningContentRequest
     ) -> AIResult[MeaningContentOutput]: ...
-
-    async def translate_meanings(
-        self, request: TranslateMeaningsRequest
-    ) -> AIResult[TranslationsOutput]: ...
 
     async def generate_fallback_meanings(
         self, request: GenerateFallbackMeaningsRequest
