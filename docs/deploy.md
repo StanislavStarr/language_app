@@ -60,7 +60,8 @@ cd backend && DATABASE_URL="$NEON_URL" OPENAI_API_KEY="$OPENAI_KEY" uv run pytho
 значения без перевода; цены в команде проверьте по прайс-листу OpenAI):
 
 ```bash
-cd backend && DATABASE_URL="$NEON_URL" OPENAI_API_KEY="$OPENAI_KEY" OPENAI_MODEL_FREE=gpt-6-luna \
+cd backend && DATABASE_URL="$NEON_URL" OPENAI_API_KEY="$OPENAI_KEY" OPENAI_MODEL=gpt-6.1-terra \
+  OPENAI_MODEL_FREE=gpt-6-luna OPENAI_REASONING_EFFORT=none \
   uv run python -m scripts.translate_frequent_meanings --price-input 0.10 --price-output 0.50; cd ..
 ```
 
