@@ -65,6 +65,7 @@ export function PhrasalVerbCardPage({ verbId }: Props) {
           </View>
           <AudioButton
             url={verb.audio_url}
+            text={verb.expression}
             label={`Произношение: ${verb.expression}`}
             title="Слушать"
           />

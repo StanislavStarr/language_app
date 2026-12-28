@@ -24,7 +24,7 @@ const config: ExpoConfig = {
   name: 'Riletta',
   slug: 'stan',
   owner: 'stanislavsinitsyns-team',
-  version: '1.1.0',
+  version: '1.2.0',
   orientation: 'portrait',
   icon: './assets/brand/icon/icon.png',
   userInterfaceStyle: 'light',

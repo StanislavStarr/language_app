@@ -1,6 +1,8 @@
+import type { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { AppText } from './app-text';
+import { Icon, type IconName } from './icon';
 import { type Colors, CONTROL_HEIGHT, PRESSED_SCALE, useTheme } from './theme';
 
 export type ButtonVariant =
@@ -29,12 +31,21 @@ const SPINNER_COLOR: Record<Tone, keyof Colors> = {
   danger: 'danger',
 };
 
+const ICON_TONE: Record<Tone, ComponentProps<typeof Icon>['tone']> = {
+  onPrimary: 'onPrimary',
+  primary: 'primary',
+  green: 'green',
+  muted: 'textMuted',
+  danger: 'danger',
+};
+
 type Props = {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
+  statusIcon?: IconName;
   selected?: boolean;
   accessibilityLabel?: string;
 };
@@ -45,6 +56,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   loading = false,
+  statusIcon,
   selected,
   accessibilityLabel,
 }: Props) {
@@ -71,6 +83,8 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator color={colors[SPINNER_COLOR[look.tone]]} />
+      ) : statusIcon !== undefined ? (
+        <Icon name={statusIcon} tone={ICON_TONE[look.tone]} />
       ) : (
         <AppText variant="button" tone={disabled && look.background === null ? 'muted' : look.tone}>
           {label}

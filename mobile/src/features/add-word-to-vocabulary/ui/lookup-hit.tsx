@@ -108,7 +108,11 @@ export function LookupHit({
           {pronunciation}
         </AppText>
       ) : null}
-      <AudioButton url={lexeme.audioUrl} label={`Произношение: ${lexeme.text}`} />
+      <AudioButton
+        url={lexeme.audioUrl}
+        text={lexeme.text}
+        label={`Произношение: ${lexeme.text}`}
+      />
       {contextSentence ? (
         <Card>
           <AppText variant="title">Контекст</AppText>

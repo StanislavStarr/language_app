@@ -94,7 +94,12 @@ export function LookupCard({
         <View style={styles.word}>
           <AppText variant="heading">{lexeme.text}</AppText>
         </View>
-        <AudioButton url={lexeme.audioUrl} label={`Произношение: ${lexeme.text}`} title="Слушать" />
+        <AudioButton
+          url={lexeme.audioUrl}
+          text={lexeme.text}
+          label={`Произношение: ${lexeme.text}`}
+          title="Слушать"
+        />
       </View>
       {pronunciation ? (
         <AppText variant="caption" tone="muted">

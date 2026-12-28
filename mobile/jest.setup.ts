@@ -60,11 +60,18 @@ jest.mock('@/shared/api/report-unexpected-error', () => ({
 jest.mock('expo-audio', () => {
   const mockPlayer = {
     currentTime: 0,
+    duration: 0,
     seekTo: jest.fn(() => Promise.resolve()),
     play: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
   };
   return { useAudioPlayer: jest.fn(() => mockPlayer) };
 });
+
+jest.mock('expo-speech', () => ({
+  speak: jest.fn(),
+  stop: jest.fn(() => Promise.resolve()),
+}));
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 

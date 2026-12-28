@@ -97,7 +97,8 @@ language_app/
 | Списки | `@shopify/flash-list` |
 | Уведомления | Zustand-хранилище `showNotice` + `NoticeHost` (нижняя карточка `BottomNotice`, с кнопкой действия или без); удаление слова, темы и книги — `deleteWithUndo`: элемент скрывается, `DELETE` уходит через 6 секунд, если не нажата «Отменить», либо сразу, если уведомление закрыто касанием или смахиванием (`onDismiss` в `showNotice`; истечение времени `onDismiss` не вызывает) |
 | Нижние панели | `@gorhom/bottom-sheet` (на `react-native-reanimated` + `react-native-gesture-handler`) |
-| Нативное | `expo-secure-store`, `expo-document-picker`, `expo-audio`, `expo-crypto`, `expo-application` |
+| Нативное | `expo-secure-store`, `expo-document-picker`, `expo-audio`, `expo-speech`, `expo-crypto`, `expo-application` |
+| Озвучка слов | `AudioButton` (`entities/lexeme`): запись `audio_url` через `expo-audio`, а если записи нет — системный голос `expo-speech` (`en-US`, своя аудиосессия `useApplicationAudioSession: false`, иначе iOS обрывает речь вместе со сменой сессии плеера). В любой момент звучит только один звук: общая блокировка `startPlayback`; она снимается по событию конца или по таймауту (длина записи + 1 с, для речи 3 с + 150 мс на символ), потому что события конца иногда теряются. Пока звук идёт, на кнопке значок динамика. Перед повтором записи ждём `seekTo(0)`, перед речью вызываем `stop()` |
 | Стили | `StyleSheet` + дизайн-токены в `shared/ui/theme` |
 | Тесты | `jest-expo`, `@testing-library/react-native` |
 | Линт | ESLint (flat config) + Prettier + `steiger` (линтер FSD) |

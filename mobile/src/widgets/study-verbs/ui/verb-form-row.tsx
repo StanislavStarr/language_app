@@ -19,13 +19,7 @@ export function VerbFormRow({ title, form, audioUrl }: Props) {
           </AppText>
           <AppText variant="heading">{form}</AppText>
         </View>
-        {audioUrl === null ? (
-          <AppText variant="caption" tone="muted">
-            Аудио пока нет
-          </AppText>
-        ) : (
-          <AudioButton url={audioUrl} label={`Произношение: ${form}`} title="Слушать" />
-        )}
+        <AudioButton url={audioUrl} text={form} label={`Произношение: ${form}`} title="Слушать" />
       </View>
     </Card>
   );

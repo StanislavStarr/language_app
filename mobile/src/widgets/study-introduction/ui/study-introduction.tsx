@@ -22,7 +22,12 @@ export function StudyIntroduction({ word, onNext }: Props) {
             {word.ipa}
           </AppText>
         ) : null}
-        <AudioButton url={word.audio_url} label={`Произношение: ${word.text}`} title="Послушать" />
+        <AudioButton
+          url={word.audio_url}
+          text={word.text}
+          label={`Произношение: ${word.text}`}
+          title="Послушать"
+        />
         {word.definition ? <AppText>{word.definition}</AppText> : null}
         {word.example ? (
           <AppText variant="reader" tone="muted">{`“${word.example}”`}</AppText>

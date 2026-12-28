@@ -30,6 +30,16 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it('shows the status icon instead of the label and stays pressable', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Слушать" onPress={onPress} statusIcon="volume-high" />);
+
+    expect(screen.queryByText('Слушать')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Слушать' }));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a busy indicator instead of the label while loading', async () => {
     await render(<Button label="Сохранить" onPress={jest.fn()} loading />);
 

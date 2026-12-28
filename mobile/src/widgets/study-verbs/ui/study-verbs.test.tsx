@@ -30,7 +30,9 @@ describe('StudyVerbIntroduction', () => {
     ['go', 'went', 'gone', 'идти'].forEach((text) => {
       expect(screen.getByText(text)).toBeTruthy();
     });
-    expect(screen.getAllByText('Аудио пока нет')).toHaveLength(3);
+    ['go', 'went', 'gone'].forEach((form) => {
+      expect(screen.getByRole('button', { name: `Произношение: ${form}` })).toBeTruthy();
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Дальше' }));
 
     expect(onNext).toHaveBeenCalledTimes(1);
