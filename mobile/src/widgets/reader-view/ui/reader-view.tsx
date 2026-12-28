@@ -340,6 +340,7 @@ export function ReaderView({
         )}
         <View style={frameStyle}>
           <FlashList
+            showsVerticalScrollIndicator={false}
             key={`${String(chapter.chapter_index)}:${String(restore.token)}`}
             data={chapter.paragraphs}
             keyExtractor={paragraphKey}

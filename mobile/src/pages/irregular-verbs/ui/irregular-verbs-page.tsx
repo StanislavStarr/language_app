@@ -91,6 +91,7 @@ export function IrregularVerbsPage() {
         ))}
       </View>
       <FlashList
+        showsVerticalScrollIndicator={false}
         data={shown}
         keyExtractor={verbKey}
         renderItem={renderVerb}

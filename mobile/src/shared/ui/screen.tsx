@@ -48,6 +48,7 @@ export function Screen({
       <KeyboardAvoidingView style={styles.screen} behavior="padding">
         {scrollable ? (
           <ScrollView
+            showsVerticalScrollIndicator={false}
             ref={scroller?.ref}
             style={styles.screen}
             scrollEnabled={scroller?.enabled ?? true}

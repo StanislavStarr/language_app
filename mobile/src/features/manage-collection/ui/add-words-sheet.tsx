@@ -66,7 +66,7 @@ export function AddWordsSheet({ collectionId, onClose }: Props) {
           {available.length === 0 && !list.hasNextPage ? (
             <AppText tone="muted">Все слова из словаря уже в этой теме.</AppText>
           ) : (
-            <ScrollView contentContainerStyle={styles.options}>
+            <ScrollView contentContainerStyle={styles.options} showsVerticalScrollIndicator={false}>
               {available.map((item) => {
                 const checked = chosen.includes(item.id);
                 return (

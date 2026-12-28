@@ -22,7 +22,11 @@ export function PinnedLayout({ pinned = true, content, actions }: Props) {
   }
   return (
     <>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {content}
       </ScrollView>
       <View style={[styles.actions, { paddingBottom: spacing.md }]}>{actions}</View>

@@ -79,6 +79,7 @@ export function WordList({ collectionId, header, empty }: Props) {
 
   return (
     <FlashList
+      showsVerticalScrollIndicator={false}
       data={items}
       keyExtractor={itemKey}
       renderItem={renderItem}

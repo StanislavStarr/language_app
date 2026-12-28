@@ -62,6 +62,7 @@ export function TocList({ toc, currentIndex, onSelect }: Props) {
 
   return (
     <FlashList
+      showsVerticalScrollIndicator={false}
       data={toc}
       keyExtractor={entryKey}
       extraData={currentIndex}

@@ -219,6 +219,7 @@ export function BookQaPage({ bookId }: Props) {
             success
           />
           <FlatList
+            showsVerticalScrollIndicator={false}
             inverted
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"

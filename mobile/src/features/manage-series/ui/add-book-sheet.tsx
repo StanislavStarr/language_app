@@ -51,7 +51,7 @@ export function AddBookSheet({ books, onPick, onClose }: Props) {
               Нет книг для добавления. Загрузите книгу и вернитесь сюда.
             </AppText>
           ) : (
-            <ScrollView contentContainerStyle={styles.options}>
+            <ScrollView contentContainerStyle={styles.options} showsVerticalScrollIndicator={false}>
               {books.map((book) => (
                 <Pressable
                   key={book.id}

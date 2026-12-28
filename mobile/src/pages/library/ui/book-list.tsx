@@ -89,6 +89,7 @@ export function BookList({
 
   return (
     <FlashList
+      showsVerticalScrollIndicator={false}
       data={rows}
       keyExtractor={rowKey}
       getItemType={rowType}

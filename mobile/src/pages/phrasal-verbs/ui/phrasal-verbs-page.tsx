@@ -98,6 +98,7 @@ export function PhrasalVerbsPage() {
         ))}
       </ScrollView>
       <FlashList
+        showsVerticalScrollIndicator={false}
         data={shown}
         keyExtractor={verbKey}
         renderItem={renderVerb}

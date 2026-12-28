@@ -105,7 +105,14 @@ export function BookmarkList({ bookId, onJump, onEdit, onDelete }: Props) {
       />
     );
   }
-  return <FlashList data={visible} keyExtractor={bookmarkKey} renderItem={renderRow} />;
+  return (
+    <FlashList
+      data={visible}
+      keyExtractor={bookmarkKey}
+      renderItem={renderRow}
+      showsVerticalScrollIndicator={false}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

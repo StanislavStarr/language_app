@@ -64,6 +64,7 @@ function SheetContent({ initial, onBookmark, onClose }: ContentProps) {
   return (
     <BottomSheet onClose={onClose}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: spacing.md }}
