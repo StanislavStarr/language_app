@@ -92,7 +92,7 @@ language_app/
 | Архитектура | Feature-Sliced Design в `mobile/src/` |
 | Серверное состояние | TanStack Query |
 | Клиентское состояние | Zustand (сессия обучения, выделение фразы, настройки читалки) |
-| API | `openapi-typescript` (типы из OpenAPI FastAPI) + `openapi-fetch` |
+| API | `openapi-typescript` (типы из OpenAPI FastAPI) + `openapi-fetch`; чтение (GET) обрывается через 20 с и повторяется как сетевая ошибка (паузы 2, 4, 8, 16, 30, 30 с), запись и ответы ИИ без своего таймаута |
 | Формы | `react-hook-form` + `zod` |
 | Списки | `@shopify/flash-list` |
 | Уведомления | Zustand-хранилище `showNotice` + `NoticeHost` (нижняя карточка `BottomNotice`, с кнопкой действия или без); удаление слова, темы и книги — `deleteWithUndo`: элемент скрывается, `DELETE` уходит через 6 секунд, если не нажата «Отменить», либо сразу, если уведомление закрыто касанием или смахиванием (`onDismiss` в `showNotice`; истечение времени `onDismiss` не вызывает) |

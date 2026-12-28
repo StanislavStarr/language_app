@@ -18,6 +18,7 @@ import {
   SPACING,
 } from '@/shared/ui';
 
+import { usePullToRefresh } from '../model/use-pull-to-refresh';
 import { BookList } from './book-list';
 import { ContinueReadingCard } from './continue-reading-card';
 
@@ -26,7 +27,8 @@ const SHELF_ACTION = <UploadBookButton />;
 
 export function LibraryPage() {
   const router = useRouter();
-  const { data: books, isPending, error, refetch, isRefetching } = useBooks();
+  const { data: books, isPending, error, refetch } = useBooks();
+  const { refreshing, onRefresh } = usePullToRefresh(refetch);
   const series = useSeriesList();
   const visibleBooks = useWithoutHidden(books ?? []);
   const labels = useMemo(() => seriesLabels(series.data ?? []), [series.data]);
@@ -96,10 +98,8 @@ export function LibraryPage() {
       <BookList
         books={visibleBooks}
         seriesLabels={labels}
-        refreshing={isRefetching}
-        onRefresh={() => {
-          void refetch();
-        }}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         header={header}
         shelfAction={SHELF_ACTION}
       />
