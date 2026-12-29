@@ -17,6 +17,7 @@ class StudyStage(StrEnum):
     MATCHING = "matching"
     SENTENCE = "sentence"
     DEFINITION = "definition"
+    VANISH = "vanish"
     FORMS = "forms"
     PAST_SIMPLE = "past_simple"
 

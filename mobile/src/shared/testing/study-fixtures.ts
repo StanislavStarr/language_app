@@ -84,3 +84,14 @@ export function verbSession(overrides: Partial<StudySession> = {}): StudySession
     ...overrides,
   });
 }
+
+export function studyWords(count: number): StudyItem[] {
+  return Array.from({ length: count }, (_, index) =>
+    studyItem({
+      id: `w${String(index + 1)}`,
+      position: index,
+      text: `word${String(index + 1)}`,
+      translation: `слово${String(index + 1)}`,
+    }),
+  );
+}

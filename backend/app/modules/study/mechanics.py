@@ -2,9 +2,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from random import Random
 
+from app.modules.study.constants import MECHANICS_PER_SESSION, VANISH_MIN_ITEMS
 from app.modules.study.enums import StudyStage
-
-MECHANICS_PER_SESSION = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +17,7 @@ MECHANIC_POOL = (
     Mechanic(StudyStage.MATCHING),
     Mechanic(StudyStage.SENTENCE, words_only=True),
     Mechanic(StudyStage.DEFINITION),
+    Mechanic(StudyStage.VANISH, min_items=VANISH_MIN_ITEMS),
 )
 
 

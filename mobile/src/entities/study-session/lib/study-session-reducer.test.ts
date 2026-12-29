@@ -1,8 +1,9 @@
-import { studyItem, studySession } from '@/shared/testing';
+import { studyItem, studySession, studyWords } from '@/shared/testing';
 
 import type { StudyAction, StudyState } from '../model/study-state';
 import type { StudySession } from '../model/types';
 import { createStudyState } from './create-study-state';
+import { canAdvance } from './study-selectors';
 import { studySessionReducer } from './study-session-reducer';
 
 function run(state: StudyState, ...actions: StudyAction[]): StudyState {
@@ -338,5 +339,102 @@ describe('immutability', () => {
     createStudyState(session);
 
     expect(JSON.stringify(session)).toBe(snapshot);
+  });
+});
+
+describe('vanish', () => {
+  const words = studyWords(5);
+
+  function vanishState(): StudyState {
+    return stateAt('vanish', { items: words, stages: ['introduction', 'vanish', 'definition'] });
+  }
+
+  function hiddenTranslation(state: StudyState): string {
+    return words.find((word) => word.id === state.vanish?.hiddenId)?.translation ?? '';
+  }
+
+  it('starts with the words shown and nothing hidden', () => {
+    expect(vanishState()).toMatchObject({ stage: 'vanish', vanish: { phase: 'memorize' } });
+  });
+
+  it('hides the word once and keeps the cells in place', () => {
+    const start = vanishState();
+
+    const hidden = run(start, { type: 'hideWord' });
+    const again = run(hidden, { type: 'hideWord' });
+
+    expect(hidden.vanish).toMatchObject({ phase: 'hidden', hiddenId: start.vanish?.hiddenId });
+    expect(hidden.vanish?.shownIds).toEqual(start.vanish?.shownIds);
+    expect(again).toBe(hidden);
+  });
+
+  it('ignores an answer before the word is hidden or outside the options', () => {
+    const start = vanishState();
+    const hidden = run(start, { type: 'hideWord' });
+
+    expect(run(start, { type: 'chooseTranslation', answer: hiddenTranslation(start) })).toBe(start);
+    expect(run(hidden, { type: 'chooseTranslation', answer: 'нет такого' })).toBe(hidden);
+  });
+
+  it('keeps the first answer', () => {
+    const hidden = run(vanishState(), { type: 'hideWord' });
+    const right = hiddenTranslation(hidden);
+    const wrong = hidden.vanish?.options.find((option) => option !== right) ?? '';
+
+    const answered = run(hidden, { type: 'chooseTranslation', answer: wrong });
+    const second = run(answered, { type: 'chooseTranslation', answer: right });
+
+    expect(answered.vanish).toMatchObject({ phase: 'answered', chosen: wrong });
+    expect(second).toBe(answered);
+  });
+
+  it('does not move on before the answer and moves to the next stage after it', () => {
+    const hidden = run(vanishState(), { type: 'hideWord' });
+
+    expect(run(hidden, { type: 'next' })).toBe(hidden);
+
+    const answered = run(hidden, { type: 'chooseTranslation', answer: hiddenTranslation(hidden) });
+    const next = run(answered, { type: 'next' });
+
+    expect(canAdvance(answered)).toBe(true);
+    expect(canAdvance(hidden)).toBe(false);
+    expect(next).toMatchObject({ stage: 'definition', vanish: null, itemIndex: 0 });
+  });
+
+  it('finishes the session when it is the last stage', () => {
+    const state = stateAt('vanish', { items: words, stages: ['introduction', 'vanish'] });
+
+    const done = run(
+      state,
+      { type: 'hideWord' },
+      { type: 'chooseTranslation', answer: hiddenTranslation(state) },
+      { type: 'next' },
+    );
+
+    expect(done.finished).toBe(true);
+  });
+
+  it('restarts a half-done round from the memorizing phase when the session is restored', () => {
+    const restored = createStudyState(
+      studySession({
+        items: words,
+        stages: ['introduction', 'vanish', 'definition'],
+        current_stage: 'vanish',
+      }),
+    );
+
+    expect(restored.vanish).toMatchObject({ phase: 'memorize', chosen: null });
+    expect(restored.vanish?.hiddenId).toBe(vanishState().vanish?.hiddenId);
+  });
+
+  it('leaves the vanish stage out when fewer than four words are left', () => {
+    const state = createStudyState(
+      studySession({
+        items: studyWords(3),
+        stages: ['introduction', 'vanish', 'definition'],
+      }),
+    );
+
+    expect(state.stages).toEqual(['introduction', 'definition']);
   });
 });

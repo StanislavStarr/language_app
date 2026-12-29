@@ -1,25 +1,8 @@
 import type { StudyItem } from '../model/types';
 import { normalizeAnswer } from './check-answer';
+import { seededOrder } from './seeded-order';
 
 export const CHOICE_OPTION_COUNT = 3;
-const HASH_MULTIPLIER = 31;
-const HASH_MODULO = 2_147_483_647;
-
-function seedOf(text: string): number {
-  let seed = 7;
-  for (const char of text) {
-    seed = (seed * HASH_MULTIPLIER + char.charCodeAt(0)) % HASH_MODULO;
-  }
-  return seed;
-}
-
-function orderBy(options: readonly string[], seed: string): string[] {
-  return options
-    .map((option) => ({ option, key: seedOf(`${seed}:${option}`) }))
-    .sort((left, right) => left.key - right.key)
-    .map((entry) => entry.option);
-}
-
 function answerOf(word: StudyItem): string {
   return word.sentence?.answer ?? word.text;
 }
@@ -32,8 +15,9 @@ export function choiceOptions(
   const wanted = normalizeAnswer(correct);
   const seen = new Set<string>([wanted]);
   const distractors: string[] = [];
-  for (const other of orderBy(
+  for (const other of seededOrder(
     words.filter((candidate) => candidate.id !== word.id).map(answerOf),
+    (answer) => answer,
     word.id,
   )) {
     const key = normalizeAnswer(other);
@@ -42,5 +26,9 @@ export function choiceOptions(
       distractors.push(other);
     }
   }
-  return orderBy([correct, ...distractors.slice(0, CHOICE_OPTION_COUNT - 1)], `${word.id}:order`);
+  return seededOrder(
+    [correct, ...distractors.slice(0, CHOICE_OPTION_COUNT - 1)],
+    (option) => option,
+    `${word.id}:order`,
+  );
 }

@@ -35,5 +35,8 @@ export function canAdvance(state: StudyState): boolean {
   if (state.stage === 'matching') {
     return matchingIsComplete(state);
   }
+  if (state.stage === 'vanish') {
+    return state.vanish?.phase === 'answered';
+  }
   return state.answerStatus !== 'answering';
 }

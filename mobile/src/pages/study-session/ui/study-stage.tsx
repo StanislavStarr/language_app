@@ -12,6 +12,7 @@ import {
 import { StudyAnswer, StudyChoice } from '@/widgets/study-answer';
 import { StudyIntroduction } from '@/widgets/study-introduction';
 import { StudyMatching } from '@/widgets/study-matching';
+import { StudyVanish } from '@/widgets/study-vanish';
 
 type Props = {
   state: StudyState;
@@ -71,6 +72,20 @@ export function StudyStage({ state, dispatch }: Props) {
           expected={expectedAnswer(state) ?? ''}
           onSubmit={(answer) => {
             dispatch({ type: 'submit', answer });
+          }}
+          onNext={next}
+        />
+      ) : null;
+    case 'vanish':
+      return state.vanish ? (
+        <StudyVanish
+          words={state.words}
+          round={state.vanish}
+          onHide={() => {
+            dispatch({ type: 'hideWord' });
+          }}
+          onChoose={(answer) => {
+            dispatch({ type: 'chooseTranslation', answer });
           }}
           onNext={next}
         />

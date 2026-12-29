@@ -26,6 +26,7 @@ export function createStudyState(session: StudySession): StudyState {
     selection: EMPTY_SELECTION,
     pairResult: null,
     answerStatus: 'answering',
+    vanish: null,
     finished: session.status !== 'active' || stages.length === 0,
   };
   const stage = stageToResume(stages, session.stages, session.current_stage);

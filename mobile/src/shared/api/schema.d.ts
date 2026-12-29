@@ -1611,7 +1611,8 @@ export interface components {
      * StudyStage
      * @enum {string}
      */
-    StudyStage: 'introduction' | 'matching' | 'sentence' | 'definition' | 'forms' | 'past_simple';
+    StudyStage:
+      'introduction' | 'matching' | 'sentence' | 'definition' | 'vanish' | 'forms' | 'past_simple';
     /**
      * StudyStatus
      * @enum {string}

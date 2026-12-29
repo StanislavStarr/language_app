@@ -31,7 +31,29 @@ function advance(state: StudyState): StudyState {
     const nextStage = nextStageAfter(state);
     return nextStage === null ? { ...state, finished: true } : enterStage(state, nextStage);
   }
+  if (state.stage === 'vanish') {
+    if (state.vanish?.phase !== 'answered') {
+      return state;
+    }
+    const nextStage = nextStageAfter(state);
+    return nextStage === null ? { ...state, finished: true } : enterStage(state, nextStage);
+  }
   return state.answerStatus === 'answering' ? state : moveOn(state);
+}
+
+function hideWord(state: StudyState): StudyState {
+  if (state.stage !== 'vanish' || state.vanish?.phase !== 'memorize') {
+    return state;
+  }
+  return { ...state, vanish: { ...state.vanish, phase: 'hidden' } };
+}
+
+function chooseTranslation(state: StudyState, answer: string): StudyState {
+  const round = state.vanish;
+  if (state.stage !== 'vanish' || round?.phase !== 'hidden' || !round.options.includes(answer)) {
+    return state;
+  }
+  return { ...state, vanish: { ...round, phase: 'answered', chosen: answer } };
 }
 
 function resolvePair(state: StudyState, leftId: string, rightId: string): StudyState {
@@ -89,5 +111,9 @@ export function studySessionReducer(state: StudyState, action: StudyAction): Stu
       return select(state, 'rightId', action.id);
     case 'submit':
       return submit(state, action.answer);
+    case 'hideWord':
+      return hideWord(state);
+    case 'chooseTranslation':
+      return chooseTranslation(state, action.answer);
   }
 }

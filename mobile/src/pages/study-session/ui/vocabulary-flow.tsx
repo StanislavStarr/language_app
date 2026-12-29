@@ -12,14 +12,25 @@ type Props = {
 
 const STAGE_TITLE: Partial<Record<StudyState['stage'], string>> = {
   matching: 'сопоставление',
+  vanish: 'что исчезло',
 };
+
+function progressInsideStage(state: StudyState): number {
+  const words = state.words.length;
+  if (state.stage === 'matching') {
+    return state.matchedIds.length / words;
+  }
+  if (state.stage === 'vanish') {
+    return state.vanish?.phase === 'answered' ? 1 : 0;
+  }
+  return state.itemIndex / words;
+}
 
 function headerOf(state: StudyState) {
   const { step, total } = studyStageStep({ stages: state.stages, current_stage: state.stage });
   const words = state.words.length;
   const position = `${String(state.itemIndex + 1)} / ${String(words)}`;
-  const stageInside =
-    state.stage === 'matching' ? state.matchedIds.length / words : state.itemIndex / words;
+  const stageInside = progressInsideStage(state);
   const value = (step - 1 + stageInside) / total;
   if (state.stage === 'introduction') {
     return {

@@ -25,6 +25,7 @@ export { studySessionReducer } from './lib/study-session-reducer';
 export { STUDY_STAGE_LABEL, studyStageStep } from './lib/study-stage-step';
 export { toProgress } from './lib/to-progress';
 export { toVerbProgress } from './lib/to-verb-progress';
+export { buildVanishRound, vanishAnswerIsCorrect } from './lib/vanish-round';
 export { checkVerbAnswers, expectedForms, hasBlankAnswer } from './lib/verb-answers';
 export { verbSessionReducer } from './lib/verb-session-reducer';
 export type {
@@ -33,6 +34,8 @@ export type {
   PairResult,
   StudyAction,
   StudyState,
+  VanishPhase,
+  VanishRound,
 } from './model/study-state';
 export type { StudyItem, StudyProgress, StudySession, StudyStage, StudyVerb } from './model/types';
 export type { VerbAction, VerbStage, VerbState } from './model/verb-state';

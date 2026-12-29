@@ -1,3 +1,4 @@
+import { VANISH_MIN_WORDS } from '../config/stages';
 import type { StudyItem, StudyStage } from '../model/types';
 
 export function takesPartInStage(stage: StudyStage, word: StudyItem): boolean {
@@ -16,5 +17,8 @@ export function firstWordIndex(
 }
 
 export function hasWordsFor(stage: StudyStage, words: readonly StudyItem[]): boolean {
+  if (stage === 'vanish' && words.length < VANISH_MIN_WORDS) {
+    return false;
+  }
   return firstWordIndex(stage, words) !== null;
 }

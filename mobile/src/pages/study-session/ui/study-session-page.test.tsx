@@ -7,6 +7,7 @@ import {
   renderScreen,
   studyItem,
   studySession,
+  studyWords,
   verbSession,
 } from '@/shared/testing';
 
@@ -153,6 +154,35 @@ describe('StudySessionPage', () => {
 
     expect(await screen.findByText('Попытка 1 · осталось 2')).toBeTruthy();
     expect(screen.getByText('Этап 3 из 3 · слово 2 / 2')).toBeTruthy();
+  });
+
+  it('plays the vanish stage of the session and saves its progress', async () => {
+    const backend = await open(
+      studySession({
+        items: studyWords(5),
+        matching_order: ['w1', 'w2', 'w3', 'w4', 'w5'],
+        stages: ['introduction', 'vanish', 'definition'],
+        current_stage: 'vanish',
+      }),
+    );
+
+    expect(await screen.findByText('Запомни слова')).toBeTruthy();
+    expect(screen.getByText('Этап 2 из 3 · что исчезло')).toBeTruthy();
+
+    await press('Спрятать слово');
+    const [firstOption] = await screen.findAllByRole('button', { name: /^слово\d$/ });
+    if (firstOption === undefined) {
+      throw new Error('no translation options');
+    }
+    await fireEvent.press(firstOption);
+    await press('Дальше');
+
+    expect(await screen.findByText(/Этап 3 из 3/)).toBeTruthy();
+    await waitFor(() => {
+      expect(backend.callsTo(PROGRESS_URL)).toContainEqual(
+        expect.objectContaining({ current_stage: 'definition' }),
+      );
+    });
   });
 
   it('continues at the same word on the sentence stage after the app was reopened', async () => {

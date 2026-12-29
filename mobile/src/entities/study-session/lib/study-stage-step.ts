@@ -5,6 +5,7 @@ export const STUDY_STAGE_LABEL: Record<StudyStage, string> = {
   matching: 'Сопоставление',
   sentence: 'Вставь слово',
   definition: 'Вспомни слово',
+  vanish: 'Что исчезло?',
   forms: 'Три формы',
   past_simple: 'Вспомни формы',
 };

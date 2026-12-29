@@ -8,11 +8,7 @@ from app.modules.study.mechanics import (
     select_stages,
 )
 
-EXTENDED_POOL = (
-    *MECHANIC_POOL,
-    Mechanic(StudyStage.FORMS, min_items=4),
-    Mechanic(StudyStage.PAST_SIMPLE),
-)
+EXTENDED_POOL = (*MECHANIC_POOL, Mechanic(StudyStage.FORMS), Mechanic(StudyStage.PAST_SIMPLE))
 
 
 @pytest.mark.parametrize("item_count", [2, 3, 4, 6])
@@ -34,14 +30,19 @@ def test_the_order_of_the_mechanics_varies() -> None:
     assert len(orders) > 1
 
 
-def test_a_mechanic_with_a_minimum_is_left_out_below_it() -> None:
+def test_the_vanish_mechanic_needs_four_items() -> None:
     for item_count in (2, 3):
-        stages = select_stages(Random(0), item_count, 0, EXTENDED_POOL)
-        assert StudyStage.FORMS not in stages
-    seen = {
-        stage for seed in range(40) for stage in select_stages(Random(seed), 4, 0, EXTENDED_POOL)
-    }
-    assert StudyStage.FORMS in seen
+        seen = {stage for seed in range(40) for stage in select_stages(Random(seed), item_count, 0)}
+        assert StudyStage.VANISH not in seen
+    seen = {stage for seed in range(40) for stage in select_stages(Random(seed), 4, 0)}
+    assert StudyStage.VANISH in seen
+
+
+def test_phrases_can_get_the_vanish_mechanic() -> None:
+    seen = {stage for seed in range(40) for stage in select_stages(Random(seed), 5, 5)}
+
+    assert StudyStage.VANISH in seen
+    assert StudyStage.SENTENCE not in seen
 
 
 def test_phrases_do_not_get_the_sentence_mechanic() -> None:
@@ -64,7 +65,7 @@ def test_phrases_get_three_mechanics_when_the_pool_has_enough() -> None:
     assert StudyStage.SENTENCE not in stages
 
 
-def test_a_phrase_only_session_takes_every_phrase_mechanic_of_the_current_pool() -> None:
+def test_a_small_phrase_session_takes_every_phrase_mechanic_it_can() -> None:
     assert set(select_stages(Random(0), 3, 3)) == {
         StudyStage.INTRODUCTION,
         StudyStage.MATCHING,

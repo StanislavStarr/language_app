@@ -2,6 +2,7 @@ import { EMPTY_SELECTION } from '../config/stages';
 import type { StudyState } from '../model/study-state';
 import type { StudyItem, StudyStage } from '../model/types';
 import { firstWordIndex, hasWordsFor } from './stage-words';
+import { buildVanishRound } from './vanish-round';
 
 export function activeStages(
   sessionStages: readonly StudyStage[],
@@ -20,6 +21,7 @@ export function enterStage(state: StudyState, stage: StudyStage): StudyState {
     selection: EMPTY_SELECTION,
     pairResult: null,
     answerStatus: 'answering',
+    vanish: stage === 'vanish' ? buildVanishRound(state.words) : null,
   };
 }
 

@@ -89,3 +89,24 @@ async def test_a_stage_outside_the_session_is_refused(
 
     assert response.status_code == 422
     assert response.json()["error"]["details"] == {"reason": "stage_not_in_session"}
+
+
+async def test_the_vanish_stage_can_be_saved_when_the_session_has_it(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, session_id = await start(client, db_session, ("a1", "a2", "a3", "a4"))
+    study = await db_session.get(StudySession, session_id)
+    assert study is not None
+    study.stages = ["introduction", "matching", "vanish", "definition"]
+    await db_session.flush()
+
+    response = await client.patch(
+        f"{STUDY_URL}/{session_id}/progress",
+        json={"current_stage": "vanish", "stage_state": {}},
+        headers=headers,
+    )
+    restored = await client.get(f"{STUDY_URL}/{session_id}", headers=headers)
+
+    assert response.status_code == 200
+    assert restored.json()["current_stage"] == "vanish"
+    assert restored.json()["stages"] == ["introduction", "matching", "vanish", "definition"]
