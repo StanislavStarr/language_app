@@ -661,6 +661,23 @@ export interface paths {
     patch: operations['save_study_progress_api_v1_study_sessions__session_id__progress_patch'];
     trace?: never;
   };
+  '/api/v1/support/telegram/webhook': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Receive Telegram Update */
+    post: operations['receive_telegram_update_api_v1_support_telegram_webhook_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/users/me': {
     parameters: {
       query?: never;
@@ -1182,6 +1199,7 @@ export interface components {
       /** Items */
       items: components['schemas']['PreparedItem'][];
     };
+    JsonValue: unknown;
     /** LanguageResponse */
     LanguageResponse: {
       /** Code */
@@ -1597,6 +1615,60 @@ export interface components {
      * @enum {string}
      */
     StudyStatus: 'active' | 'completed' | 'abandoned';
+    /** TelegramChat */
+    TelegramChat: {
+      /** Id */
+      id: number;
+      /** Type */
+      type: string;
+    };
+    /** TelegramMessage */
+    TelegramMessage: {
+      animation?: components['schemas']['JsonValue'];
+      audio?: components['schemas']['JsonValue'];
+      /** Caption */
+      caption?: string | null;
+      chat: components['schemas']['TelegramChat'];
+      contact?: components['schemas']['JsonValue'];
+      document?: components['schemas']['JsonValue'];
+      forum_topic_closed?: components['schemas']['JsonValue'];
+      from?: components['schemas']['TelegramUser'] | null;
+      /**
+       * Is Topic Message
+       * @default false
+       */
+      is_topic_message?: boolean;
+      location?: components['schemas']['JsonValue'];
+      /** Message Id */
+      message_id: number;
+      /** Message Thread Id */
+      message_thread_id?: number | null;
+      photo?: components['schemas']['JsonValue'];
+      poll?: components['schemas']['JsonValue'];
+      sender_chat?: components['schemas']['TelegramChat'] | null;
+      sticker?: components['schemas']['JsonValue'];
+      /** Text */
+      text?: string | null;
+      video?: components['schemas']['JsonValue'];
+      video_note?: components['schemas']['JsonValue'];
+      voice?: components['schemas']['JsonValue'];
+    };
+    /** TelegramUpdate */
+    TelegramUpdate: {
+      message?: components['schemas']['TelegramMessage'] | null;
+      /** Update Id */
+      update_id: number;
+    };
+    /** TelegramUser */
+    TelegramUser: {
+      /** Id */
+      id: number;
+      /**
+       * Is Bot
+       * @default false
+       */
+      is_bot?: boolean;
+    };
     /** TocEntry */
     TocEntry: {
       /** Chapter Index */
@@ -4596,6 +4668,60 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ErrorResponse'];
         };
+      };
+    };
+  };
+  receive_telegram_update_api_v1_support_telegram_webhook_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        'X-Telegram-Bot-Api-Secret-Token'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TelegramUpdate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid_webhook_secret */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description support_disabled */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description support_unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

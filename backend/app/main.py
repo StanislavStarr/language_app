@@ -16,7 +16,9 @@ from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
 from app.integrations.email.factory import build_email_sender
 from app.integrations.embeddings.factory import build_embedding_provider
+from app.integrations.telegram.factory import build_telegram_api
 from app.modules.lexicon.providers import build_lexicon_providers, with_token_budget
+from app.modules.support.constants import SUPPORT_MESSAGES_PER_MINUTE
 
 
 @asynccontextmanager
@@ -29,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             providers = build_lexicon_providers(settings, http_client)
             providers = with_token_budget(providers, app.state.session_factory, settings)
             app.state.embeddings = build_embedding_provider(settings)
+            app.state.telegram = build_telegram_api(settings, http_client)
             app.state.lexicon_providers = providers
             runtime = JobRuntime(
                 app.state.session_factory,
@@ -54,6 +57,10 @@ def create_app() -> FastAPI:
         responses={422: {"model": ErrorResponse}},
     )
     app.state.embeddings = None
+    app.state.telegram = None
+    app.state.support_rate_limiter = SlidingWindowRateLimiter(
+        SUPPORT_MESSAGES_PER_MINUTE, timedelta(minutes=1)
+    )
     app.state.rate_limiter = SlidingWindowRateLimiter(
         settings.rate_limit_per_minute, timedelta(minutes=1)
     )

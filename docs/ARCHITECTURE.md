@@ -538,6 +538,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
 | Study | `POST /study-sessions`, `GET /study-sessions/active`, `GET /study-sessions/{id}`, `PATCH /study-sessions/{id}/progress`, `POST /study-sessions/{id}/complete`, `POST /study-sessions/{id}/abandon` (204, идемпотентно) |
 | Irregular verbs | `GET /irregular-verbs` |
 | Phrasal verbs | `GET /phrasal-verbs` (весь список по `frequency_rank`: выражение, `particle`, `ipa`, `audio_url`, `forms` (формы выражения, по ним клиент узнаёт трёхсловные тексты, которые можно добавить), первые 3 значения по `sense_order` с переводами; четыре запроса к БД независимо от размера списка) |
+| Support | `POST /support/telegram/webhook` (вебхук Telegram, без пользовательской сессии: заголовок `X-Telegram-Bot-Api-Secret-Token`; `204`; `403 invalid_webhook_secret`, `404 support_disabled` без настроек, `503 support_unavailable`: Telegram повторит доставку) |
 | Events | `POST /events` (батч ≤ 20 клиентских событий из allowlist; ключи payload фиксированы для каждого события, значения — строка ≤ 64, число или boolean; 204) |
 
 Соглашения:
@@ -564,6 +565,7 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   повторной загрузки тех же байтов (возвращается существующая книга, квота не тратится); размер
   файла ≤ 10 МБ; книга создаётся в статусе `uploaded`, парсинг ставится задачей (T3.3). Лимиты: `usage_limit_exceeded` (429, `details`: `kind`,
   `limit`, `resets_at`), `plan_required` (403, `details.kind`: функция закрыта для плана; клиент ведёт на экран «Доступно с подпиской»), `rate_limited` (429, заголовок `Retry-After`).
+- Поддержка в Telegram (ADR-032): модуль `support`, интеграция `integrations/telegram` (Protocol `TelegramApi`, `TelegramBotApi` на `httpx`, `FakeTelegramApi` в тестах). Личное сообщение пользователю создаёт тему «Обращение №N» в закрытой группе (таблица `support_ticket`: номер, `telegram_user_id`, `topic_id`, оба уникальные) и переносится в неё; ответ владельца группы в теме уходит пользователю, `/note` и другие команды остаются в группе, `/close` закрывает тему. `support_processed_update` хранит `update_id` двое суток (повторная доставка не создаёт вторую тему); одновременные сообщения одного пользователя сериализует `pg_advisory_xact_lock`. Тексты, вложения и токен в базу и журнал не попадают, только числовые идентификаторы. Частота: 10 сообщений в минуту на пользователя Telegram, лишние отбрасываются молча. Ошибка Telegram «временная» (сеть, 429, 5xx) → `503`, Telegram повторит; отказ по операции → сообщение об ошибке в чат и `204`. Настройки `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `SUPPORT_GROUP_ID`, `SUPPORT_OWNER_ID` задаются только вместе; без них эндпоинт отвечает `404`. Вебхук регистрирует `python -m scripts.set_support_webhook <адрес API>`.
 - Пагинация списков — курсором (`cursor`, `next_cursor`).
 - Схема OpenAPI — источник типов для клиента (`mobile/src/shared/api/schema.d.ts` генерируется).
 

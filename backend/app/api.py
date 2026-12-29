@@ -13,6 +13,7 @@ from app.modules.languages.router import router as languages_router
 from app.modules.lexicon.router import router as lexicon_router
 from app.modules.phrasal_verbs.router import router as phrasal_verbs_router
 from app.modules.study.router import router as study_router
+from app.modules.support.router import router as support_router
 from app.modules.users.router import router as users_router
 from app.modules.vocabulary.router import router as vocabulary_router
 
@@ -32,3 +33,4 @@ api_router.include_router(study_router)
 api_router.include_router(irregular_verbs_router)
 api_router.include_router(phrasal_verbs_router)
 api_router.include_router(events_router)
+api_router.include_router(support_router)

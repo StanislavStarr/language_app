@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
@@ -10,6 +11,7 @@ DEFAULT_JWT_SECRET = "local-development-only-jwt-secret-change-me"  # noqa: S105
 
 POSTGRES_URL_PREFIXES = ("postgres://", "postgresql://")
 PSYCOPG_URL_PREFIX = "postgresql+psycopg://"
+WEBHOOK_SECRET_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,256}")
 
 type AppEnv = Literal["local", "test", "production"]
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
@@ -42,6 +44,10 @@ class Settings(BaseSettings):
     resend_api_key: SecretStr | None = None
     email_from: str = "onboarding@resend.dev"
     log_emails_instead_of_sending: bool = False
+    telegram_bot_token: SecretStr | None = None
+    telegram_webhook_secret: SecretStr | None = None
+    support_group_id: int | None = None
+    support_owner_id: int | None = None
     openai_model: str | None = None
     openai_model_free: str | None = None
     openai_reasoning_effort: ReasoningEffort | None = None
@@ -59,6 +65,14 @@ class Settings(BaseSettings):
         for prefix in POSTGRES_URL_PREFIXES:
             if value.startswith(prefix):
                 return PSYCOPG_URL_PREFIX + value.removeprefix(prefix)
+        return value
+
+    @field_validator("telegram_webhook_secret")
+    @classmethod
+    def use_a_secret_telegram_accepts(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and not WEBHOOK_SECRET_PATTERN.fullmatch(value.get_secret_value()):
+            message = "TELEGRAM_WEBHOOK_SECRET must be 16-256 characters of A-Z, a-z, 0-9, _ or -"
+            raise ValueError(message)
         return value
 
     @model_validator(mode="after")
@@ -79,6 +93,22 @@ class Settings(BaseSettings):
             and not self.log_emails_instead_of_sending
         ):
             message = "RESEND_API_KEY must be set in production"
+            raise ValueError(message)
+        return self
+
+    @model_validator(mode="after")
+    def require_complete_support_settings(self) -> Self:
+        values = (
+            self.telegram_bot_token,
+            self.telegram_webhook_secret,
+            self.support_group_id,
+            self.support_owner_id,
+        )
+        if any(value is not None for value in values) and any(value is None for value in values):
+            message = (
+                "TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, SUPPORT_GROUP_ID and "
+                "SUPPORT_OWNER_ID must be set together"
+            )
             raise ValueError(message)
         return self
 

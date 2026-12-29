@@ -944,6 +944,7 @@
         "title": "ItemStatuses",
         "type": "object"
       },
+      "JsonValue": {},
       "LanguageResponse": {
         "properties": {
           "code": {
@@ -2138,6 +2139,179 @@
         ],
         "title": "StudyStatus",
         "type": "string"
+      },
+      "TelegramChat": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "type": {
+            "maxLength": 32,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "TelegramChat",
+        "type": "object"
+      },
+      "TelegramMessage": {
+        "properties": {
+          "animation": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "audio": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "chat": {
+            "$ref": "#/components/schemas/TelegramChat"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "document": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "forum_topic_closed": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelegramUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_topic_message": {
+            "default": false,
+            "title": "Is Topic Message",
+            "type": "boolean"
+          },
+          "location": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "integer"
+          },
+          "message_thread_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Thread Id"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "poll": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "sender_chat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelegramChat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sticker": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "video": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "video_note": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": [
+          "message_id",
+          "chat"
+        ],
+        "title": "TelegramMessage",
+        "type": "object"
+      },
+      "TelegramUpdate": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelegramMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "update_id": {
+            "title": "Update Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "update_id"
+        ],
+        "title": "TelegramUpdate",
+        "type": "object"
+      },
+      "TelegramUser": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_bot": {
+            "default": false,
+            "title": "Is Bot",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "TelegramUser",
+        "type": "object"
       },
       "TocEntry": {
         "properties": {
@@ -6355,6 +6529,68 @@
         "summary": "Save Study Progress",
         "tags": [
           "study"
+        ]
+      }
+    },
+    "/api/v1/support/telegram/webhook": {
+      "post": {
+        "operationId": "receive_telegram_update_api_v1_support_telegram_webhook_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Bot-Api-Secret-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Telegram-Bot-Api-Secret-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "invalid_webhook_secret"
+          },
+          "404": {
+            "description": "support_disabled"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "description": "support_unavailable"
+          }
+        },
+        "summary": "Receive Telegram Update",
+        "tags": [
+          "support"
         ]
       }
     },

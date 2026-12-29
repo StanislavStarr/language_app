@@ -1,9 +1,8 @@
 import math
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from datetime import timedelta
-from uuid import UUID
 
 from fastapi import Request, status
 
@@ -32,10 +31,10 @@ class SlidingWindowRateLimiter:
         self._limit = limit
         self._window_seconds = window.total_seconds()
         self._clock = clock
-        self._hits: dict[UUID, deque[float]] = {}
+        self._hits: dict[Hashable, deque[float]] = {}
         self._last_sweep = clock()
 
-    def acquire(self, key: UUID) -> None:
+    def acquire(self, key: Hashable) -> None:
         now = self._clock()
         self._evict_stale_keys(now)
         hits = self._hits.setdefault(key, deque())

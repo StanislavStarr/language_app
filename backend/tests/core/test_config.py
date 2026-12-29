@@ -35,3 +35,34 @@ def test_short_jwt_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_support_settings_may_be_all_empty() -> None:
+    settings = Settings(
+        telegram_bot_token=None,
+        telegram_webhook_secret=None,
+        support_group_id=None,
+        support_owner_id=None,
+    )
+
+    assert settings.telegram_bot_token is None
+
+
+def test_support_settings_must_be_set_together() -> None:
+    with pytest.raises(ValidationError, match="must be set together"):
+        Settings(
+            telegram_bot_token="123456:token",  # noqa: S106
+            telegram_webhook_secret=None,
+            support_group_id=-100,
+            support_owner_id=7,
+        )
+
+
+def test_the_webhook_secret_must_use_the_characters_telegram_allows() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            telegram_bot_token="123456:token",  # noqa: S106
+            telegram_webhook_secret="not allowed secret!",  # noqa: S106
+            support_group_id=-100,
+            support_owner_id=7,
+        )

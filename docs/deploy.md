@@ -100,6 +100,7 @@ docker compose -f infra/docker-compose.yml exec -T -e NEON_URL postgres sh -c 'p
    | `RESEND_API_KEY` | ключ из resend.com → API Keys; в production без него сервис не стартует |
    | `LOG_EMAILS_INSTEAD_OF_SENDING` | необязательно: `true` — письма не отправляются, а пишутся в журнал Render вместе с адресом и кодом (для теста без своего домена; `RESEND_API_KEY` тогда не нужен). Коды читает и передаёт тестировщику владелец: Render → Logs, событие `email_logged_instead_of_sent`; код живёт 15 минут. Перед публичным релизом выключить: адреса и коды в журнале недопустимы |
    | `EMAIL_FROM` | `onboarding@resend.dev`: письма уходят только на адрес владельца аккаунта Resend; для других адресов нужен свой домен с SPF и DKIM (ADR-028) |
+   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `SUPPORT_GROUP_ID`, `SUPPORT_OWNER_ID` | необязательно, только все четыре вместе (бот поддержки, ADR-032, `docs/support-bot.md`): токен из @BotFather, случайная строка 16–256 символов `A-Za-z0-9_-` (`openssl rand -hex 24`), числовой id закрытой группы (с `-100…`) и id владельца группы |
    | `JOBS_WORKER_CONCURRENCY` | `1` |
    | `AI_DAILY_TOKEN_BUDGET` | `500000` |
 
