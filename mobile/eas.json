@@ -11,8 +11,8 @@
       "android": { "buildType": "apk" },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://english-reader-api.onrender.com",
-        "EXPO_PUBLIC_SUPPORT_URL": "",
-        "EXPO_PUBLIC_CHANNEL_URL": ""
+        "EXPO_PUBLIC_SUPPORT_URL": "https://t.me/riletta_support_bot",
+        "EXPO_PUBLIC_CHANNEL_URL": "https://t.me/riletta_dev"
       }
     },
     "production": {
