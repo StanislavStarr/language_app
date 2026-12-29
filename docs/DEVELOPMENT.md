@@ -56,6 +56,7 @@
 | `make api-types` | Экспорт OpenAPI из backend и генерация `mobile/src/shared/api/schema.d.ts` |
 
 API на телефоне доступен по LAN-IP компьютера, не по `localhost` (`EXPO_PUBLIC_API_URL` в `mobile/.env`).
+Необязательные `EXPO_PUBLIC_SUPPORT_URL` (чат поддержки в Telegram) и `EXPO_PUBLIC_CHANNEL_URL` (канал): ссылки `https://t.me/…`; без них кнопки «Поддержка» и «Канал» в профиле скрыты.
 
 ## Evals (платные вызовы OpenAI)
 

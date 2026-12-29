@@ -8,6 +8,8 @@ import { useVocabularyCount } from '@/entities/vocabulary-item';
 import { pluralizeRu } from '@/shared/lib';
 import { AppText, Button, Card, Screen, ScreenHeader, SPACING, useTheme } from '@/shared/ui';
 
+import { CommunityLinks } from './community-links';
+
 const WORD_FORMS = { one: 'слово', few: 'слова', many: 'слов' };
 const BOOK_FORMS = { one: 'книга', few: 'книги', many: 'книг' };
 
@@ -78,6 +80,7 @@ export function ProfileForm({ user }: Props) {
           />
         </View>
       </Card>
+      <CommunityLinks />
       <Button
         label="Настройки"
         variant="secondary"

@@ -17,7 +17,7 @@ if the code must diverge, stop and propose a doc change first.
   PostgreSQL 17 (pgvector, pg_trgm, FTS), Procrastinate (Postgres job queue), spaCy, OpenAI SDK.
 - `mobile/`: Expo (Expo Go compatible only), React Native, TypeScript strict, Expo Router,
   Feature-Sliced Design, TanStack Query, Zustand, openapi-fetch.
-- No Redis, no Celery, no Telegram, no Angular, no microservices, no GraphQL.
+- No Redis, no Celery, no Telegram (as a platform; only as a support/news channel link, ADR-032), no Angular, no microservices, no GraphQL.
 
 ## Commands
 
