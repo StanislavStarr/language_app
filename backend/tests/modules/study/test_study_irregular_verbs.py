@@ -1,5 +1,8 @@
+from uuid import UUID
+
 from app.modules.lexicon.form_pattern import form_pattern
 from app.modules.lexicon.models import IrregularVerb
+from app.modules.study.models import StudySession
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.factories import create_lexeme
@@ -139,6 +142,45 @@ async def test_verb_sessions_use_their_own_stages(
 
     assert wrong.json()["error"]["details"] == {"reason": "stage_not_in_session"}
     assert (forms.status_code, past.status_code) == (200, 200)
+
+
+async def test_a_new_verb_session_has_the_suitcase_stage_and_accepts_it(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await seed_verbs(db_session)
+    headers, _ = await signed_in_user(client)
+    body = (await start_verbs(client, headers, size=3)).json()
+
+    saved = await client.patch(
+        f"{STUDY_URL}/{body['id']}/progress",
+        json={"current_stage": "suitcase", "stage_state": {"item_index": 1, "attempts": 2}},
+        headers=headers,
+    )
+
+    assert body["stages"] == ["introduction", "suitcase", "forms", "past_simple"]
+    assert saved.status_code == 200
+
+
+async def test_a_verb_session_without_stages_keeps_the_old_order_and_refuses_suitcase(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await seed_verbs(db_session)
+    headers, _ = await signed_in_user(client)
+    session_id = UUID((await start_verbs(client, headers, size=3)).json()["id"])
+    study = await db_session.get(StudySession, session_id)
+    assert study is not None
+    study.stages = None
+    await db_session.flush()
+
+    restored = await client.get(f"{STUDY_URL}/{session_id}", headers=headers)
+    refused = await client.patch(
+        f"{STUDY_URL}/{session_id}/progress",
+        json={"current_stage": "suitcase", "stage_state": {}},
+        headers=headers,
+    )
+
+    assert restored.json()["stages"] == ["introduction", "forms", "past_simple"]
+    assert refused.json()["error"]["details"] == {"reason": "stage_not_in_session"}
 
 
 async def test_a_vocabulary_session_does_not_accept_verb_stages(

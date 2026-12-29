@@ -9,15 +9,18 @@ function isVerbStage(stage: string): stage is VerbStage {
 
 export function createVerbState(session: StudySession): VerbState {
   const verbs = session.verbs;
+  const stages = session.stages.filter(isVerbStage);
   const base: VerbState = {
     verbs,
+    stages,
+    seed: session.id,
     stage: 'introduction',
     itemIndex: 0,
     attempts: 0,
     answerStatus: 'answering',
     finished: session.status !== 'active' || verbs.length === 0,
   };
-  if (!isVerbStage(session.current_stage)) {
+  if (!isVerbStage(session.current_stage) || !stages.includes(session.current_stage)) {
     return base;
   }
   const saved = session.stage_state;

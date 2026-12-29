@@ -1612,7 +1612,14 @@ export interface components {
      * @enum {string}
      */
     StudyStage:
-      'introduction' | 'matching' | 'sentence' | 'definition' | 'vanish' | 'forms' | 'past_simple';
+      | 'introduction'
+      | 'matching'
+      | 'sentence'
+      | 'definition'
+      | 'vanish'
+      | 'suitcase'
+      | 'forms'
+      | 'past_simple';
     /**
      * StudyStatus
      * @enum {string}

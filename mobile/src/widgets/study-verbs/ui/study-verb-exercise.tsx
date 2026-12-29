@@ -12,7 +12,7 @@ import {
 import { AppText, Button, Card, PinnedLayout, SPACING, TextField } from '@/shared/ui';
 
 type Props = {
-  stage: Exclude<VerbStage, 'introduction'>;
+  stage: Exclude<VerbStage, 'introduction' | 'suitcase'>;
   verb: StudyVerb;
   status: AnswerStatus;
   attempts: number;

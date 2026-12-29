@@ -3,6 +3,7 @@ import { studyVerb, verbSession } from '@/shared/testing';
 import type { StudySession } from '../model/types';
 import type { VerbAction, VerbState } from '../model/verb-state';
 import { createVerbState } from './create-verb-state';
+import { suitcaseExpected, suitcaseRound } from './suitcase-round';
 import { toVerbProgress } from './to-verb-progress';
 import { verbSessionReducer } from './verb-session-reducer';
 
@@ -136,5 +137,81 @@ describe('toVerbProgress', () => {
       current_stage: 'forms',
       stage_state: { item_index: 1, attempts: 2, matched_item_ids: [] },
     });
+  });
+});
+
+describe('suitcase stage', () => {
+  const stages: StudySession['stages'] = ['introduction', 'suitcase', 'forms', 'past_simple'];
+
+  function suitcaseState(stageState: Partial<NonNullable<StudySession['stage_state']>> = {}) {
+    return stateAt('suitcase', stageState, { stages });
+  }
+
+  function rightAnswers(state: VerbState): string[] {
+    const verb = state.verbs[state.itemIndex];
+    return verb ? suitcaseExpected(suitcaseRound(verb, state.seed)) : [];
+  }
+
+  it('goes from the introduction to the suitcase and then to the forms', () => {
+    const afterIntro = run(createVerbState(verbSession({ stages })), next, next);
+    const firstDone = run(afterIntro, submit(...rightAnswers(afterIntro)), next);
+    const secondDone = run(firstDone, submit(...rightAnswers(firstDone)), next);
+
+    expect(afterIntro.stage).toBe('suitcase');
+    expect(firstDone).toMatchObject({ stage: 'suitcase', itemIndex: 1 });
+    expect(secondDone).toMatchObject({ stage: 'forms', itemIndex: 0 });
+  });
+
+  it('accepts two right choices', () => {
+    const state = suitcaseState();
+
+    expect(run(state, submit(...rightAnswers(state))).answerStatus).toBe('correct');
+  });
+
+  it('counts a wrong pair as an attempt and reveals the answer after three', () => {
+    const state = suitcaseState();
+    const [first = ''] = rightAnswers(state);
+
+    const once = run(state, submit(first, 'zzz'));
+    const thrice = run(once, submit(first, 'zzz'), submit(first, 'zzz'));
+
+    expect(once).toMatchObject({ attempts: 1, answerStatus: 'answering' });
+    expect(thrice).toMatchObject({ attempts: 3, answerStatus: 'revealed' });
+  });
+
+  it('does not move on before the answer and shows it on request', () => {
+    const state = suitcaseState();
+
+    expect(run(state, next)).toBe(state);
+    const revealed = run(state, { type: 'reveal' });
+    expect(revealed).toMatchObject({ answerStatus: 'revealed', attempts: 3 });
+    expect(run(revealed, next)).toMatchObject({ itemIndex: 1, answerStatus: 'answering' });
+  });
+
+  it('restores a revealed answer after the session is reopened', () => {
+    const revealed = run(suitcaseState(), { type: 'reveal' });
+
+    const reopened = stateAt(
+      'suitcase',
+      { item_index: revealed.itemIndex, attempts: revealed.attempts },
+      { stages },
+    );
+
+    expect(reopened.answerStatus).toBe('revealed');
+  });
+
+  it('does not reveal outside a practice stage', () => {
+    const start = createVerbState(verbSession({ stages }));
+
+    expect(run(start, { type: 'reveal' })).toBe(start);
+  });
+
+  it('restores the suitcase stage with its attempts and falls back when the session does not have it', () => {
+    expect(suitcaseState({ item_index: 1, attempts: 2 })).toMatchObject({
+      stage: 'suitcase',
+      itemIndex: 1,
+      attempts: 2,
+    });
+    expect(stateAt('suitcase').stage).toBe('introduction');
   });
 });

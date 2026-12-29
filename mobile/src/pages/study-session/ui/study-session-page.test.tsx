@@ -487,6 +487,30 @@ describe('StudySessionPage with irregular verbs', () => {
     expect(backend.callsTo(COMPLETE_URL)).toHaveLength(1);
   });
 
+  it('plays the suitcase stage between the introduction and the forms', async () => {
+    const backend = await openVerbs(
+      verbSession({ stages: ['introduction', 'suitcase', 'forms', 'past_simple'] }),
+    );
+
+    await press('Дальше');
+    await press('Дальше');
+
+    expect(await screen.findByText('Код чемодана')).toBeTruthy();
+    expect(screen.getByText('Практика · глагол 1 / 2')).toBeTruthy();
+    await press('Показать ответ');
+    expect(await screen.findByText('Правильные формы')).toBeTruthy();
+    await press('Дальше');
+    await press('Показать ответ');
+    await press('Дальше');
+
+    expect(await screen.findByText('go → ? → ?')).toBeTruthy();
+    await waitFor(() => {
+      expect(backend.callsTo(PROGRESS_URL)).toContainEqual(
+        expect.objectContaining({ current_stage: 'forms' }),
+      );
+    });
+  });
+
   it('continues from the saved stage', async () => {
     await openVerbs(
       verbSession({

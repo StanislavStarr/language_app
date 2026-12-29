@@ -2,7 +2,6 @@ export { studyKeys } from './api/query-keys';
 export { useActiveStudySession } from './api/use-active-study-session';
 export { useStudySession } from './api/use-study-session';
 export { MAX_ATTEMPTS } from './config/stages';
-export { VERB_STAGES } from './config/verb-stages';
 export { checkAnswer } from './lib/check-answer';
 export { choiceOptions } from './lib/choice-options';
 export { createStudyState } from './lib/create-study-state';
@@ -23,6 +22,7 @@ export {
 } from './lib/study-selectors';
 export { studySessionReducer } from './lib/study-session-reducer';
 export { STUDY_STAGE_LABEL, studyStageStep } from './lib/study-stage-step';
+export { checkSuitcaseAnswers, suitcaseExpected, suitcaseRound } from './lib/suitcase-round';
 export { toProgress } from './lib/to-progress';
 export { toVerbProgress } from './lib/to-verb-progress';
 export { buildVanishRound, vanishAnswerIsCorrect } from './lib/vanish-round';
@@ -38,4 +38,11 @@ export type {
   VanishRound,
 } from './model/study-state';
 export type { StudyItem, StudyProgress, StudySession, StudyStage, StudyVerb } from './model/types';
-export type { VerbAction, VerbStage, VerbState } from './model/verb-state';
+export type {
+  SuitcaseField,
+  SuitcaseFormKey,
+  SuitcaseRound,
+  VerbAction,
+  VerbStage,
+  VerbState,
+} from './model/verb-state';

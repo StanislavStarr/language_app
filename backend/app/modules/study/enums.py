@@ -18,6 +18,7 @@ class StudyStage(StrEnum):
     SENTENCE = "sentence"
     DEFINITION = "definition"
     VANISH = "vanish"
+    SUITCASE = "suitcase"
     FORMS = "forms"
     PAST_SIMPLE = "past_simple"
 
@@ -35,6 +36,14 @@ DEFAULT_STAGES_BY_KIND = {
         StudyStage.PAST_SIMPLE,
     ),
 }
+
+
+VERB_SESSION_STAGES = (
+    StudyStage.INTRODUCTION,
+    StudyStage.SUITCASE,
+    StudyStage.FORMS,
+    StudyStage.PAST_SIMPLE,
+)
 
 
 class StudyMode(StrEnum):

@@ -5,12 +5,12 @@ import {
   expectedForms,
   type StudySession,
   studyStageStep,
-  VERB_STAGES,
+  suitcaseRound,
   type VerbAction,
   type VerbState,
 } from '@/entities/study-session';
 import { Screen, StepHeader } from '@/shared/ui';
-import { StudyVerbExercise, StudyVerbIntroduction } from '@/widgets/study-verbs';
+import { StudySuitcase, StudyVerbExercise, StudyVerbIntroduction } from '@/widgets/study-verbs';
 
 import { useVerbFlow } from '../model/use-verb-flow';
 import { CompletionGate } from './completion-gate';
@@ -31,6 +31,25 @@ function VerbStage({ state, dispatch }: { state: VerbState; dispatch: Dispatch<V
   if (state.stage === 'introduction') {
     return <StudyVerbIntroduction key={verb.id} verb={verb} onNext={next} />;
   }
+  if (state.stage === 'suitcase') {
+    return (
+      <StudySuitcase
+        key={`suitcase:${String(verb.id)}`}
+        verb={verb}
+        round={suitcaseRound(verb, state.seed)}
+        status={state.answerStatus}
+        attempts={state.attempts}
+        attemptsLeft={attemptsLeft(state)}
+        onSubmit={(answers) => {
+          dispatch({ type: 'submit', answers });
+        }}
+        onReveal={() => {
+          dispatch({ type: 'reveal' });
+        }}
+        onNext={next}
+      />
+    );
+  }
   return (
     <StudyVerbExercise
       key={`${state.stage}:${String(verb.id)}`}
@@ -49,7 +68,7 @@ function VerbStage({ state, dispatch }: { state: VerbState; dispatch: Dispatch<V
 }
 
 function headerOf(state: VerbState) {
-  const { step, total } = studyStageStep({ stages: VERB_STAGES, current_stage: state.stage });
+  const { step, total } = studyStageStep({ stages: state.stages, current_stage: state.stage });
   const position = `глагол ${String(state.itemIndex + 1)} / ${String(state.verbs.length)}`;
   const inside = state.verbs.length === 0 ? 0 : state.itemIndex / state.verbs.length;
   const value = (step - 1 + inside) / total;

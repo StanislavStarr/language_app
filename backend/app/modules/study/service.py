@@ -11,7 +11,7 @@ from app.modules.events.enums import EventName
 from app.modules.events.recorder import EventRecorder
 from app.modules.irregular_verbs.schemas import IrregularVerbResponse
 from app.modules.study.constants import MAX_STUDY_CANDIDATES, MIN_SESSION_SIZE
-from app.modules.study.enums import StudyKind, StudyMode, StudyStatus
+from app.modules.study.enums import VERB_SESSION_STAGES, StudyKind, StudyMode, StudyStatus
 from app.modules.study.exceptions import (
     InvalidStudyItemsError,
     InvalidStudyProgressError,
@@ -129,7 +129,11 @@ class StudyService:
             raise NotEnoughWordsError(len(available), MIN_SESSION_SIZE)
         verb_ids = self._rng.sample(available, k=min(payload.size, len(available)))
         await self._repository.abandon_active(user.id)
-        study = StudySession(user_id=user.id, kind=StudyKind.IRREGULAR_VERBS)
+        study = StudySession(
+            user_id=user.id,
+            kind=StudyKind.IRREGULAR_VERBS,
+            stages=[stage.value for stage in VERB_SESSION_STAGES],
+        )
         await self._repository.add_verbs(study, verb_ids)
         return study
 

@@ -69,6 +69,7 @@ export function studyVerb(overrides: Partial<StudyVerb> = {}): StudyVerb {
 export function verbSession(overrides: Partial<StudySession> = {}): StudySession {
   return studySession({
     kind: 'irregular_verbs',
+    stages: ['introduction', 'forms', 'past_simple'],
     items: [],
     matching_order: [],
     verbs: [
