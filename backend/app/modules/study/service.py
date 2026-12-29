@@ -11,13 +11,7 @@ from app.modules.events.enums import EventName
 from app.modules.events.recorder import EventRecorder
 from app.modules.irregular_verbs.schemas import IrregularVerbResponse
 from app.modules.study.constants import MAX_STUDY_CANDIDATES, MIN_SESSION_SIZE
-from app.modules.study.enums import (
-    STAGE_ORDER,
-    STAGES_BY_KIND,
-    StudyKind,
-    StudyMode,
-    StudyStatus,
-)
+from app.modules.study.enums import StudyKind, StudyMode, StudyStatus
 from app.modules.study.exceptions import (
     InvalidStudyItemsError,
     InvalidStudyProgressError,
@@ -25,8 +19,9 @@ from app.modules.study.exceptions import (
     StudySessionNotActiveError,
     StudySessionNotFoundError,
 )
+from app.modules.study.mechanics import select_stages
 from app.modules.study.models import StudySession
-from app.modules.study.payload import session_response
+from app.modules.study.payload import is_phrase, session_response, session_stages
 from app.modules.study.repository import StudyRepository
 from app.modules.study.schemas import (
     StudyCompletionResponse,
@@ -116,8 +111,14 @@ class StudyService:
     ) -> StudySession:
         item_ids = await self._choose_items(user, payload)
         await self._repository.abandon_active(user.id)
+        items = await self._vocabulary.items_for_study(user, item_ids)
+        phrase_count = sum(is_phrase(item.lexeme.text) for item in items)
+        stages = select_stages(self._rng, len(items), phrase_count)
         study = StudySession(
-            user_id=user.id, collection_id=payload.collection_id, kind=StudyKind.VOCABULARY
+            user_id=user.id,
+            collection_id=payload.collection_id,
+            kind=StudyKind.VOCABULARY,
+            stages=[stage.value for stage in stages],
         )
         await self._repository.add(study, item_ids)
         return study
@@ -204,9 +205,10 @@ class StudyService:
     def _check_progress(
         self, study: StudySession, update: StudyProgressUpdate, slots: Sequence[UUID | int | None]
     ) -> None:
-        if update.current_stage not in STAGES_BY_KIND[study.kind]:
+        stages = session_stages(study)
+        if update.current_stage not in stages:
             raise InvalidStudyProgressError("stage_not_in_session")
-        if STAGE_ORDER.index(update.current_stage) < STAGE_ORDER.index(study.current_stage):
+        if stages.index(update.current_stage) < stages.index(study.current_stage):
             raise InvalidStudyProgressError("stage_moved_back")
         if update.stage_state.item_index >= len(slots):
             raise InvalidStudyProgressError("item_index_out_of_range")

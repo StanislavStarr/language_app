@@ -2087,6 +2087,13 @@
           "stage_state": {
             "$ref": "#/components/schemas/StageState"
           },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StudyStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
           "started_at": {
             "format": "date-time",
             "title": "Started At",
@@ -2109,6 +2116,7 @@
           "status",
           "collection_id",
           "current_stage",
+          "stages",
           "stage_state",
           "started_at",
           "completed_at",

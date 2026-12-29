@@ -21,26 +21,17 @@ class StudyStage(StrEnum):
     PAST_SIMPLE = "past_simple"
 
 
-STAGE_ORDER = (
-    StudyStage.INTRODUCTION,
-    StudyStage.MATCHING,
-    StudyStage.SENTENCE,
-    StudyStage.DEFINITION,
-    StudyStage.FORMS,
-    StudyStage.PAST_SIMPLE,
-)
-
-STAGES_BY_KIND = {
-    StudyKind.VOCABULARY: frozenset(
-        {
-            StudyStage.INTRODUCTION,
-            StudyStage.MATCHING,
-            StudyStage.SENTENCE,
-            StudyStage.DEFINITION,
-        }
+DEFAULT_STAGES_BY_KIND = {
+    StudyKind.VOCABULARY: (
+        StudyStage.INTRODUCTION,
+        StudyStage.MATCHING,
+        StudyStage.SENTENCE,
+        StudyStage.DEFINITION,
     ),
-    StudyKind.IRREGULAR_VERBS: frozenset(
-        {StudyStage.INTRODUCTION, StudyStage.FORMS, StudyStage.PAST_SIMPLE}
+    StudyKind.IRREGULAR_VERBS: (
+        StudyStage.INTRODUCTION,
+        StudyStage.FORMS,
+        StudyStage.PAST_SIMPLE,
     ),
 }
 

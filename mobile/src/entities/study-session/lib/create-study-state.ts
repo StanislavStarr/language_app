@@ -1,17 +1,20 @@
-import { EMPTY_SELECTION, MAX_ATTEMPTS, TYPED_STAGES, VOCABULARY_STAGES } from '../config/stages';
+import { EMPTY_SELECTION, MAX_ATTEMPTS, TYPED_STAGES } from '../config/stages';
 import type { StudyState } from '../model/study-state';
 import type { StudySession, StudyStage } from '../model/types';
 import { activeStages, enterStage } from './stage-flow';
 import { firstWordIndex } from './stage-words';
 
-function stageToResume(stages: readonly StudyStage[], saved: StudyStage): StudyStage | null {
-  const order = VOCABULARY_STAGES;
+function stageToResume(
+  stages: readonly StudyStage[],
+  order: readonly StudyStage[],
+  saved: StudyStage,
+): StudyStage | null {
   return stages.find((stage) => order.indexOf(stage) >= order.indexOf(saved)) ?? null;
 }
 
 export function createStudyState(session: StudySession): StudyState {
   const words = [...session.items].sort((a, b) => a.position - b.position);
-  const stages = activeStages(words);
+  const stages = activeStages(session.stages, words);
   const base: StudyState = {
     words,
     matchingOrder: session.matching_order,
@@ -25,7 +28,7 @@ export function createStudyState(session: StudySession): StudyState {
     answerStatus: 'answering',
     finished: session.status !== 'active' || stages.length === 0,
   };
-  const stage = stageToResume(stages, session.current_stage);
+  const stage = stageToResume(stages, session.stages, session.current_stage);
   if (stage === null) {
     return { ...base, finished: true };
   }

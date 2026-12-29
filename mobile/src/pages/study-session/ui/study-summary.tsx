@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { pickContinueBook, useBooks } from '@/entities/book';
-import { type StudySession, studyStageStep } from '@/entities/study-session';
+import type { StudySession } from '@/entities/study-session';
 import { useStartStudySession } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
 import { pluralizeRu } from '@/shared/lib';
@@ -30,11 +30,6 @@ type Props = {
   onDone: () => void;
 };
 
-function stagesDone(session: StudySession): number {
-  const last = session.kind === 'vocabulary' ? 'definition' : 'past_simple';
-  return studyStageStep({ kind: session.kind, current_stage: last }).total;
-}
-
 export function StudySummary({ session, studiedCount, onDone }: Props) {
   const router = useRouter();
   const start = useStartStudySession();
@@ -42,7 +37,7 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
   const reading = pickContinueBook(books.data ?? []);
   const nouns = NOUNS[session.kind];
   const words = session.kind === 'vocabulary' ? session.items : [];
-  const stages = stagesDone(session);
+  const stages = session.stages.length;
 
   const repeat = () => {
     start.mutate(

@@ -1,0 +1,40 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
+from random import Random
+
+from app.modules.study.enums import StudyStage
+
+MECHANICS_PER_SESSION = 3
+
+
+@dataclass(frozen=True, slots=True)
+class Mechanic:
+    stage: StudyStage
+    min_items: int = 0
+    words_only: bool = False
+
+
+MECHANIC_POOL = (
+    Mechanic(StudyStage.MATCHING),
+    Mechanic(StudyStage.SENTENCE, words_only=True),
+    Mechanic(StudyStage.DEFINITION),
+)
+
+
+def is_available(mechanic: Mechanic, item_count: int, phrase_count: int) -> bool:
+    if item_count < mechanic.min_items:
+        return False
+    return not mechanic.words_only or item_count > phrase_count
+
+
+def select_stages(
+    rng: Random,
+    item_count: int,
+    phrase_count: int,
+    pool: Sequence[Mechanic] = MECHANIC_POOL,
+) -> list[StudyStage]:
+    available = [
+        mechanic.stage for mechanic in pool if is_available(mechanic, item_count, phrase_count)
+    ]
+    chosen = rng.sample(available, k=min(MECHANICS_PER_SESSION, len(available)))
+    return [StudyStage.INTRODUCTION, *chosen]

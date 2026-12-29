@@ -224,7 +224,7 @@ jobs (Procrastinate) → service
 
 | Таблица | Поля |
 | --- | --- |
-| `study_session` | `id uuid`, `user_id`, `collection_id?`, `kind` (`vocabulary`\|`irregular_verbs`), `status` (`active`\|`completed`\|`abandoned`), `current_stage` (`introduction`, `matching`, `sentence`, `definition` — для слов; `introduction`, `forms`, `past_simple` — для неправильных глаголов), `stage_state jsonb`, `started_at`, `completed_at?` |
+| `study_session` | `id uuid`, `user_id`, `collection_id?`, `kind` (`vocabulary`\|`irregular_verbs`), `status` (`active`\|`completed`\|`abandoned`), `current_stage` (`introduction`, `matching`, `sentence`, `definition` — для слов; `introduction`, `forms`, `past_simple` — для неправильных глаголов), `stage_state jsonb`, `stages jsonb?` (упорядоченный список этапов слов, выбранный при запуске; `NULL` у старых сессий и у неправильных глаголов — действует порядок по умолчанию), `started_at`, `completed_at?` |
 | `study_session_item` | `session_id`, `user_vocabulary_item_id?`, `irregular_verb_id?`, `position` |
 
 У пользователя не больше одной активной сессии (частичный unique-индекс по `user_id` при `status = 'active'`).
@@ -512,9 +512,10 @@ POST /books/{id}/questions {question (≤ 300), answer_language}
   `kind = irregular_verbs` берёт случайные `size` глаголов (тема, `mode` и `item_ids` не допускаются), в ответе
   `verbs`, а `items` пуст; этапы `introduction → forms («go → ? → ?») → past_simple («Past Simple of go»)`;
   личного прогресса по глаголам нет, `complete` только закрывает сессию. На мобильном этап `forms` — два поля (Past Simple, Past Participle), попытки считаются на пару; для форм с вариантами («was / were») подходит любой.
+- **Выбор механик.** При запуске занятия по словам `select_stages` (`modules/study/mechanics.py`) берёт карточку (`introduction`) и три случайные механики из пула с учётом доступности (минимум элементов, подстановка только при наличии не-фразового слова); набор и порядок сохраняются в `study_session.stages`, `StudySessionResponse.stages` отдаёт их клиенту (для сессий без списка и для неправильных глаголов сервер подставляет порядок по умолчанию). Новая механика добавляется строкой в `MECHANIC_POOL` (T10.2, T10.4).
 - **Прогресс.** `PATCH /study-sessions/{id}/progress {current_stage, stage_state}`:
   `stage_state = {item_index (0..49), attempts (0..3), matched_item_ids[]}` (схема может расширяться
-  необязательными полями); этап не идёт назад и должен относиться к виду сессии, `item_index` внутри сессии, пары
+  необязательными полями); этап должен входить в `stages` сессии и не идти назад по её порядку, `item_index` внутри сессии, пары
   из слов сессии (без повторов), иначе 422
   `invalid_study_progress`; для неактивной сессии 409 `study_session_not_active`.
 - **Завершение.** `POST /study-sessions/{id}/complete`: `study_count + 1` и `last_studied_at` слов сессии,

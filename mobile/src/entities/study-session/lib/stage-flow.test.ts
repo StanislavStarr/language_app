@@ -6,9 +6,17 @@ import { activeStages, enterStage, nextStageAfter } from './stage-flow';
 const withSentence = studyItem({ id: 'w1', position: 0 });
 const withoutSentence = studyItem({ id: 'w2', position: 1, text: 'river', sentence: null });
 
+const STAGES = ['introduction', 'matching', 'sentence', 'definition'] as const;
+
 describe('activeStages', () => {
+  it('keeps the order chosen for the session', () => {
+    expect(
+      activeStages(['introduction', 'definition', 'sentence', 'matching'], [withSentence]),
+    ).toEqual(['introduction', 'definition', 'sentence', 'matching']);
+  });
+
   it('keeps every stage when at least one word has a sentence', () => {
-    expect(activeStages([withSentence, withoutSentence])).toEqual([
+    expect(activeStages(STAGES, [withSentence, withoutSentence])).toEqual([
       'introduction',
       'matching',
       'sentence',
@@ -17,7 +25,11 @@ describe('activeStages', () => {
   });
 
   it('skips the sentence stage when no word has one', () => {
-    expect(activeStages([withoutSentence])).toEqual(['introduction', 'matching', 'definition']);
+    expect(activeStages(STAGES, [withoutSentence])).toEqual([
+      'introduction',
+      'matching',
+      'definition',
+    ]);
   });
 });
 

@@ -2,6 +2,7 @@ export { studyKeys } from './api/query-keys';
 export { useActiveStudySession } from './api/use-active-study-session';
 export { useStudySession } from './api/use-study-session';
 export { MAX_ATTEMPTS } from './config/stages';
+export { VERB_STAGES } from './config/verb-stages';
 export { checkAnswer } from './lib/check-answer';
 export { choiceOptions } from './lib/choice-options';
 export { createStudyState } from './lib/create-study-state';

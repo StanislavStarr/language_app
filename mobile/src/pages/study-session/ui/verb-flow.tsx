@@ -5,6 +5,7 @@ import {
   expectedForms,
   type StudySession,
   studyStageStep,
+  VERB_STAGES,
   type VerbAction,
   type VerbState,
 } from '@/entities/study-session';
@@ -48,7 +49,7 @@ function VerbStage({ state, dispatch }: { state: VerbState; dispatch: Dispatch<V
 }
 
 function headerOf(state: VerbState) {
-  const { step, total } = studyStageStep({ kind: 'irregular_verbs', current_stage: state.stage });
+  const { step, total } = studyStageStep({ stages: VERB_STAGES, current_stage: state.stage });
   const position = `глагол ${String(state.itemIndex + 1)} / ${String(state.verbs.length)}`;
   const inside = state.verbs.length === 0 ? 0 : state.itemIndex / state.verbs.length;
   const value = (step - 1 + inside) / total;

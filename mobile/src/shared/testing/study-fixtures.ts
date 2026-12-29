@@ -26,6 +26,7 @@ export function studySession(overrides: Partial<StudySession> = {}): StudySessio
     status: 'active',
     collection_id: null,
     current_stage: 'introduction',
+    stages: ['introduction', 'matching', 'sentence', 'definition'],
     stage_state: { item_index: 0, attempts: 0, matched_item_ids: [] },
     started_at: '2026-11-30T10:00:00Z',
     completed_at: null,

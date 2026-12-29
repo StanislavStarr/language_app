@@ -92,6 +92,7 @@ class StudySessionResponse(BaseModel):
     status: StudyStatus
     collection_id: UUID | None
     current_stage: StudyStage
+    stages: list[StudyStage]
     stage_state: StageState
     started_at: datetime
     completed_at: datetime | None

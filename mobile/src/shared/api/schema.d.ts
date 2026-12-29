@@ -1596,6 +1596,8 @@ export interface components {
       /** Matching Order */
       matching_order: string[];
       stage_state: components['schemas']['StageState'];
+      /** Stages */
+      stages: components['schemas']['StudyStage'][];
       /**
        * Started At
        * Format: date-time

@@ -40,6 +40,7 @@ class StudySession(Base):
     stage_state: Mapped[dict[str, object]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
+    stages: Mapped[list[str] | None] = mapped_column(JSONB)
     started_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
     completed_at: Mapped[datetime | None]
 

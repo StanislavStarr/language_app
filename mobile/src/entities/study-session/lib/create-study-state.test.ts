@@ -172,4 +172,37 @@ describe('createStudyState', () => {
 
     expect(state.attempts).toBe(3);
   });
+
+  it('follows the order of the stages chosen for the session', () => {
+    const state = createStudyState(
+      studySession({ stages: ['introduction', 'definition', 'matching', 'sentence'] }),
+    );
+
+    expect(state.stages).toEqual(['introduction', 'definition', 'matching', 'sentence']);
+  });
+
+  it('resumes a session with its own order and does not skip a stage that comes later', () => {
+    const state = createStudyState(
+      studySession({
+        stages: ['introduction', 'definition', 'matching', 'sentence'],
+        current_stage: 'definition',
+        stage_state: { item_index: 1, attempts: 0, matched_item_ids: [] },
+      }),
+    );
+
+    expect(state).toMatchObject({ stage: 'definition', itemIndex: 1 });
+    expect(state.stages).toEqual(['introduction', 'definition', 'matching', 'sentence']);
+  });
+
+  it('moves on to the next stage of the session when the saved one has no words', () => {
+    const state = createStudyState(
+      studySession({
+        items: [studyItem({ sentence: null })],
+        stages: ['introduction', 'sentence', 'matching', 'definition'],
+        current_stage: 'sentence',
+      }),
+    );
+
+    expect(state.stage).toBe('matching');
+  });
 });

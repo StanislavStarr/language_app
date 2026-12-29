@@ -162,6 +162,12 @@ async def test_the_factory_builds_a_client_only_when_a_token_is_set() -> None:
         support_group_id=-100,
         support_owner_id=7,
     )
+    disabled = Settings(
+        telegram_bot_token=None,
+        telegram_webhook_secret=None,
+        support_group_id=None,
+        support_owner_id=None,
+    )
     async with httpx.AsyncClient() as http_client:
-        assert build_telegram_api(Settings(telegram_bot_token=None), http_client) is None
+        assert build_telegram_api(disabled, http_client) is None
         assert build_telegram_api(complete, http_client) is not None

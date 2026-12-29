@@ -152,7 +152,7 @@ describe('StudySessionPage', () => {
     );
 
     expect(await screen.findByText('Попытка 1 · осталось 2')).toBeTruthy();
-    expect(screen.getByText('Этап 4 из 4 · слово 2 / 2')).toBeTruthy();
+    expect(screen.getByText('Этап 3 из 3 · слово 2 / 2')).toBeTruthy();
   });
 
   it('continues at the same word on the sentence stage after the app was reopened', async () => {

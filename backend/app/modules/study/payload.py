@@ -2,6 +2,7 @@ from collections.abc import Mapping, Sequence
 from uuid import UUID
 
 from app.modules.irregular_verbs.schemas import IrregularVerbResponse
+from app.modules.study.enums import DEFAULT_STAGES_BY_KIND, StudyStage
 from app.modules.study.exercises import matching_order, pick_gap_sentence
 from app.modules.study.models import StudySession
 from app.modules.study.schemas import (
@@ -16,6 +17,12 @@ from app.modules.vocabulary.schemas import VocabularyItemResponse
 
 def is_phrase(text: str) -> bool:
     return " " in text.strip()
+
+
+def session_stages(study: StudySession) -> list[StudyStage]:
+    if study.stages is None:
+        return [*DEFAULT_STAGES_BY_KIND[study.kind]]
+    return [StudyStage(stage) for stage in study.stages]
 
 
 def study_item(
@@ -66,6 +73,7 @@ def session_response(
         status=study.status,
         collection_id=study.collection_id,
         current_stage=study.current_stage,
+        stages=session_stages(study),
         stage_state=StageState.model_validate(study.stage_state),
         started_at=study.started_at,
         completed_at=study.completed_at,

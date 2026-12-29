@@ -15,7 +15,7 @@ const STAGE_TITLE: Partial<Record<StudyState['stage'], string>> = {
 };
 
 function headerOf(state: StudyState) {
-  const { step, total } = studyStageStep({ kind: 'vocabulary', current_stage: state.stage });
+  const { step, total } = studyStageStep({ stages: state.stages, current_stage: state.stage });
   const words = state.words.length;
   const position = `${String(state.itemIndex + 1)} / ${String(words)}`;
   const stageInside =
