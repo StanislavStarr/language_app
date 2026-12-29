@@ -95,7 +95,9 @@ export function VocabularyHomePage() {
   if (empty && view === 'all') {
     return (
       <Screen insideTabs>
-        <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
+        <View style={styles.header}>
+          <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
+        </View>
         {chips}
         {EMPTY_WORDS}
         <Button
@@ -141,6 +143,7 @@ export function VocabularyHomePage() {
 }
 
 const styles = StyleSheet.create({
+  header: { marginBottom: SPACING.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });
