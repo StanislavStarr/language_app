@@ -1,11 +1,11 @@
 import { speak, stop } from 'expo-speech';
+import { Platform } from 'react-native';
 
 import { reportUnexpectedError } from '@/shared/api';
 
+import { speechLanguage } from '../lib/speech-language';
 import { speechTimeoutMs } from '../lib/speech-timeout';
 import { startPlayback } from './playback-lock';
-
-const ENGLISH_LANGUAGE = 'en-US';
 
 export async function speakWord(
   text: string,
@@ -18,7 +18,7 @@ export async function speakWord(
   try {
     await stop();
     speak(text, {
-      language: ENGLISH_LANGUAGE,
+      language: speechLanguage(Platform.OS),
       useApplicationAudioSession: false,
       onDone: finish,
       onStopped: finish,

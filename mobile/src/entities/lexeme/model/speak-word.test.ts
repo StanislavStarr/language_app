@@ -1,4 +1,5 @@
 import { speak, stop } from 'expo-speech';
+import { Platform } from 'react-native';
 
 import { reportUnexpectedError } from '@/shared/api';
 
@@ -17,6 +18,7 @@ describe('speakWord', () => {
 
   afterEach(() => {
     endSpeech();
+    jest.restoreAllMocks();
   });
 
   it('clears the speech engine before reading, so a stuck reading cannot block the next one', async () => {
@@ -32,6 +34,14 @@ describe('speakWord', () => {
     await speakWord('bank', ignorePlayingChange);
 
     expect(speak).toHaveBeenCalledWith('bank', expect.objectContaining({ language: 'en-US' }));
+  });
+
+  it('asks Android for plain English, not for a language with a region', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+
+    await speakWord('bank', ignorePlayingChange);
+
+    expect(speak).toHaveBeenCalledWith('bank', expect.objectContaining({ language: 'en' }));
   });
 
   it('uses its own audio session, so a recording ending nearby cannot interrupt it', async () => {
