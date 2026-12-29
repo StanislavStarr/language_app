@@ -7,9 +7,9 @@ import {
   normalizeEmailCode,
 } from '@/entities/session';
 import { getErrorMessage } from '@/shared/api';
-import { AuthIntro, Button, FormError, Screen, TextField } from '@/shared/ui';
+import { AuthIntro, Button, FormError, Screen, SupportLink, TextField } from '@/shared/ui';
 
-import { ResendCodeButton } from './resend-code-button';
+import { MAIL_NOT_RECEIVED_SUPPORT_LABEL, ResendCodeButton } from './resend-code-button';
 
 type Props = {
   email: string;
@@ -59,6 +59,7 @@ export function VerifyEmailPage({ email, loading, resending, error, onSubmit, on
       />
       {error !== null && !loading ? <FormError message={getErrorMessage(error)} /> : null}
       <ResendCodeButton onResend={onResend} busy={resending} />
+      <SupportLink label={MAIL_NOT_RECEIVED_SUPPORT_LABEL} />
     </Screen>
   );
 }

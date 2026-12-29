@@ -23,6 +23,7 @@ export {
   showNotice,
   useNoticeStore,
 } from './notice-store';
+export { LINK_OPEN_FAILED_NOTICE, openExternalLink } from './open-external-link';
 export { normalizeText } from './text/normalize-text';
 export { pluralizeRu, wordsCount } from './text/pluralize-ru';
 export {

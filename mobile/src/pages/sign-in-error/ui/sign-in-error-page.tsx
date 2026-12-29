@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { getErrorMessage, NETWORK_ERROR_CODE, toApiError } from '@/shared/api';
-import { AppText, AuthIntro, Button, Card, Screen, SPACING } from '@/shared/ui';
+import { AppText, AuthIntro, Button, Card, Screen, SPACING, SupportLink } from '@/shared/ui';
 
 type Props = {
   error: Error;
@@ -24,6 +24,7 @@ export function SignInErrorPage({ error, onRetry }: Props) {
               : getErrorMessage(error)}
           </AppText>
           <Button label="Повторить" variant="secondary" onPress={onRetry} />
+          <SupportLink label="Написать в поддержку" />
         </View>
       </Card>
       {__DEV__ ? (

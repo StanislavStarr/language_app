@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { EMAIL_CODE_ERROR } from '@/entities/session';
@@ -35,7 +36,30 @@ async function fill(code: string, password: string, confirmation: string) {
   await fireEvent.changeText(screen.getByLabelText('Повтор пароля'), confirmation);
 }
 
+const mockEnv = { apiUrl: 'http://localhost:8000', supportUrl: 'https://t.me/riletta_support' };
+
+jest.mock('@/shared/config', () => ({
+  get env() {
+    return mockEnv;
+  },
+}));
+
 describe('ResetPasswordPage', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('offers to write to the support chat', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await renderPage();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Не пришло письмо? Написать в поддержку' }),
+    );
+
+    expect(open).toHaveBeenCalledWith('https://t.me/riletta_support');
+  });
+
   it('sends the code and the new password together', async () => {
     const { onSubmit } = await renderPage();
     await fill('123456', 'Brand-New-Pass-9', 'Brand-New-Pass-9');

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { EMAIL_CODE_ERROR } from '@/entities/session';
@@ -37,7 +38,30 @@ async function tick(seconds: number) {
   }
 }
 
+const mockEnv = { apiUrl: 'http://localhost:8000', supportUrl: 'https://t.me/riletta_support' };
+
+jest.mock('@/shared/config', () => ({
+  get env() {
+    return mockEnv;
+  },
+}));
+
 describe('VerifyEmailPage', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('offers to write to the support chat', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await renderPage();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Не пришло письмо? Написать в поддержку' }),
+    );
+
+    expect(open).toHaveBeenCalledWith('https://t.me/riletta_support');
+  });
+
   beforeEach(() => {
     jest.useFakeTimers();
   });

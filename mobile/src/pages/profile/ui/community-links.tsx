@@ -1,19 +1,8 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { env } from '@/shared/config';
-import { showNotice } from '@/shared/lib';
+import { openExternalLink } from '@/shared/lib';
 import { AppText, Button, Card, SPACING } from '@/shared/ui';
-
-export const LINK_OPEN_FAILED_NOTICE =
-  'Не удалось открыть Telegram. Установите приложение и повторите';
-
-async function openLink(url: string): Promise<void> {
-  try {
-    await Linking.openURL(url);
-  } catch {
-    showNotice({ message: LINK_OPEN_FAILED_NOTICE });
-  }
-}
 
 type LinkButtonProps = {
   label: string;
@@ -29,7 +18,7 @@ function LinkButton({ label, url }: LinkButtonProps) {
       label={label}
       variant="secondary"
       onPress={() => {
-        void openLink(url);
+        void openExternalLink(url);
       }}
     />
   );

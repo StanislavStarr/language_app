@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
-import { useNoticeStore } from '@/shared/lib';
+import { LINK_OPEN_FAILED_NOTICE, useNoticeStore } from '@/shared/lib';
 
-import { CommunityLinks, LINK_OPEN_FAILED_NOTICE } from './community-links';
+import { CommunityLinks } from './community-links';
 
 const mockEnv: { supportUrl?: string; channelUrl?: string } = {};
 

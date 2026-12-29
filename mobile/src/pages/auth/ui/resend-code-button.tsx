@@ -7,6 +7,8 @@ type Props = {
   busy?: boolean;
 };
 
+export const MAIL_NOT_RECEIVED_SUPPORT_LABEL = 'Не пришло письмо? Написать в поддержку';
+
 export const RESEND_HINT =
   'Письмо может идти до минуты, загляни в «Спам». Новый код можно запросить раз в минуту, не больше 5 раз в час.';
 

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError, NETWORK_ERROR_CODE } from '@/shared/api';
@@ -19,7 +20,28 @@ async function renderError(error: Error, onRetry = jest.fn()) {
   return onRetry;
 }
 
+const mockEnv = { apiUrl: 'http://localhost:8000', supportUrl: 'https://t.me/riletta_support' };
+
+jest.mock('@/shared/config', () => ({
+  get env() {
+    return mockEnv;
+  },
+}));
+
 describe('SignInErrorPage', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('offers to write to the support chat', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await renderError(new ApiError('server_error', 'boom', null, null));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Написать в поддержку' }));
+
+    expect(open).toHaveBeenCalledWith('https://t.me/riletta_support');
+  });
+
   it('says the server is waking up when there is no connection yet', async () => {
     await renderError(new ApiError(NETWORK_ERROR_CODE, 'offline', null, null));
 

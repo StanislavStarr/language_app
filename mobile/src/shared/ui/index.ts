@@ -29,6 +29,7 @@ export type { SegmentOption } from './segmented';
 export { Segmented } from './segmented';
 export { Slider } from './slider';
 export { StepHeader } from './step-header';
+export { SupportLink } from './support-link';
 export { SwipeDismissArea } from './swipe-dismiss-area';
 export { SwipeableRow } from './swipeable-row';
 export type { AutofillKind } from './text-field';

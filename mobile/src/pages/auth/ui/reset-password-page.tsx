@@ -7,11 +7,11 @@ import {
   normalizeEmailCode,
 } from '@/entities/session';
 import { getErrorMessage } from '@/shared/api';
-import { AuthIntro, Button, FormError, Screen, TextField } from '@/shared/ui';
+import { AuthIntro, Button, FormError, Screen, SupportLink, TextField } from '@/shared/ui';
 
 import { checkNewPassword } from '../lib/validate-new-password';
 import { NewPasswordFields } from './new-password-fields';
-import { ResendCodeButton } from './resend-code-button';
+import { MAIL_NOT_RECEIVED_SUPPORT_LABEL, ResendCodeButton } from './resend-code-button';
 
 export type ResetPasswordValues = { code: string; password: string };
 
@@ -73,6 +73,7 @@ export function ResetPasswordPage({ email, loading, resending, error, onSubmit, 
       />
       {error !== null && !loading ? <FormError message={getErrorMessage(error)} /> : null}
       <ResendCodeButton onResend={onResend} busy={resending} />
+      <SupportLink label={MAIL_NOT_RECEIVED_SUPPORT_LABEL} />
     </Screen>
   );
 }
