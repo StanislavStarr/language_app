@@ -2,6 +2,15 @@ export { studyKeys } from './api/query-keys';
 export { useActiveStudySession } from './api/use-active-study-session';
 export { useStudySession } from './api/use-study-session';
 export { MAX_ATTEMPTS } from './config/stages';
+export {
+  assemblyAnswer,
+  assemblyIsComplete,
+  assemblyReducer,
+  charAt,
+  createAssembly,
+  parseCells,
+  placedLetterIds,
+} from './lib/assemble-word';
 export { checkAnswer } from './lib/check-answer';
 export { choiceOptions } from './lib/choice-options';
 export { createStudyState } from './lib/create-study-state';
@@ -30,6 +39,10 @@ export { checkVerbAnswers, expectedForms, hasBlankAnswer } from './lib/verb-answ
 export { verbSessionReducer } from './lib/verb-session-reducer';
 export type {
   AnswerStatus,
+  AssemblyAction,
+  AssemblyCell,
+  AssemblyLetter,
+  AssemblyState,
   MatchingSelection,
   PairResult,
   StudyAction,

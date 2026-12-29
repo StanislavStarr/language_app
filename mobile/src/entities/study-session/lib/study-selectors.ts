@@ -14,7 +14,7 @@ export function expectedAnswer(state: StudyState): string | null {
   if (state.stage === 'sentence') {
     return word.sentence?.answer ?? null;
   }
-  return state.stage === 'definition' ? word.text : null;
+  return state.stage === 'definition' || state.stage === 'assemble' ? word.text : null;
 }
 
 export function attemptsLeft(state: { attempts: number }): number {

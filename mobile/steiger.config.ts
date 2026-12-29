@@ -16,6 +16,7 @@ export default defineConfig([
       './src/features/save-reading-progress/**',
       './src/widgets/reader-view/**',
       './src/widgets/study-answer/**',
+      './src/widgets/study-assemble/**',
       './src/widgets/study-introduction/**',
       './src/widgets/study-matching/**',
       './src/widgets/study-vanish/**',

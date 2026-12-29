@@ -41,3 +41,19 @@ export type StudyAction =
   | { type: 'submit'; answer: string }
   | { type: 'hideWord' }
   | { type: 'chooseTranslation'; answer: string };
+
+export type AssemblyCell =
+  { kind: 'fixed'; char: string } | { kind: 'letter'; expected: string; letterId: number | null };
+
+export type AssemblyLetter = { id: number; char: string };
+
+export type AssemblyState = {
+  cells: readonly AssemblyCell[];
+  letters: readonly AssemblyLetter[];
+  wrongCells: readonly number[];
+};
+
+export type AssemblyAction =
+  | { type: 'place'; letterId: number }
+  | { type: 'remove'; cellIndex: number }
+  | { type: 'markWrong' };

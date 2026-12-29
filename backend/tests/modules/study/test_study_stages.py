@@ -37,7 +37,7 @@ async def test_phrases_only_sessions_skip_the_sentence_mechanic(
 
     body = (await client.get(f"{STUDY_URL}/{session_id}", headers=headers)).json()
 
-    assert body["stages"] == ["introduction", "matching", "definition"]
+    assert body["stages"] == ["introduction", "matching", "definition", "assemble"]
 
 
 async def test_a_session_without_stages_uses_the_old_order(
@@ -110,3 +110,21 @@ async def test_the_vanish_stage_can_be_saved_when_the_session_has_it(
     assert response.status_code == 200
     assert restored.json()["current_stage"] == "vanish"
     assert restored.json()["stages"] == ["introduction", "matching", "vanish", "definition"]
+
+
+async def test_the_assemble_stage_can_be_saved_when_the_session_has_it(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, session_id = await start(client, db_session, ("look up", "give in"))
+    study = await db_session.get(StudySession, session_id)
+    assert study is not None
+    study.stages = ["introduction", "assemble", "matching", "definition"]
+    await db_session.flush()
+
+    response = await client.patch(
+        f"{STUDY_URL}/{session_id}/progress",
+        json={"current_stage": "assemble", "stage_state": {"item_index": 1, "attempts": 2}},
+        headers=headers,
+    )
+
+    assert response.status_code == 200

@@ -438,3 +438,51 @@ describe('vanish', () => {
     expect(state.stages).toEqual(['introduction', 'definition']);
   });
 });
+
+describe('assemble', () => {
+  const stages: StudySession['stages'] = ['introduction', 'assemble', 'definition'];
+
+  it('checks the assembled word like a typed answer with three attempts', () => {
+    const start = stateAt('assemble', { stages });
+    const word = start.words[0]?.text ?? '';
+
+    const wrong = run(start, { type: 'submit', answer: 'zzz' });
+    const right = run(start, { type: 'submit', answer: word.toUpperCase() });
+    const spent = run(
+      start,
+      { type: 'submit', answer: 'x' },
+      { type: 'submit', answer: 'y' },
+      { type: 'submit', answer: 'z' },
+    );
+
+    expect(wrong).toMatchObject({ attempts: 1, answerStatus: 'answering' });
+    expect(right.answerStatus).toBe('correct');
+    expect(spent).toMatchObject({ attempts: 3, answerStatus: 'revealed' });
+  });
+
+  it('goes through every word before the next stage', () => {
+    const start = stateAt('assemble', { stages });
+    const last = start.words.reduce(
+      (state, word) => run(state, { type: 'submit', answer: word.text }, { type: 'next' }),
+      start,
+    );
+
+    expect(
+      run(start, { type: 'submit', answer: start.words[0]?.text ?? '' }, { type: 'next' }),
+    ).toMatchObject({
+      stage: 'assemble',
+      itemIndex: 1,
+    });
+    expect(last.stage).toBe('definition');
+  });
+
+  it('restores the spent attempts and shows the answer after three', () => {
+    expect(stateAt('assemble', { stages }, { item_index: 1, attempts: 2 })).toMatchObject({
+      stage: 'assemble',
+      itemIndex: 1,
+      attempts: 2,
+      answerStatus: 'answering',
+    });
+    expect(stateAt('assemble', { stages }, { attempts: 3 }).answerStatus).toBe('revealed');
+  });
+});

@@ -10,6 +10,7 @@ import {
   type StudyState,
 } from '@/entities/study-session';
 import { StudyAnswer, StudyChoice } from '@/widgets/study-answer';
+import { StudyAssemble } from '@/widgets/study-assemble';
 import { StudyIntroduction } from '@/widgets/study-introduction';
 import { StudyMatching } from '@/widgets/study-matching';
 import { StudyVanish } from '@/widgets/study-vanish';
@@ -70,6 +71,20 @@ export function StudyStage({ state, dispatch }: Props) {
           attempts={state.attempts}
           attemptsLeft={attemptsLeft(state)}
           expected={expectedAnswer(state) ?? ''}
+          onSubmit={(answer) => {
+            dispatch({ type: 'submit', answer });
+          }}
+          onNext={next}
+        />
+      ) : null;
+    case 'assemble':
+      return word ? (
+        <StudyAssemble
+          key={`assemble:${word.id}`}
+          word={word}
+          status={state.answerStatus}
+          attempts={state.attempts}
+          attemptsLeft={attemptsLeft(state)}
           onSubmit={(answer) => {
             dispatch({ type: 'submit', answer });
           }}

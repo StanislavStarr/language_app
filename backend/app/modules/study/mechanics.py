@@ -18,6 +18,7 @@ MECHANIC_POOL = (
     Mechanic(StudyStage.SENTENCE, words_only=True),
     Mechanic(StudyStage.DEFINITION),
     Mechanic(StudyStage.VANISH, min_items=VANISH_MIN_ITEMS),
+    Mechanic(StudyStage.ASSEMBLE),
 )
 
 

@@ -38,6 +38,16 @@ def test_the_vanish_mechanic_needs_four_items() -> None:
     assert StudyStage.VANISH in seen
 
 
+def test_the_assemble_mechanic_is_available_for_words_and_phrases_of_any_size() -> None:
+    for item_count, phrase_count in ((2, 0), (2, 2), (6, 6)):
+        seen = {
+            stage
+            for seed in range(60)
+            for stage in select_stages(Random(seed), item_count, phrase_count)
+        }
+        assert StudyStage.ASSEMBLE in seen
+
+
 def test_phrases_can_get_the_vanish_mechanic() -> None:
     seen = {stage for seed in range(40) for stage in select_stages(Random(seed), 5, 5)}
 
@@ -65,9 +75,10 @@ def test_phrases_get_three_mechanics_when_the_pool_has_enough() -> None:
     assert StudyStage.SENTENCE not in stages
 
 
-def test_a_small_phrase_session_takes_every_phrase_mechanic_it_can() -> None:
+def test_a_small_phrase_session_gets_three_phrase_mechanics() -> None:
     assert set(select_stages(Random(0), 3, 3)) == {
         StudyStage.INTRODUCTION,
         StudyStage.MATCHING,
         StudyStage.DEFINITION,
+        StudyStage.ASSEMBLE,
     }

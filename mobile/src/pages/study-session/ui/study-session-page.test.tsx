@@ -156,6 +156,39 @@ describe('StudySessionPage', () => {
     expect(screen.getByText('Этап 3 из 3 · слово 2 / 2')).toBeTruthy();
   });
 
+  it('assembles the words of the session letter by letter and saves its progress', async () => {
+    const backend = await open(
+      studySession({
+        ...twoWords,
+        stages: ['introduction', 'assemble', 'matching'],
+        current_stage: 'assemble',
+      }),
+    );
+
+    expect(await screen.findByText('банк')).toBeTruthy();
+    expect(screen.getByText('Этап 2 из 3 · слово 1 / 2')).toBeTruthy();
+    for (const char of 'bank') {
+      const [letter] = screen.getAllByRole('button', { name: `Буква ${char}` });
+      if (letter === undefined) {
+        throw new Error(`no letter ${char}`);
+      }
+      await fireEvent.press(letter);
+    }
+    await press('Проверить');
+    expect(await screen.findByText('Верно')).toBeTruthy();
+    await press('Дальше');
+
+    expect(await screen.findByText('река')).toBeTruthy();
+    await waitFor(() => {
+      expect(backend.callsTo(PROGRESS_URL)).toContainEqual(
+        expect.objectContaining({
+          current_stage: 'assemble',
+          stage_state: expect.objectContaining({ item_index: 1 }),
+        }),
+      );
+    });
+  });
+
   it('plays the vanish stage of the session and saves its progress', async () => {
     const backend = await open(
       studySession({
@@ -498,7 +531,7 @@ describe('StudySessionPage with irregular verbs', () => {
     expect(await screen.findByText('Код чемодана')).toBeTruthy();
     expect(screen.getByText('Практика · глагол 1 / 2')).toBeTruthy();
     await press('Показать ответ');
-    expect(await screen.findByText('Правильные формы')).toBeTruthy();
+    expect(await screen.findByText(/^Правильные формы: go/)).toBeTruthy();
     await press('Дальше');
     await press('Показать ответ');
     await press('Дальше');

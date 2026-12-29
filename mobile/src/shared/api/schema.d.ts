@@ -1618,6 +1618,7 @@ export interface components {
       | 'definition'
       | 'vanish'
       | 'suitcase'
+      | 'assemble'
       | 'forms'
       | 'past_simple';
     /**

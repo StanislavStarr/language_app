@@ -7,8 +7,10 @@ import {
   type StudyVerb,
   type SuitcaseRound,
 } from '@/entities/study-session';
-import { AppText, Button, Card, OptionList, PinnedLayout, SPACING } from '@/shared/ui';
+import { AppText, Button, Card, PinnedLayout, SPACING } from '@/shared/ui';
 
+import { SuitcaseGrid } from './suitcase-grid';
+import type { SuitcaseOptionState } from './suitcase-option';
 import { VerbForms } from './verb-forms';
 
 type Props = {
@@ -53,43 +55,33 @@ export function StudySuitcase({
     onSubmit(answers);
   };
 
+  const stateOf = (position: number, option: string): SuitcaseOptionState => {
+    const field = round.fields[position];
+    if (field === undefined) {
+      return 'idle';
+    }
+    if (!answering) {
+      return option === field.correct ? 'correct' : picks[position] === option ? 'wrong' : 'idle';
+    }
+    return failed && picks[position] === option && verdicts[position] === false ? 'wrong' : 'idle';
+  };
+
   const content = (
     <>
       <AppText variant="heading">Код чемодана</AppText>
-      {answering ? (
-        <>
-          <AppText tone="muted">{verb.translation}</AppText>
-          <Card tone="accent">
-            <AppText variant="label" tone="muted">
-              {round.shown.label}
-            </AppText>
-            <AppText variant="heading">{round.shown.form}</AppText>
-          </Card>
-          <AppText variant="caption" tone="primary">
-            Выбери верную форму в каждой паре.
-          </AppText>
-          {round.fields.map((field, position) => (
-            <OptionList
-              key={field.key}
-              title={
-                failed && verdicts[position] === false ? `${field.label} · не то` : field.label
-              }
-              options={field.options.map((option) => ({ value: option, label: option }))}
-              value={picks[position] ?? null}
-              onChange={(value) => {
-                pick(position, value);
-              }}
-            />
-          ))}
-        </>
-      ) : (
-        <VerbForms verb={verb} />
-      )}
+      <AppText tone="muted">{`${verb.translation}. Подбери недостающие формы глагола ${verb.base}.`}</AppText>
+      <SuitcaseGrid
+        round={round}
+        picks={picks}
+        locked={!answering}
+        stateOf={stateOf}
+        onPick={pick}
+      />
       <View accessibilityLiveRegion="polite" style={styles.feedback}>
         {failed ? (
           <Card tone="warning">
             <AppText variant="title">Проверь формы</AppText>
-            <AppText tone="muted">Исправь отмеченную пару.</AppText>
+            <AppText tone="muted">Исправь отмеченную форму.</AppText>
             <AppText variant="caption" tone="amber">
               {`Попытка ${String(attempts)} · осталось ${String(attemptsLeft)}`}
             </AppText>
@@ -98,18 +90,19 @@ export function StudySuitcase({
         {status === 'correct' ? (
           <Card tone="success">
             <AppText variant="title" tone="green">
-              Верно
+              {`Верно! ${verb.base} → ${verb.past_simple} → ${verb.past_participle}`}
             </AppText>
           </Card>
         ) : null}
         {status === 'revealed' ? (
           <Card tone="warning">
             <AppText variant="title" tone="amber">
-              Правильные формы
+              {`Правильные формы: ${verb.base} → ${verb.past_simple} → ${verb.past_participle}`}
             </AppText>
           </Card>
         ) : null}
       </View>
+      {answering ? null : <VerbForms verb={verb} />}
     </>
   );
   const actions = answering ? (

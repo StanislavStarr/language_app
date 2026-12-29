@@ -7,6 +7,7 @@ export const STUDY_STAGE_LABEL: Record<StudyStage, string> = {
   definition: 'Вспомни слово',
   vanish: 'Что исчезло?',
   suitcase: 'Код чемодана',
+  assemble: 'Собери слово',
   forms: 'Три формы',
   past_simple: 'Вспомни формы',
 };

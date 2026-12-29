@@ -19,6 +19,7 @@ class StudyStage(StrEnum):
     DEFINITION = "definition"
     VANISH = "vanish"
     SUITCASE = "suitcase"
+    ASSEMBLE = "assemble"
     FORMS = "forms"
     PAST_SIMPLE = "past_simple"
 

@@ -40,16 +40,31 @@ async function choose(position: number, option: string) {
 }
 
 describe('StudySuitcase', () => {
-  it('shows one form as given and asks for the other two', async () => {
+  it('shows the three forms in order I, II, III with one given and two to guess', async () => {
     await renderSuitcase();
 
-    expect(screen.getByText(round.shown.label)).toBeTruthy();
-    expect(screen.getByText(round.shown.form)).toBeTruthy();
+    expect(screen.getByText('I')).toBeTruthy();
+    expect(screen.getByText('II')).toBeTruthy();
+    expect(screen.getByText('III')).toBeTruthy();
+    expect(screen.getByLabelText(`${round.shown.label}: ${round.shown.form}`)).toBeTruthy();
     for (const field of round.fields) {
       expect(screen.getByLabelText(field.label)).toBeTruthy();
     }
     expect(screen.getAllByRole('radio')).toHaveLength(4);
   });
+
+  it.each(['a', 'b', 'c', 'd', 'e', 'f'])(
+    'puts every form into its own column whichever one is given (%s)',
+    async (seed) => {
+      await renderSuitcase({ round: suitcaseRound(verb, seed) });
+
+      const columns = screen.getAllByLabelText(/^(Base|Past Simple|Past Participle)/);
+
+      expect(
+        columns.map((column) => String(column.props.accessibilityLabel).split(':')[0]),
+      ).toEqual(['Base', 'Past Simple', 'Past Participle']);
+    },
+  );
 
   it('enables the check only when both pairs have a choice and sends the choices', async () => {
     const { onSubmit } = await renderSuitcase();
@@ -76,7 +91,7 @@ describe('StudySuitcase', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('marks the wrong pair after a failed check and shows the attempts', async () => {
+  it('marks the wrong choice after a failed check and shows the attempts', async () => {
     const { onSubmit, view } = await renderSuitcase();
     const wrong = round.fields[1]?.options.find((option) => option !== round.fields[1]?.correct);
     await choose(0, suitcaseExpected(round)[0] ?? '');
@@ -91,16 +106,16 @@ describe('StudySuitcase', () => {
     );
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByLabelText(/· не то$/)).toHaveLength(1);
+    expect(screen.getAllByRole('radio', { name: /, неверно$/ })).toHaveLength(1);
     expect(screen.getByText('Попытка 1 · осталось 2')).toBeTruthy();
   });
 
   it('shows the three forms with sound after a right answer', async () => {
     const { onNext } = await renderSuitcase({ status: 'correct' });
 
-    expect(screen.getByText('Верно')).toBeTruthy();
-    expect(screen.getByText('went')).toBeTruthy();
-    expect(screen.getByText('gone')).toBeTruthy();
+    expect(screen.getByText('Верно! go → went → gone')).toBeTruthy();
+    expect(screen.getAllByText('went').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('radio', { name: /, верно$/ })).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Проверить' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Дальше' }));
     expect(onNext).toHaveBeenCalledTimes(1);
@@ -109,7 +124,7 @@ describe('StudySuitcase', () => {
   it('shows the right forms after the answer was revealed', async () => {
     await renderSuitcase({ status: 'revealed', attempts: 3, attemptsLeft: 0 });
 
-    expect(screen.getByText('Правильные формы')).toBeTruthy();
-    expect(screen.getByText('went')).toBeTruthy();
+    expect(screen.getByText('Правильные формы: go → went → gone')).toBeTruthy();
+    expect(screen.getAllByRole('radio', { name: /, верно$/ })).toHaveLength(2);
   });
 });
