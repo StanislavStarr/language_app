@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 import pytest
 from app.core.config import Settings
 from app.integrations.telegram.bot_api import BotIdentity, ChatDetails, ChatMemberDetails
+from app.integrations.telegram.provider import TelegramRejectedError
 from scripts.set_support_webhook import (
     SupportSetupError,
     configure_webhook,
@@ -28,12 +29,15 @@ class FakeSetupApi:
     )
     owner: ChatMemberDetails = field(default_factory=lambda: ChatMemberDetails(status="creator"))
     webhooks: list[tuple[str, str]] = field(default_factory=list)
+    chat_missing: bool = False
 
     async def get_me(self) -> BotIdentity:
         return BotIdentity(id=BOT_ID, username="riletta_support_bot")
 
     async def get_chat(self, chat_id: int) -> ChatDetails:
         assert chat_id == GROUP_ID
+        if self.chat_missing:
+            raise TelegramRejectedError("Bad Request: chat not found")
         return self.chat
 
     async def get_chat_member(self, chat_id: int, user_id: int) -> ChatMemberDetails:
@@ -105,6 +109,31 @@ async def test_a_misconfigured_group_is_refused_and_no_webhook_is_set(
         await configure_webhook(api, make_settings(), "https://api.example.com", check_only=False)
 
     assert api.webhooks == []
+
+
+async def test_an_unseen_group_names_the_bot_and_the_group_id() -> None:
+    api = FakeSetupApi(chat_missing=True)
+
+    with pytest.raises(
+        SupportSetupError, match="@riletta_support_bot cannot see group -1001234567890"
+    ):
+        await configure_webhook(api, make_settings(), "https://api.example.com", check_only=False)
+
+    assert api.webhooks == []
+
+
+async def test_a_positive_group_id_is_explained_as_a_user_id() -> None:
+    settings = Settings(
+        telegram_bot_token="123456:token",  # noqa: S106
+        telegram_webhook_secret=SECRET,
+        support_group_id=OWNER_ID,
+        support_owner_id=OWNER_ID,
+    )
+
+    with pytest.raises(SupportSetupError, match="is positive, so it is a user id"):
+        await configure_webhook(
+            FakeSetupApi(), settings, "https://api.example.com", check_only=True
+        )
 
 
 async def test_incomplete_settings_are_refused() -> None:

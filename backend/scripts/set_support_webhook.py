@@ -12,7 +12,7 @@ from app.integrations.telegram.bot_api import (
     ChatMemberDetails,
     TelegramBotApi,
 )
-from app.integrations.telegram.provider import TelegramError
+from app.integrations.telegram.provider import TelegramError, TelegramRejectedError
 
 WEBHOOK_PATH = "/api/v1/support/telegram/webhook"
 
@@ -45,17 +45,30 @@ def webhook_url(base_url: str) -> str:
 
 
 async def check_support_chat(
-    api: SupportSetupApi, group_id: int, owner_id: int, bot_id: int
+    api: SupportSetupApi, group_id: int, owner_id: int, bot: BotIdentity
 ) -> str:
-    chat = await api.get_chat(group_id)
+    if group_id > 0:
+        message = (
+            f"SUPPORT_GROUP_ID {group_id} is positive, so it is a user id. "
+            "A group id is negative and starts with -100"
+        )
+        raise SupportSetupError(message)
+    try:
+        chat = await api.get_chat(group_id)
+    except TelegramRejectedError as error:
+        message = (
+            f"Bot @{bot.username} cannot see group {group_id}: check SUPPORT_GROUP_ID and that "
+            "this bot (the one whose token is set) is a member of the group"
+        )
+        raise SupportSetupError(message) from error
     if chat.type != "supergroup" or not chat.is_forum:
         message = "Enable Topics in the group settings"
         raise SupportSetupError(message)
     if chat.username or chat.active_usernames or chat.linked_chat_id:
         message = "The group must be private, without a public name or a linked channel"
         raise SupportSetupError(message)
-    bot = await api.get_chat_member(group_id, bot_id)
-    if bot.status != "administrator" or not bot.can_manage_topics:
+    member = await api.get_chat_member(group_id, bot.id)
+    if member.status != "administrator" or not member.can_manage_topics:
         message = "Make the bot an administrator with the Manage Topics right"
         raise SupportSetupError(message)
     owner = await api.get_chat_member(group_id, owner_id)
@@ -78,9 +91,7 @@ async def configure_webhook(
         )
         raise SupportSetupError(message)
     bot = await api.get_me()
-    title = await check_support_chat(
-        api, settings.support_group_id, settings.support_owner_id, bot.id
-    )
+    title = await check_support_chat(api, settings.support_group_id, settings.support_owner_id, bot)
     if not check_only:
         await api.set_webhook(
             webhook_url(base_url), settings.telegram_webhook_secret.get_secret_value()
