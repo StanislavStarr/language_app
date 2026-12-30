@@ -28,9 +28,11 @@ export function SuitcaseGrid({ round, picks, locked, stateOf, onPick }: Props) {
           const field = round.fields[position];
           return (
             <View key={key} style={styles.column}>
-              <AppText variant="label" tone="muted">
-                {numeral}
-              </AppText>
+              <View style={styles.numeral}>
+                <AppText variant="label" tone="muted">
+                  {numeral}
+                </AppText>
+              </View>
               {field === undefined ? (
                 <View
                   accessible
@@ -75,4 +77,5 @@ const styles = StyleSheet.create({
   column: { alignItems: 'stretch', flex: 1, gap: SPACING.sm },
   given: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   options: { gap: SPACING.sm },
+  numeral: { alignItems: 'center' },
 });

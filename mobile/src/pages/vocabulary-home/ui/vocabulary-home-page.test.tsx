@@ -6,6 +6,7 @@ import {
   installFakeBackend,
   renderScreen,
   studySession,
+  verbSession,
   vocabularyItem,
 } from '@/shared/testing';
 
@@ -91,6 +92,26 @@ describe('VocabularyHomePage', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Добавить слово' }));
 
     expect(mockPush).toHaveBeenCalledWith('/add-word');
+  });
+
+  it('does not offer a new study session while the vocabulary is empty', async () => {
+    install({}, []);
+    await renderHome();
+
+    expect(await screen.findByText('Слов пока нет')).toBeOnTheScreen();
+    expect(screen.queryByText('Из книги — в память')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Начать занятие' })).toBeNull();
+  });
+
+  it('still offers to continue an unfinished lesson while the vocabulary is empty', async () => {
+    install({ 'GET /api/v1/study-sessions/active': { status: 200, body: verbSession() } }, []);
+    await renderHome();
+
+    expect(await screen.findByText('Продолжим с того же места?')).toBeOnTheScreen();
+    expect(screen.getByText('Слов пока нет')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Продолжить занятие' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/study/session-1');
   });
 
   it('keeps the irregular verbs and themes reachable while the vocabulary is empty', async () => {

@@ -1,4 +1,4 @@
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './app-text';
 import { Button } from './button';
@@ -31,10 +31,18 @@ export function ConfirmDialog({
   onDismiss,
 }: Props) {
   const { colors, radii, spacing } = useTheme();
+  const dismiss = onDismiss ?? onCancel;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onDismiss ?? onCancel}>
+    <Modal visible transparent animationType="fade" onRequestClose={dismiss}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay, padding: spacing.s20 }]}>
+        <Pressable
+          testID="confirm-dialog-backdrop"
+          accessible={false}
+          disabled={loading}
+          onPress={dismiss}
+          style={StyleSheet.absoluteFill}
+        />
         <View
           accessibilityViewIsModal
           accessibilityRole="alert"

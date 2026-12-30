@@ -68,8 +68,7 @@ export function StudySuitcase({
 
   const content = (
     <>
-      <AppText variant="heading">Код чемодана</AppText>
-      <AppText tone="muted">{`${verb.translation}. Подбери недостающие формы глагола ${verb.base}.`}</AppText>
+      <AppText tone="muted">{`Выбери верные формы глагола ${verb.base}.`}</AppText>
       <SuitcaseGrid
         round={round}
         picks={picks}
@@ -77,6 +76,8 @@ export function StudySuitcase({
         stateOf={stateOf}
         onPick={pick}
       />
+      <AppText variant="heading">{verb.translation}</AppText>
+
       <View accessibilityLiveRegion="polite" style={styles.feedback}>
         {failed ? (
           <Card tone="warning">

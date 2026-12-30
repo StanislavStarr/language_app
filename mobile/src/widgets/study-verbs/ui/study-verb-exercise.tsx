@@ -69,9 +69,13 @@ export function StudyVerbExercise({
     : null;
 
   const content = (
-    <>
-      <AppText variant="heading">{promptFor(stage, verb.base)}</AppText>
-      <AppText tone="muted">{verb.translation}</AppText>
+    <View style={styles.content}>
+      {answering ? (
+        <AppText tone="muted">
+          Заполни, затем проверь.
+        </AppText>
+      ) : null}
+      <AppText tone="muted">{promptFor(stage, verb.base)}</AppText>
       <View style={styles.fields}>
         {labels.map((label, position) => (
           <View key={label} style={styles.field}>
@@ -109,6 +113,7 @@ export function StudyVerbExercise({
             </AppText>
           </Card>
         ) : null}
+        <AppText variant="heading">{verb.translation}</AppText>
         {status === 'correct' ? (
           <Card tone="success">
             <AppText variant="title" tone="green">
@@ -125,12 +130,7 @@ export function StudyVerbExercise({
           </Card>
         ) : null}
       </View>
-      {answering ? (
-        <AppText variant="caption" tone="muted">
-          Заполни обе формы, затем проверь.
-        </AppText>
-      ) : null}
-    </>
+    </View>
   );
   const actions = answering ? (
     <Button label="Проверить" disabled={blank} onPress={submit} />
@@ -145,4 +145,5 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row', gap: SPACING.s12 },
   field: { flex: 1 },
   feedback: { gap: SPACING.sm },
+  content: { gap: SPACING.sm },
 });

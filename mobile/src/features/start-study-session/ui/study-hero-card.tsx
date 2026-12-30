@@ -25,6 +25,9 @@ export function StudyHeroCard({ wordCount }: Props) {
   const [confirming, setConfirming] = useState(false);
 
   if (active === undefined || active === null) {
+    if (wordCount === 0) {
+      return null;
+    }
     return (
       <Card tone="accent">
         <View style={styles.content}>

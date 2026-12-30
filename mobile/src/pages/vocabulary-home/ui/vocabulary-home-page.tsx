@@ -98,6 +98,7 @@ export function VocabularyHomePage() {
         <View style={styles.header}>
           <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
         </View>
+        <StudyHeroCard wordCount={0} />
         {chips}
         {EMPTY_WORDS}
         <Button
@@ -112,7 +113,7 @@ export function VocabularyHomePage() {
   const header = (
     <>
       <ScreenHeader title="Словарь" right={HEADER_RIGHT} />
-      {empty ? null : <StudyHeroCard wordCount={total} />}
+      <StudyHeroCard wordCount={total} />
       {chips}
       <View style={styles.section}>
         <AppText variant="title">{view === 'all' ? 'Недавно добавлены' : 'Темы'}</AppText>
