@@ -14,11 +14,15 @@ import { type Chapter, type Paragraph, paragraphIndexAt, type TocEntry } from '@
 import type { Bookmark } from '@/entities/bookmark';
 import { MAX_SELECTION_CHARS } from '@/entities/lexeme';
 import {
+  BRIGHTNESS_RANGE,
+  EdgeGestureZone,
   lineHeightFor,
   readerPalette,
   ReaderTint,
+  useEdgeGestureHint,
   useReaderBrightness,
   useReaderSettingsStore,
+  useSystemBrightness,
 } from '@/features/reader-settings';
 import { showNotice, useAfterSheetClose, useScreenReaderEnabled } from '@/shared/lib';
 import { CONTROL_HEIGHT, MAX_FONT_SCALE, MIN_TOUCH_TARGET, SPACING, useTheme } from '@/shared/ui';
@@ -111,6 +115,10 @@ export function ReaderView({
   const keepAwake = useReaderSettingsStore((state) => state.keepAwake);
   const brightness = useReaderSettingsStore((state) => state.brightness);
   useReaderBrightness(brightness);
+  useEdgeGestureHint();
+  const edgeGestures = useReaderSettingsStore((state) => state.edgeGestures);
+  const setBrightness = useReaderSettingsStore((state) => state.setBrightness);
+  const systemBrightness = useSystemBrightness(brightness === null);
   const warmth = useReaderSettingsStore((state) => state.warmth);
   const theme = useReaderSettingsStore((state) => state.theme);
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -375,6 +383,18 @@ export function ReaderView({
           />
         )}
         <ReaderTint warmth={warmth} />
+        {edgeGestures ? (
+          <EdgeGestureZone
+            side="right"
+            top={insets.top + HEADER_SPACE}
+            bottom={insets.bottom + TOOLBAR_SPACE}
+            value={brightness ?? systemBrightness}
+            range={BRIGHTNESS_RANGE}
+            label="Яркость"
+            icon="sunny-outline"
+            onChange={setBrightness}
+          />
+        ) : null}
         <ReaderPanel
           edge="top"
           offset={insets.top}

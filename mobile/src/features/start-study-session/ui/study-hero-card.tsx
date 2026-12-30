@@ -50,54 +50,57 @@ export function StudyHeroCard({ wordCount }: Props) {
   const size = active.kind === 'irregular_verbs' ? active.verbs.length : active.items.length;
 
   return (
-    <Card tone="accent">
-      <View style={styles.content}>
-        <AppText variant="heading">Продолжим с того же места?</AppText>
-        <View>
-          <AppText tone="muted">{`${title} · ${wordsCount(size)}`}</AppText>
-          <AppText tone="muted">{`${label} · этап ${String(step)} из ${String(total)}`}</AppText>
-        </View>
-        <ProgressBar
-          value={step / total}
-          accessibilityLabel={`Этап ${String(step)} из ${String(total)}`}
-        />
-        <Button
-          label="Продолжить занятие"
-          onPress={() => {
-            router.push(`/study/${active.id}`);
-          }}
-        />
-        <Button
-          label="Прекратить занятие"
-          variant="destructiveLink"
-          loading={abandon.isPending}
-          onPress={() => {
-            setConfirming(true);
-          }}
-        />
-        {confirming ? (
-          <ConfirmDialog
-            title="Прекратить урок?"
-            message="Прогресс этого урока будет потерян."
-            confirmLabel="Прекратить"
-            loading={abandon.isPending}
-            onConfirm={() => {
-              abandon.mutate(active.id, {
-                onSettled: () => {
-                  setConfirming(false);
-                },
-              });
-            }}
-            onCancel={() => {
-              setConfirming(false);
+    <View style={styles.contentWrapper}>
+      <Card tone="accent">
+        <View style={styles.content}>
+          <AppText variant="heading">Продолжим с того же места?</AppText>
+          <View>
+            <AppText tone="muted">{`${title} · ${wordsCount(size)}`}</AppText>
+            <AppText tone="muted">{`${label} · этап ${String(step)} из ${String(total)}`}</AppText>
+          </View>
+          <ProgressBar
+            value={step / total}
+            accessibilityLabel={`Этап ${String(step)} из ${String(total)}`}
+          />
+          <Button
+            label="Продолжить занятие"
+            onPress={() => {
+              router.push(`/study/${active.id}`);
             }}
           />
-        ) : null}
-      </View>
-    </Card>
+          <Button
+            label="Прекратить занятие"
+            variant="destructiveLink"
+            loading={abandon.isPending}
+            onPress={() => {
+              setConfirming(true);
+            }}
+          />
+          {confirming ? (
+            <ConfirmDialog
+              title="Прекратить урок?"
+              message="Прогресс этого урока будет потерян."
+              confirmLabel="Прекратить"
+              loading={abandon.isPending}
+              onConfirm={() => {
+                abandon.mutate(active.id, {
+                  onSettled: () => {
+                    setConfirming(false);
+                  },
+                });
+              }}
+              onCancel={() => {
+                setConfirming(false);
+              }}
+            />
+          ) : null}
+        </View>
+      </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  contentWrapper: { marginBottom: SPACING.md },
   content: { gap: SPACING.s12 },
 });

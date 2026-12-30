@@ -10,6 +10,8 @@ const DEFAULTS = {
   brightness: null,
   warmth: DEFAULT_WARMTH,
   keepAwake: true,
+  edgeGestures: true,
+  edgeHintSeen: false,
 } as const;
 
 describe('reader settings store', () => {
@@ -74,7 +76,7 @@ describe('reader settings store', () => {
 
     expect(JSON.parse(stored ?? '{}')).toEqual({
       state: { ...DEFAULTS, theme: 'dark' },
-      version: 1,
+      version: 2,
     });
   });
 
@@ -121,6 +123,38 @@ describe('reader settings store', () => {
     await useReaderSettingsStore.persist.rehydrate();
 
     expect(useReaderSettingsStore.getState().brightness).toBe(expected);
+  });
+
+  it('turns the edge gestures on and remembers that the hint was shown', () => {
+    expect(useReaderSettingsStore.getState()).toMatchObject({
+      edgeGestures: true,
+      edgeHintSeen: false,
+    });
+
+    useReaderSettingsStore.getState().setEdgeGestures(false);
+    useReaderSettingsStore.getState().markEdgeHintSeen();
+    useReaderSettingsStore.getState().resetSettings();
+
+    expect(useReaderSettingsStore.getState()).toMatchObject({
+      edgeGestures: true,
+      edgeHintSeen: true,
+    });
+  });
+
+  it('adds the edge gestures to settings saved before they existed', async () => {
+    await AsyncStorage.setItem(
+      READER_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ state: { fontSize: 22, brightness: 0.5 }, version: 1 }),
+    );
+
+    await useReaderSettingsStore.persist.rehydrate();
+
+    expect(useReaderSettingsStore.getState()).toMatchObject({
+      fontSize: 22,
+      brightness: 0.5,
+      edgeGestures: true,
+      edgeHintSeen: false,
+    });
   });
 
   it('keeps the brightness and the warmth inside their sliders', () => {

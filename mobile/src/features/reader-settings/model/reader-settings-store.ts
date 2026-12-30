@@ -10,7 +10,8 @@ import { clampBrightness, clampWarmth, DEFAULT_WARMTH } from '../lib/screen-tint
 export const READER_SETTINGS_STORAGE_KEY = 'reader-settings';
 
 const SYSTEM_BRIGHTNESS_VERSION = 1;
-const STORAGE_VERSION = SYSTEM_BRIGHTNESS_VERSION;
+const EDGE_GESTURES_VERSION = 2;
+const STORAGE_VERSION = EDGE_GESTURES_VERSION;
 
 type ReaderSettings = {
   fontSize: number;
@@ -18,6 +19,8 @@ type ReaderSettings = {
   brightness: number | null;
   warmth: number;
   keepAwake: boolean;
+  edgeGestures: boolean;
+  edgeHintSeen: boolean;
 };
 
 type ReaderSettingsState = ReaderSettings & {
@@ -26,6 +29,8 @@ type ReaderSettingsState = ReaderSettings & {
   setBrightness: (brightness: number) => void;
   setWarmth: (warmth: number) => void;
   setKeepAwake: (keepAwake: boolean) => void;
+  setEdgeGestures: (edgeGestures: boolean) => void;
+  markEdgeHintSeen: () => void;
   resetSettings: () => void;
 };
 
@@ -52,6 +57,12 @@ function storedSettings(value: unknown): Partial<ReaderSettings> {
   if ('keepAwake' in value && typeof value.keepAwake === 'boolean') {
     stored.keepAwake = value.keepAwake;
   }
+  if ('edgeGestures' in value && typeof value.edgeGestures === 'boolean') {
+    stored.edgeGestures = value.edgeGestures;
+  }
+  if ('edgeHintSeen' in value && typeof value.edgeHintSeen === 'boolean') {
+    stored.edgeHintSeen = value.edgeHintSeen;
+  }
   return stored;
 }
 
@@ -61,11 +72,13 @@ const DEFAULT_SETTINGS: ReaderSettings = {
   brightness: null,
   warmth: DEFAULT_WARMTH,
   keepAwake: true,
+  edgeGestures: true,
+  edgeHintSeen: false,
 };
 
 export const useReaderSettingsStore = create<ReaderSettingsState>()(
   persist<ReaderSettingsState, [], [], ReaderSettings>(
-    (set) => ({
+    (set, get) => ({
       ...DEFAULT_SETTINGS,
       setFontSize: (fontSize) => {
         set({ fontSize: clampFontSize(fontSize) });
@@ -82,8 +95,14 @@ export const useReaderSettingsStore = create<ReaderSettingsState>()(
       setKeepAwake: (keepAwake) => {
         set({ keepAwake });
       },
+      setEdgeGestures: (edgeGestures) => {
+        set({ edgeGestures });
+      },
+      markEdgeHintSeen: () => {
+        set({ edgeHintSeen: true });
+      },
       resetSettings: () => {
-        set(DEFAULT_SETTINGS);
+        set({ ...DEFAULT_SETTINGS, edgeHintSeen: get().edgeHintSeen });
       },
     }),
     {
@@ -96,12 +115,22 @@ export const useReaderSettingsStore = create<ReaderSettingsState>()(
       }),
       merge: (persisted, current) => ({ ...current, ...storedSettings(persisted) }),
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontSize, theme, brightness, warmth, keepAwake }): ReaderSettings => ({
+      partialize: ({
         fontSize,
         theme,
         brightness,
         warmth,
         keepAwake,
+        edgeGestures,
+        edgeHintSeen,
+      }): ReaderSettings => ({
+        fontSize,
+        theme,
+        brightness,
+        warmth,
+        keepAwake,
+        edgeGestures,
+        edgeHintSeen,
       }),
     },
   ),

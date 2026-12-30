@@ -61,7 +61,7 @@ const LIFT_SHADOW_OFFSET = SPACING.sm;
 const LIFT_ELEVATION = SPACING.md;
 
 const styles = StyleSheet.create({
-  card: { borderWidth: BORDER_WIDTH, marginBottom: SPACING.md },
+  card: { borderWidth: BORDER_WIDTH },
   lifted: {
     shadowOpacity: LIFT_SHADOW_OPACITY,
     shadowRadius: LIFT_SHADOW_RADIUS,

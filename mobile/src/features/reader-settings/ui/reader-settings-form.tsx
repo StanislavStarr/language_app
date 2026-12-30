@@ -65,6 +65,8 @@ export function ReaderSettingsForm() {
   const setWarmth = useReaderSettingsStore((state) => state.setWarmth);
   const keepAwake = useReaderSettingsStore((state) => state.keepAwake);
   const setKeepAwake = useReaderSettingsStore((state) => state.setKeepAwake);
+  const edgeGestures = useReaderSettingsStore((state) => state.edgeGestures);
+  const setEdgeGestures = useReaderSettingsStore((state) => state.setEdgeGestures);
   const resetSettings = useReaderSettingsStore((state) => state.resetSettings);
 
   return (
@@ -110,6 +112,20 @@ export function ReaderSettingsForm() {
           />
         </View>
       </Card>
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabel}>
+            <AppText variant="title">Жесты по краям</AppText>
+            <AppText tone="muted">Правый край экрана меняет яркость</AppText>
+          </View>
+          <Switch
+            accessibilityLabel="Жесты по краям"
+            value={edgeGestures}
+            onValueChange={setEdgeGestures}
+            trackColor={{ false: colors.disabled, true: colors.primary }}
+          />
+        </View>
+      </Card>
       <Segmented title="Тема чтения" options={THEME_OPTIONS} value={theme} onChange={setTheme} />
       <View
         style={[
@@ -117,7 +133,7 @@ export function ReaderSettingsForm() {
           {
             backgroundColor: palette.background,
             borderColor: colors.border,
-            borderRadius: radii.r16,
+            borderRadius: radii.r16
           },
         ]}
       >
@@ -151,5 +167,5 @@ const styles = StyleSheet.create({
   bounds: { flexDirection: 'row', justifyContent: 'space-between' },
   preview: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   previewContent: { padding: SPACING.md, gap: SPACING.sm },
-  formGap: { gap: SPACING.sm }
+  formGap: { gap: SPACING.sm },
 });

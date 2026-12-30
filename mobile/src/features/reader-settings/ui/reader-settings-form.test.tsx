@@ -67,6 +67,18 @@ describe('ReaderSettingsForm', () => {
     expect(useReaderSettingsStore.getState().keepAwake).toBe(false);
   });
 
+  it('switches the edge gestures off and on', async () => {
+    await render(<ReaderSettingsForm />);
+    const toggle = screen.getByRole('switch', { name: 'Жесты по краям' });
+    expect(toggle).toBeChecked();
+
+    await fireEvent(toggle, 'valueChange', false);
+    expect(useReaderSettingsStore.getState().edgeGestures).toBe(false);
+
+    await fireEvent(toggle, 'valueChange', true);
+    expect(useReaderSettingsStore.getState().edgeGestures).toBe(true);
+  });
+
   it('chooses the reading theme', async () => {
     await render(<ReaderSettingsForm />);
 
