@@ -74,6 +74,18 @@ describe('StudyAssemble', () => {
     expect(screen.getByText('Заполнено 1 из 4')).toBeTruthy();
   });
 
+  it('leaves an empty place where a letter was taken and keeps the others where they are', async () => {
+    await renderAssemble();
+
+    await tapLetter('a');
+
+    expect(
+      screen.getAllByTestId('assemble-letter-slot', { includeHiddenElements: true }),
+    ).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Буква a' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Буква / })).toHaveLength(3);
+  });
+
   it('returns a letter to the set when its cell is tapped', async () => {
     await renderAssemble();
     await tapLetter('b');

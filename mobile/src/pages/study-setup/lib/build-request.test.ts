@@ -24,4 +24,13 @@ describe('buildRequest', () => {
       size: 7,
     });
   });
+
+  it('sends the chosen mechanics when there are any', () => {
+    expect(buildRequest({ mode: 'random', size: 5, mechanics: ['matching', 'assemble'] })).toEqual({
+      mode: 'random',
+      size: 5,
+      collection_id: undefined,
+      mechanics: ['matching', 'assemble'],
+    });
+  });
 });

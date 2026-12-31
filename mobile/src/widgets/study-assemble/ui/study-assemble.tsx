@@ -15,7 +15,7 @@ import {
 import { AppText, Button, Card, PinnedLayout, SPACING } from '@/shared/ui';
 
 import { AssembleCell, type AssembleCellTone, AssembleFixedCell } from './assemble-cell';
-import { AssembleLetter } from './assemble-letter';
+import { AssembleLetter, AssembleLetterSlot } from './assemble-letter';
 
 type Props = {
   word: StudyItem;
@@ -92,7 +92,9 @@ export function StudyAssemble({ word, status, attempts, attemptsLeft, onSubmit, 
           </View>
           <View style={styles.row}>
             {state.letters.map((letter) =>
-              placed.has(letter.id) ? null : (
+              placed.has(letter.id) ? (
+                <AssembleLetterSlot key={letter.id} />
+              ) : (
                 <AssembleLetter
                   key={letter.id}
                   char={letter.char}

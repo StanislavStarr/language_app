@@ -1,6 +1,6 @@
 import { getErrorMessage } from '@/shared/api';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
-import { VerbForms } from '@/widgets/study-verbs';
+import { VerbDetails } from '@/widgets/study-verbs';
 
 import { useIrregularVerbs } from '../api/use-irregular-verbs';
 
@@ -30,7 +30,7 @@ export function VerbCardPage({ verbId }: Props) {
   }
   return (
     <Screen scrollable belowHeader>
-      <VerbForms verb={verb} />
+      <VerbDetails verb={verb} />
     </Screen>
   );
 }

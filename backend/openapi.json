@@ -2017,6 +2017,21 @@
             "$ref": "#/components/schemas/StudyKind",
             "default": "vocabulary"
           },
+          "mechanics": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StudyStage"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanics"
+          },
           "mode": {
             "$ref": "#/components/schemas/StudyMode",
             "default": "random"

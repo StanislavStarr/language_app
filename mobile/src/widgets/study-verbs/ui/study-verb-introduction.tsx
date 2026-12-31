@@ -1,7 +1,7 @@
 import type { StudyVerb } from '@/entities/study-session';
 import { Button, PinnedLayout } from '@/shared/ui';
 
-import { VerbForms } from './verb-forms';
+import { VerbDetails } from './verb-details';
 
 type Props = {
   verb: StudyVerb;
@@ -11,7 +11,7 @@ type Props = {
 export function StudyVerbIntroduction({ verb, onNext }: Props) {
   return (
     <PinnedLayout
-      content={<VerbForms verb={verb} />}
+      content={<VerbDetails verb={verb} />}
       actions={<Button label="Дальше" onPress={onNext} />}
     />
   );

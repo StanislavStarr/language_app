@@ -5,6 +5,7 @@ from app.modules.study.enums import StudyStage
 from app.modules.study.mechanics import (
     MECHANIC_POOL,
     Mechanic,
+    choose_requested_stages,
     select_stages,
 )
 
@@ -82,3 +83,24 @@ def test_a_small_phrase_session_gets_three_phrase_mechanics() -> None:
         StudyStage.DEFINITION,
         StudyStage.ASSEMBLE,
     }
+
+
+def test_requested_mechanics_follow_the_card_in_any_number() -> None:
+    wanted = [StudyStage.ASSEMBLE, StudyStage.MATCHING]
+
+    stages = choose_requested_stages(Random(0), wanted, 6, 0)
+
+    assert stages[0] is StudyStage.INTRODUCTION
+    assert sorted(stages[1:]) == sorted(wanted)
+
+
+def test_no_requested_mechanics_leave_only_the_card() -> None:
+    assert choose_requested_stages(Random(0), [], 6, 0) == [StudyStage.INTRODUCTION]
+
+
+def test_requested_mechanics_that_the_items_cannot_support_are_dropped() -> None:
+    stages = choose_requested_stages(
+        Random(0), [StudyStage.VANISH, StudyStage.SENTENCE, StudyStage.MATCHING], 3, 3
+    )
+
+    assert stages == [StudyStage.INTRODUCTION, StudyStage.MATCHING]

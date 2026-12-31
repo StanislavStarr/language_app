@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { useCollection } from '@/entities/collection';
 import { useVocabularyCount } from '@/entities/vocabulary-item';
@@ -15,9 +16,11 @@ import { getErrorMessage, showUsageLimitNotice } from '@/shared/api';
 import { wordsCount } from '@/shared/lib';
 import { AppText, Button, Card, FormError, Screen, Segmented, TextField } from '@/shared/ui';
 
+import { WORD_MECHANICS, type WordMechanic } from '../config/word-mechanics';
 import { buildRequest, type SetupChoice } from '../lib/build-request';
 import { usePrepareWords } from '../model/use-prepare-words';
 import { ManualWordPicker } from './manual-word-picker';
+import { StageChecklist } from './stage-checklist';
 
 type Props = {
   collectionId?: string;
@@ -80,15 +83,18 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
     itemId === undefined ? [] : [itemId],
   );
 
+  const [mechanics, setMechanics] = useState<readonly WordMechanic[]>(WORD_MECHANICS);
+  const chosenMechanics = !irregularVerbs ? mechanics : undefined;
+
   const size = sizeChoice === 'custom' ? parseCustomSize(customSize) : Number(sizeChoice);
   const choice: SetupChoice | null =
     mode === 'manual'
       ? selectedIds.length >= MIN_SESSION_SIZE
-        ? { mode, itemIds: selectedIds, collectionId }
+        ? { mode, itemIds: selectedIds, collectionId, mechanics: chosenMechanics }
         : null
       : size === null
         ? null
-        : { mode, size, collectionId, irregularVerbs };
+        : { mode, size, collectionId, irregularVerbs, mechanics: chosenMechanics };
   const count = mode === 'manual' ? selectedIds.length : size;
   const startLabel = choice === null || count === null ? 'Начать' : `Начать · ${wordsCount(count)}`;
 
@@ -133,6 +139,14 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
       return;
     }
     openSession({ ...picked, itemIds: readyIds });
+  };
+
+  const toggleMechanic = (mechanic: WordMechanic) => {
+    setMechanics((current) =>
+      current.includes(mechanic)
+        ? current.filter((value) => value !== mechanic)
+        : WORD_MECHANICS.filter((value) => value === mechanic || current.includes(value)),
+    );
   };
 
   const toggle = (id: string) => {
@@ -185,11 +199,7 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
             value={mode}
             onChange={setMode}
           />
-          {mode === 'random' ? (
-            <AppText variant="caption" tone="muted">
-              Сначала слова, которые ещё не изучал.
-            </AppText>
-          ) : null}
+          <StageChecklist selected={mechanics} onToggle={toggleMechanic} />
         </>
       )}
       {itemId !== undefined && selectedIds.length < MIN_SESSION_SIZE ? (
@@ -217,19 +227,20 @@ export function StudySetupPage({ collectionId, itemId, irregularVerbs = false }:
               }
             />
           ) : null}
-          {irregularVerbs ? null : (
-            <>
-              <Card>
-                <AppText variant="title">Что будет в занятии</AppText>
-                <AppText tone="muted">
-                  Знакомство → пары → предложение → слово по определению.
+          <View>
+            {irregularVerbs ? null : (
+              <>
+                <AppText variant="caption" tone="muted">
+                  Механники выбираются в случайном порядке.
                 </AppText>
-              </Card>
+              </>
+            )}
+            {mode === 'random' || irregularVerbs ? (
               <AppText variant="caption" tone="muted">
-                Для выражений этап с предложением пропускается.
+                Сперва слова, которые ещё не изучал.
               </AppText>
-            </>
-          )}
+            ) : null}
+          </View>
         </>
       ) : (
         <ManualWordPicker

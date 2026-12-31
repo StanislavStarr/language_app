@@ -12,6 +12,7 @@ from app.modules.study.constants import (
     MIN_SESSION_SIZE,
 )
 from app.modules.study.enums import StudyKind, StudyMode, StudyStage, StudyStatus
+from app.modules.study.mechanics import MECHANIC_POOL
 
 
 class StageState(BaseModel):
@@ -38,6 +39,20 @@ class StudySessionCreate(BaseModel):
     size: int = Field(default=DEFAULT_SESSION_SIZE, ge=MIN_SESSION_SIZE, le=MAX_SESSION_SIZE)
     mode: StudyMode = StudyMode.RANDOM
     item_ids: list[UUID] | None = Field(default=None, max_length=MAX_SESSION_SIZE)
+    mechanics: list[StudyStage] | None = Field(default=None, max_length=len(MECHANIC_POOL))
+
+    @model_validator(mode="after")
+    def mechanics_are_chosen_from_the_pool(self) -> Self:
+        if self.mechanics is None:
+            return self
+        allowed = {mechanic.stage for mechanic in MECHANIC_POOL}
+        if self.kind is not StudyKind.VOCABULARY or not set(self.mechanics) <= allowed:
+            message = "mechanics are only for word sessions and come from the mechanic pool"
+            raise ValueError(message)
+        if len(set(self.mechanics)) != len(self.mechanics):
+            message = "mechanics must be distinct"
+            raise ValueError(message)
+        return self
 
     @model_validator(mode="after")
     def item_ids_match_the_mode(self) -> Self:

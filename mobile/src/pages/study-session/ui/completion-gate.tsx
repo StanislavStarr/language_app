@@ -54,6 +54,9 @@ export function CompletionGate({ session, finished, children }: Props) {
       onDone={() => {
         router.back();
       }}
+      toLibrary={() => {
+        router.dismissTo('/');
+      }}
     />
   );
 }

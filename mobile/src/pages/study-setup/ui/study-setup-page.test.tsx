@@ -25,6 +25,7 @@ const START_URL = 'POST /api/v1/study-sessions';
 const PREPARE_URL = 'POST /api/v1/vocabulary/prepare-for-study';
 const STATUSES_PATH = '/api/v1/vocabulary/enrichment-statuses';
 const STATUSES = `POST ${STATUSES_PATH}`;
+const ALL_MECHANICS = ['matching', 'sentence', 'definition', 'vanish', 'assemble'];
 const cleanups: (() => void)[] = [];
 
 const words = [
@@ -115,7 +116,9 @@ describe('StudySetupPage', () => {
       expect(mockReplace).toHaveBeenCalledWith('/study/session-1');
     });
     expect(backend.callsTo(PREPARE_URL)).toEqual([{ count: 10 }]);
-    expect(backend.callsTo(START_URL)).toEqual([{ mode: 'random', size: 10 }]);
+    expect(backend.callsTo(START_URL)).toEqual([
+      { mode: 'random', size: 10, mechanics: ALL_MECHANICS },
+    ]);
   });
 
   it('limits the session to the chosen collection and size', async () => {
@@ -131,7 +134,7 @@ describe('StudySetupPage', () => {
     });
     expect(backend.callsTo(PREPARE_URL)).toEqual([{ count: 5, collection_id: 'col-1' }]);
     expect(backend.callsTo(START_URL)).toEqual([
-      { mode: 'random', size: 5, collection_id: 'col-1' },
+      { mode: 'random', size: 5, collection_id: 'col-1', mechanics: ALL_MECHANICS },
     ]);
   });
 
@@ -188,7 +191,7 @@ describe('StudySetupPage', () => {
     });
     expect(backend.callsTo(PREPARE_URL)).toEqual([{ item_ids: ['a', 'b', 'c'] }]);
     expect(backend.callsTo(START_URL)).toEqual([
-      { mode: 'manual', size: 3, item_ids: ['a', 'b', 'c'] },
+      { mode: 'manual', size: 3, item_ids: ['a', 'b', 'c'], mechanics: ALL_MECHANICS },
     ]);
   });
 
@@ -232,7 +235,9 @@ describe('StudySetupPage', () => {
     await waitFor(() => {
       expect(backend.callsTo(START_URL)).toHaveLength(1);
     });
-    expect(backend.callsTo(START_URL)).toEqual([{ mode: 'manual', size: 2, item_ids: ['a', 'c'] }]);
+    expect(backend.callsTo(START_URL)).toEqual([
+      { mode: 'manual', size: 2, item_ids: ['a', 'c'], mechanics: ALL_MECHANICS },
+    ]);
   });
 
   it('does not start a session after the learner has left the screen', async () => {
@@ -298,7 +303,9 @@ describe('StudySetupPage', () => {
     await waitFor(() => {
       expect(backend.callsTo(START_URL)).toHaveLength(1);
     });
-    expect(backend.callsTo(START_URL)).toEqual([{ mode: 'manual', size: 2, item_ids: ['a', 'b'] }]);
+    expect(backend.callsTo(START_URL)).toEqual([
+      { mode: 'manual', size: 2, item_ids: ['a', 'b'], mechanics: ALL_MECHANICS },
+    ]);
   });
 
   it('keeps preparing when a status request fails on the way', async () => {
@@ -381,7 +388,9 @@ describe('StudySetupPage', () => {
       expect(mockReplace).toHaveBeenCalledWith('/study/session-1');
     });
     expect(useNoticeStore.getState().notice?.message).toBe(USAGE_LIMIT_NOTICE);
-    expect(backend.callsTo(START_URL)).toEqual([{ mode: 'random', size: 10 }]);
+    expect(backend.callsTo(START_URL)).toEqual([
+      { mode: 'random', size: 10, mechanics: ALL_MECHANICS },
+    ]);
   });
 
   it('opens the subscription screen when preparing the chosen words is closed for the plan', async () => {
@@ -409,7 +418,9 @@ describe('StudySetupPage', () => {
       expect(mockReplace).toHaveBeenCalledWith('/study/session-1');
     });
     expect(mockPush).not.toHaveBeenCalled();
-    expect(backend.callsTo(START_URL)).toEqual([{ mode: 'random', size: 10 }]);
+    expect(backend.callsTo(START_URL)).toEqual([
+      { mode: 'random', size: 10, mechanics: ALL_MECHANICS },
+    ]);
   });
 
   it('shows the error when the words cannot be prepared and does not start', async () => {
@@ -467,9 +478,71 @@ describe('StudySetupPage', () => {
 
     await waitFor(() => {
       expect(backend.callsTo(START_URL)).toEqual([
-        { mode: 'manual', item_ids: ['a', 'b'], size: 2 },
+        { mode: 'manual', item_ids: ['a', 'b'], size: 2, mechanics: ALL_MECHANICS },
       ]);
     });
+  });
+
+  it('keeps the card fixed and lets the learner switch the other mechanics off', async () => {
+    const backend = await open();
+
+    const card = screen.getByRole('checkbox', { name: 'Знакомство' });
+    expect(card).toBeChecked();
+    expect(card).toBeDisabled();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Сопоставление' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Что исчезло?' }));
+    expect(screen.getByRole('checkbox', { name: 'Сопоставление' })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
+
+    await waitFor(() => {
+      expect(backend.callsTo(START_URL)).toHaveLength(1);
+    });
+    expect(backend.callsTo(START_URL)).toEqual([
+      { mode: 'random', size: 10, mechanics: ['sentence', 'definition', 'assemble'] },
+    ]);
+  });
+
+  it('allows a session with the card only', async () => {
+    const backend = await open();
+
+    for (const name of [
+      'Сопоставление',
+      'Вставь слово',
+      'Вспомни слово',
+      'Что исчезло?',
+      'Собери слово',
+    ]) {
+      await fireEvent.press(screen.getByRole('checkbox', { name }));
+    }
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
+
+    await waitFor(() => {
+      expect(backend.callsTo(START_URL)).toHaveLength(1);
+    });
+    expect(backend.callsTo(START_URL)).toEqual([{ mode: 'random', size: 10, mechanics: [] }]);
+  });
+
+  it('puts the mechanics above the word list when the learner chooses the words', async () => {
+    const backend = await open();
+    await choose('apple', 'bank');
+
+    expect(screen.getByRole('checkbox', { name: 'Знакомство' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Собери слово' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Начать/ }));
+
+    await waitFor(() => {
+      expect(backend.callsTo(START_URL)).toHaveLength(1);
+    });
+    expect(backend.callsTo(START_URL)[0]).toMatchObject({
+      mode: 'manual',
+      mechanics: ['matching', 'sentence', 'definition', 'vanish'],
+    });
+  });
+
+  it('does not offer mechanics for irregular verbs', async () => {
+    await open({ irregularVerbs: true });
+
+    expect(screen.queryByRole('checkbox', { name: 'Знакомство' })).toBeNull();
   });
 
   it('shows the size on the start button', async () => {

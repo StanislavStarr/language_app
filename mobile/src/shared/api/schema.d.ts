@@ -1570,6 +1570,8 @@ export interface components {
       item_ids?: string[] | null;
       /** @default vocabulary */
       kind?: components['schemas']['StudyKind'];
+      /** Mechanics */
+      mechanics?: components['schemas']['StudyStage'][] | null;
       /** @default random */
       mode?: components['schemas']['StudyMode'];
       /**

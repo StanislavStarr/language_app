@@ -19,7 +19,7 @@ from app.modules.study.exceptions import (
     StudySessionNotActiveError,
     StudySessionNotFoundError,
 )
-from app.modules.study.mechanics import select_stages
+from app.modules.study.mechanics import choose_requested_stages, select_stages
 from app.modules.study.models import StudySession
 from app.modules.study.payload import is_phrase, session_response, session_stages
 from app.modules.study.repository import StudyRepository
@@ -113,7 +113,11 @@ class StudyService:
         await self._repository.abandon_active(user.id)
         items = await self._vocabulary.items_for_study(user, item_ids)
         phrase_count = sum(is_phrase(item.lexeme.text) for item in items)
-        stages = select_stages(self._rng, len(items), phrase_count)
+        stages = (
+            select_stages(self._rng, len(items), phrase_count)
+            if payload.mechanics is None
+            else choose_requested_stages(self._rng, payload.mechanics, len(items), phrase_count)
+        )
         study = StudySession(
             user_id=user.id,
             collection_id=payload.collection_id,

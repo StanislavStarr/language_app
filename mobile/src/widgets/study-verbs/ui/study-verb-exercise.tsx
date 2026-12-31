@@ -70,11 +70,7 @@ export function StudyVerbExercise({
 
   const content = (
     <View style={styles.content}>
-      {answering ? (
-        <AppText tone="muted">
-          Заполни, затем проверь.
-        </AppText>
-      ) : null}
+      {answering ? <AppText tone="muted">Заполни, затем проверь.</AppText> : null}
       <AppText tone="muted">{promptFor(stage, verb.base)}</AppText>
       <View style={styles.fields}>
         {labels.map((label, position) => (

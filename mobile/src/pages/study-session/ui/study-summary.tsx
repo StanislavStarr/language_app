@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { pickContinueBook, useBooks } from '@/entities/book';
 import type { StudySession } from '@/entities/study-session';
 import { useStartStudySession } from '@/features/start-study-session';
 import { getErrorMessage } from '@/shared/api';
@@ -28,13 +27,12 @@ type Props = {
   session: StudySession;
   studiedCount: number;
   onDone: () => void;
+  toLibrary: () => void;
 };
 
-export function StudySummary({ session, studiedCount, onDone }: Props) {
+export function StudySummary({ session, studiedCount, onDone, toLibrary }: Props) {
   const router = useRouter();
   const start = useStartStudySession();
-  const books = useBooks();
-  const reading = pickContinueBook(books.data ?? []);
   const nouns = NOUNS[session.kind];
   const words = session.kind === 'vocabulary' ? session.items : [];
   const stages = session.stages.length;
@@ -56,17 +54,8 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
       scrollable
       footer={
         <View style={styles.footer}>
-          {reading ? (
-            <Button
-              label="Вернуться к чтению"
-              onPress={() => {
-                router.replace(`/books/${reading.id}/read`);
-              }}
-            />
-          ) : (
-            <Button label="Открыть словарь" onPress={onDone} />
-          )}
-          {reading ? <Button label="Открыть словарь" variant="link" onPress={onDone} /> : null}
+          <Button label="Открыть словарь" onPress={onDone} />
+          <Button label="Перейти в Библиотеку" variant="link" onPress={toLibrary} />
         </View>
       }
     >
@@ -117,12 +106,6 @@ export function StudySummary({ session, studiedCount, onDone }: Props) {
         />
       ) : null}
       {start.error ? <FormError message={getErrorMessage(start.error)} /> : null}
-      {reading ? (
-        <Card tone="warning">
-          <AppText variant="title">История ждёт</AppText>
-          <AppText tone="muted">{`${reading.title} · продолжишь с сохранённого места.`}</AppText>
-        </Card>
-      ) : null}
     </Screen>
   );
 }

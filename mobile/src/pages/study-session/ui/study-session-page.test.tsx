@@ -15,9 +15,15 @@ import { StudySessionPage } from './study-session-page';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, replace: mockReplace, push: jest.fn() }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    push: jest.fn(),
+    dismissTo: mockDismissTo,
+  }),
   Stack: {
     Screen: ({ options }: { options?: { headerRight?: () => unknown } }) =>
       options?.headerRight?.() ?? null,
@@ -74,6 +80,7 @@ describe('StudySessionPage', () => {
     jest.restoreAllMocks();
     mockBack.mockReset();
     mockReplace.mockReset();
+    mockDismissTo.mockReset();
   });
 
   it('walks through every stage, saves the progress and shows the summary', async () => {
@@ -343,6 +350,7 @@ describe('StudySessionPage menu and summary', () => {
     jest.restoreAllMocks();
     mockBack.mockReset();
     mockReplace.mockReset();
+    mockDismissTo.mockReset();
   });
 
   const READ_BOOK = {
@@ -432,13 +440,12 @@ describe('StudySessionPage menu and summary', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('offers to return to the book that was read last', async () => {
+  it('goes to the library tab from the summary', async () => {
     await openCompleted();
 
-    expect(await screen.findByText('История ждёт')).toBeTruthy();
-    await press('Вернуться к чтению');
+    await press('Перейти в Библиотеку');
 
-    expect(mockReplace).toHaveBeenCalledWith('/books/b1/read');
+    expect(mockDismissTo).toHaveBeenCalledWith('/');
   });
 
   it('lists the words and repeats them as a new session', async () => {
@@ -528,7 +535,7 @@ describe('StudySessionPage with irregular verbs', () => {
     await press('Дальше');
     await press('Дальше');
 
-    expect(await screen.findByText('Код чемодана')).toBeTruthy();
+    expect(await screen.findByText(/^Выбери верные формы глагола go/)).toBeTruthy();
     expect(screen.getByText('Практика · глагол 1 / 2')).toBeTruthy();
     await press('Показать ответ');
     expect(await screen.findByText(/^Правильные формы: go/)).toBeTruthy();

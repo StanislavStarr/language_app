@@ -128,3 +128,52 @@ async def test_the_assemble_stage_can_be_saved_when_the_session_has_it(
     )
 
     assert response.status_code == 200
+
+
+async def test_a_session_gets_exactly_the_mechanics_the_user_chose(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, user_id = await signed_in_user(client)
+    for word in ("a1", "a2", "a3"):
+        await ready_item(db_session, user_id, word)
+
+    response = await client.post(
+        STUDY_URL, json={"size": 20, "mechanics": ["assemble", "matching"]}, headers=headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["stages"] == ["introduction", "assemble", "matching"]
+
+
+async def test_a_session_may_keep_only_the_card(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, user_id = await signed_in_user(client)
+    for word in ("a1", "a2"):
+        await ready_item(db_session, user_id, word)
+
+    response = await client.post(STUDY_URL, json={"size": 20, "mechanics": []}, headers=headers)
+
+    assert response.json()["stages"] == ["introduction"]
+
+
+async def test_unknown_or_repeated_mechanics_are_rejected(client: AsyncClient) -> None:
+    headers, _ = await signed_in_user(client)
+
+    for mechanics in (["introduction"], ["suitcase"], ["matching", "matching"]):
+        response = await client.post(
+            STUDY_URL, json={"size": 20, "mechanics": mechanics}, headers=headers
+        )
+        assert response.status_code == 422
+
+
+async def test_irregular_verb_sessions_do_not_take_mechanics(client: AsyncClient) -> None:
+    headers, _ = await signed_in_user(client)
+
+    response = await client.post(
+        STUDY_URL,
+        json={"kind": "irregular_verbs", "size": 5, "mechanics": ["matching"]},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
