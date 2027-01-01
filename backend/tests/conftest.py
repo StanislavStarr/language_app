@@ -7,6 +7,7 @@ from app.core.clock import get_clock
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.jobs import jobs_app
+from app.core.rate_limit import MultiWindowRateLimiter
 from app.main import create_app
 from app.modules.books.dependencies import get_book_scheduler
 from app.modules.email_codes.delivery import EmailCodeDelivery
@@ -91,6 +92,7 @@ def app(
     outbox: FakeEmailSender,
 ) -> FastAPI:
     application = create_app()
+    application.state.mail_rate_limiter = MultiWindowRateLimiter([])
     application.dependency_overrides[get_clock] = lambda: clock
     delivery = EmailCodeDelivery(
         db_session,

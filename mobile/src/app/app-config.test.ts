@@ -137,7 +137,7 @@ describe('build security', () => {
   });
 
   it('keeps the secure storage plugin on its defaults so its data stays out of device backups', () => {
-    expect(config.plugins).toContain('expo-secure-store');
+    expect(config.plugins).toContainEqual(['expo-secure-store', { faceIDPermission: false }]);
   });
 
   it('leaves Android backup rules to the secure storage plugin', () => {
@@ -154,13 +154,13 @@ describe('build security', () => {
     expect(names).not.toContain('expo-build-properties');
   });
 
-  it.failing('F6: forbids arbitrary http loads on iOS in the static config', () => {
+  it('forbids arbitrary http loads on iOS', () => {
     expect(config.ios?.infoPlist?.NSAppTransportSecurity).toEqual(
       expect.objectContaining({ NSAllowsArbitraryLoads: false }),
     );
   });
 
-  it.failing('F7: does not ask Android for storage permissions the app never uses', () => {
+  it('does not ask Android for storage permissions the app never uses', () => {
     expect(config.android?.blockedPermissions).toEqual(
       expect.arrayContaining([
         'android.permission.READ_EXTERNAL_STORAGE',

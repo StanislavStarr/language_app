@@ -7,16 +7,18 @@ from fastapi import FastAPI
 
 from app.api import api_router
 from app.core import health
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.database import create_engine, create_session_factory
 from app.core.errors import ErrorResponse, register_error_handlers
 from app.core.job_runtime import JobRuntime, installed_runtime
 from app.core.jobs import jobs_app, run_jobs
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.integrations.email.factory import build_email_sender
 from app.integrations.embeddings.factory import build_embedding_provider
 from app.integrations.telegram.factory import build_telegram_api
+from app.modules.auth.rate_limits import build_mail_rate_limiter
 from app.modules.lexicon.providers import build_lexicon_providers, with_token_budget
 from app.modules.support.constants import SUPPORT_MESSAGES_PER_MINUTE
 
@@ -47,14 +49,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await engine.dispose()
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
     configure_logging(settings.log_level)
+    production = settings.app_env == "production"
 
     app = FastAPI(
         title="English Reader & Vocabulary",
         lifespan=lifespan,
         responses={422: {"model": ErrorResponse}},
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
     )
     app.state.embeddings = None
     app.state.telegram = None
@@ -64,6 +70,8 @@ def create_app() -> FastAPI:
     app.state.rate_limiter = SlidingWindowRateLimiter(
         settings.rate_limit_per_minute, timedelta(minutes=1)
     )
+    app.state.mail_rate_limiter = build_mail_rate_limiter()
+    app.add_middleware(SecurityHeadersMiddleware, hsts=production)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)

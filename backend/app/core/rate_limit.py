@@ -1,7 +1,7 @@
 import math
 import time
 from collections import deque
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Sequence
 from datetime import timedelta
 
 from fastapi import Request, status
@@ -52,6 +52,15 @@ class SlidingWindowRateLimiter:
         stale = [key for key, hits in self._hits.items() if not hits or hits[-1] <= cutoff]
         for key in stale:
             del self._hits[key]
+
+
+class MultiWindowRateLimiter:
+    def __init__(self, limiters: Sequence[SlidingWindowRateLimiter]) -> None:
+        self._limiters = limiters
+
+    def acquire(self, key: Hashable) -> None:
+        for limiter in self._limiters:
+            limiter.acquire(key)
 
 
 def get_rate_limiter(request: Request) -> SlidingWindowRateLimiter:

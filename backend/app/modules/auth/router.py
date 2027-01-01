@@ -1,7 +1,7 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from app.core.errors import ErrorResponse
-from app.modules.auth.dependencies import AuthServiceDep, ClientIp
+from app.modules.auth.dependencies import AuthServiceDep, ClientIp, enforce_mail_request_limit
 from app.modules.auth.schemas import (
     Credentials,
     EmailRequest,
@@ -18,7 +18,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
-    responses={409: {"model": ErrorResponse}},
+    dependencies=[Depends(enforce_mail_request_limit)],
+    responses={409: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
 )
 async def register(payload: Credentials, service: AuthServiceDep) -> RegisteredResponse:
     email = await service.register(payload.email, payload.password)
@@ -57,12 +58,22 @@ async def verify_email(payload: VerifyEmailRequest, service: AuthServiceDep) -> 
     return TokenResponse.model_validate(tokens, from_attributes=True)
 
 
-@router.post("/resend-code", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/resend-code",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(enforce_mail_request_limit)],
+    responses={429: {"model": ErrorResponse}},
+)
 async def resend_code(payload: EmailRequest, service: AuthServiceDep) -> None:
     await service.resend_verification_code(payload.email)
 
 
-@router.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/password-reset/request",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(enforce_mail_request_limit)],
+    responses={429: {"model": ErrorResponse}},
+)
 async def request_password_reset(payload: EmailRequest, service: AuthServiceDep) -> None:
     await service.request_password_reset(payload.email)
 

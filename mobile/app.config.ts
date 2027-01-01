@@ -33,6 +33,12 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: APP_ID,
     supportsTablet: true,
+    infoPlist: {
+      NSAppTransportSecurity: {
+        NSAllowsArbitraryLoads: false,
+        NSAllowsLocalNetworking: true,
+      },
+    },
   },
   android: {
     package: APP_ID,
@@ -42,13 +48,17 @@ const config: ExpoConfig = {
       monochromeImage: './assets/brand/icon/monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
   },
   web: {
     favicon: './assets/brand/icon/favicon.png',
   },
   plugins: [
     ['expo-router', { root: 'app' }],
-    'expo-secure-store',
+    ['expo-secure-store', { faceIDPermission: false }],
     ['expo-splash-screen', splashScreenOptions],
     'expo-font',
     'expo-updates',

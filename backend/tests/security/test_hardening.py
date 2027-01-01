@@ -1,32 +1,67 @@
 from collections.abc import AsyncIterator
 
 import pytest
+from app.core.config import Settings
 from app.core.database import get_session
-from app.main import app
+from app.main import app, create_app
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from tests.factories import VALID_PASSWORD, bearer, register_user, unique_email, verify_email
 from tests.test_health import UNREACHABLE_DATABASE_URL
 
+PRODUCTION = Settings(
+    app_env="production",
+    jwt_secret=SecretStr("p" * 40),
+    log_emails_instead_of_sending=True,
+)
 
-@pytest.mark.xfail(strict=True, reason="F1: API documentation is open in production, fix in T12.6")
+
+@pytest.fixture
+async def production_client() -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=create_app(PRODUCTION), raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+
+
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
-async def test_api_documentation_is_not_served_to_everyone(client: AsyncClient, path: str) -> None:
-    response = await client.get(path)
+async def test_api_documentation_is_not_served_in_production(
+    production_client: AsyncClient, path: str
+) -> None:
+    assert (await production_client.get(path)).status_code == 404
 
-    assert response.status_code in (401, 403, 404)
+
+async def test_api_documentation_stays_available_locally(client: AsyncClient) -> None:
+    assert (await client.get("/openapi.json")).status_code == 200
 
 
-@pytest.mark.xfail(strict=True, reason="F4: no X-Content-Type-Options header, fix in T12.6")
 async def test_responses_forbid_content_type_sniffing(client: AsyncClient) -> None:
     response = await client.get("/health")
 
-    assert response.headers.get("x-content-type-options") == "nosniff"
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+async def test_api_responses_are_not_cached(client: AsyncClient) -> None:
+    api = await client.get("/api/v1/users/me")
+    health = await client.get("/health")
+
+    assert api.headers["cache-control"] == "no-store"
+    assert "cache-control" not in health.headers
+
+
+async def test_production_tells_browsers_to_stay_on_https(
+    client: AsyncClient, production_client: AsyncClient
+) -> None:
+    secure = await production_client.get("/health")
+    local = await client.get("/health")
+
+    assert secure.headers["strict-transport-security"].startswith("max-age=")
+    assert "strict-transport-security" not in local.headers
 
 
 async def test_error_responses_do_not_expose_internals(client: AsyncClient) -> None:

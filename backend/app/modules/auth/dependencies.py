@@ -6,7 +6,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core.clock import Clock, get_clock
 from app.core.config import get_settings
 from app.core.database import SessionDep
-from app.core.rate_limit import SlidingWindowRateLimiter, get_rate_limiter
+from app.core.rate_limit import (
+    MultiWindowRateLimiter,
+    SlidingWindowRateLimiter,
+    get_rate_limiter,
+)
 from app.modules.auth.attempt_repository import AuthAttemptRepository
 from app.modules.auth.constants import UNKNOWN_CLIENT_IP
 from app.modules.auth.exceptions import TokenMissingError
@@ -51,6 +55,11 @@ def get_client_ip(request: Request) -> str:
 
 
 type ClientIp = Annotated[str, Depends(get_client_ip)]
+
+
+def enforce_mail_request_limit(request: Request, client_ip: ClientIp) -> None:
+    limiter: MultiWindowRateLimiter = request.app.state.mail_rate_limiter
+    limiter.acquire(client_ip)
 
 
 async def get_current_user(
