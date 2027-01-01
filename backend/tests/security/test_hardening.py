@@ -1,10 +1,17 @@
+from collections.abc import AsyncIterator
+
 import pytest
+from app.core.database import get_session
 from app.main import app
+from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from tests.factories import VALID_PASSWORD, bearer, register_user, unique_email, verify_email
+from tests.test_health import UNREACHABLE_DATABASE_URL
 
 
 @pytest.mark.xfail(strict=True, reason="F1: API documentation is open in production, fix in T12.6")
@@ -95,3 +102,35 @@ def test_every_protected_route_is_rate_limited() -> None:
     ]
 
     assert unlimited == []
+
+
+@pytest.mark.parametrize("path", ["/metrics", "/", "/admin", "/.env", "/api/v1"])
+async def test_unlisted_routes_answer_with_the_plain_error_format(
+    client: AsyncClient, path: str
+) -> None:
+    response = await client.get(path)
+
+    assert response.status_code == 404
+    assert set(response.json()["error"]) == {"code", "message", "details"}
+
+
+async def test_unready_answer_does_not_describe_the_database(
+    app: FastAPI, client: AsyncClient
+) -> None:
+    engine = create_async_engine(UNREACHABLE_DATABASE_URL, poolclass=NullPool)
+
+    async def unreachable_session() -> AsyncIterator[AsyncSession]:
+        async with AsyncSession(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = unreachable_session
+
+    response = await client.get("/ready")
+    await engine.dispose()
+
+    assert response.status_code == 503
+    assert response.json()["error"] == {
+        "code": "database_unavailable",
+        "message": "Database is unavailable",
+        "details": None,
+    }
