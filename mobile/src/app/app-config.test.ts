@@ -106,3 +106,66 @@ describe('eas node version', () => {
     expect(eas.build.production.node).toBe(eas.build.preview.node);
   });
 });
+
+describe('build security', () => {
+  const publicVariables = [
+    ...Object.entries(eas.build.preview.env),
+    ...Object.entries(eas.build.production.env),
+  ];
+
+  it('exposes only the known public addresses to the bundle', () => {
+    const names = new Set(publicVariables.map(([name]) => name));
+
+    expect([...names].sort()).toEqual([
+      'EXPO_PUBLIC_API_URL',
+      'EXPO_PUBLIC_CHANNEL_URL',
+      'EXPO_PUBLIC_SUPPORT_URL',
+    ]);
+  });
+
+  it.each(publicVariables)('keeps %s a plain https address without credentials', (_name, value) => {
+    const url = new URL(value);
+
+    expect(url.protocol).toBe('https:');
+    expect(url.username).toBe('');
+    expect(url.password).toBe('');
+    expect(url.search).toBe('');
+  });
+
+  it('downloads updates over https', () => {
+    expect(config.updates?.url).toMatch(/^https:\/\//);
+  });
+
+  it('keeps the secure storage plugin on its defaults so its data stays out of device backups', () => {
+    expect(config.plugins).toContain('expo-secure-store');
+  });
+
+  it('leaves Android backup rules to the secure storage plugin', () => {
+    expect(config.android).not.toHaveProperty('allowBackup');
+    expect(config.android).not.toHaveProperty('fullBackupContent');
+    expect(config.android).not.toHaveProperty('dataExtractionRules');
+  });
+
+  it('does not add build properties that could allow cleartext traffic', () => {
+    const names = (config.plugins ?? []).map((plugin) =>
+      Array.isArray(plugin) ? plugin[0] : plugin,
+    );
+
+    expect(names).not.toContain('expo-build-properties');
+  });
+
+  it.failing('F6: forbids arbitrary http loads on iOS in the static config', () => {
+    expect(config.ios?.infoPlist?.NSAppTransportSecurity).toEqual(
+      expect.objectContaining({ NSAllowsArbitraryLoads: false }),
+    );
+  });
+
+  it.failing('F7: does not ask Android for storage permissions the app never uses', () => {
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+      ]),
+    );
+  });
+});
